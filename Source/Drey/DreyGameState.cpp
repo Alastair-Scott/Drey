@@ -68,6 +68,7 @@ void ADreyGameState::BeginPlay()
         // Warm spatter, streaks and acid on arrival to avoid first-use fallback materials.
         if (FApp::CanEverRender()) ADreyAcidPool::CacheEffectShaders();
 #endif
+        FindTrailLights();
         CreateRecoveryVisuals();
         CreateRain();
     }

@@ -262,7 +262,7 @@ def mast(x,y,z,h=6,c=warm):
     light(x,y,z+h-.5,c,2300,10)
 
 
-def hollow():
+def hollow(retired_posts=None):
     for idx,y in enumerate((-7.5,-2.5,2.5,7.5)):
         scene['starts'].append((0,y,1.05))
         drum(-6,y,0,2,.45,dark,8)
@@ -287,6 +287,9 @@ def hollow():
             for j in range(0,int(length),18):
                 px,py = x+((u-x)*j+(v-y)*3.55)/length,y+((v-y)*j-(u-x)*3.55)/length
                 pz = ground(px,py)[0]
+                if retired_posts is not None:
+                    retired_posts.append((px,py,pz))
+                    continue
                 drum(px,py,pz-1,.085,2.3,dark,6)
                 glints.append((px,py,pz+1.2,.2,.2,.18,c))
     export('SM_HollowAndTrails')

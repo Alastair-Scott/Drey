@@ -213,11 +213,12 @@ def atmosphere(spawn):
 def verify(actors,report):
     import runpy
     labels={a.get_actor_label():a for a in actors}
-    assert not labels['HollowAndTrails'].static_mesh_component.get_editor_property('visible')
-    assert labels['Trail furniture'].static_mesh_component.get_collision_enabled()==ue.CollisionEnabled.NO_COLLISION
     assert labels['Watershed'].static_mesh_component.get_material(0).get_name()=='M_Wheelways'
-    for name in ('Sign < RIDGE   /   CACHE','Sign CREEK   >'):
-        assert abs(labels[name].get_actor_location().z-170)<.1
+    if 'Slack cables' not in labels:
+        assert not labels['HollowAndTrails'].static_mesh_component.get_editor_property('visible')
+        assert labels['Trail furniture'].static_mesh_component.get_collision_enabled()==ue.CollisionEnabled.NO_COLLISION
+        for name in ('Sign < RIDGE   /   CACHE','Sign CREEK   >'):
+            assert abs(labels[name].get_actor_location().z-170)<.1
     measured={}
     for key,rows in stands.items():
         if key=='Spruce2' and 'BridgeWest' in labels:

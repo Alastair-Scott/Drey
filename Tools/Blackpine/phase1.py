@@ -23,8 +23,10 @@ if phase >= 5:
     wilds = runpy.run_path(str(root/'Tools/Blackpine/wilds.py'))
 if phase >= 6:
     thicket = runpy.run_path(str(root/'Tools/Blackpine/thicket.py'), init_globals={'wilds':wilds})
-if phase == 7:
+if phase >= 7:
     spillway = runpy.run_path(str(Path(__file__).with_name('spillway.py')))
+if phase == 8:
+    remnants = runpy.run_path(str(Path(__file__).with_name('remnants.py')))
 trim = os.environ['DREY_BLACKPINE_ACTION'] == 'Trim'
 apply = os.environ['DREY_BLACKPINE_ACTION'] != 'Verify'
 plan = json.loads((root/'Docs/Blackpine/encounters.json').read_text())
@@ -241,7 +243,7 @@ def verify():
                             ue.TraceTypeQuery.ECC_VISIBILITY,False,starts,ue.DrawDebugTrace.NONE,True)
                     assert not hit, (name,t,lane,hit.to_tuple()[9].get_actor_label())
                     report['sightlines'] += 1
-    for key in ('stacks','turbine','approaches') if phase==7 else ('stacks','turbine'):
+    for key in ('stacks','turbine','approaches') if phase>=7 else ('stacks','turbine'):
         for i,p in enumerate(plan['groups'][key]):
             path(key+str(i),p,(270,-41,6))
     if phase >= 2:
@@ -250,7 +252,9 @@ def verify():
         night['verify'](all_actors,report)
     if phase >= 5:
         wilds['verify'](all_actors,report,'M_Wheelways' if phase>=6 else 'M_ForestFloor')
-    if phase == 7:
+    if phase == 8:
+        remnants['verify'](all_actors,world,report)
+    if phase >= 7:
         spillway['verify'](all_actors,path,report)
     if phase >= 6:
         thicket['verify'](all_actors,report)
@@ -274,7 +278,9 @@ def tick(_):
         if now<ready:
             return
         if trim and not modified:
-            if phase == 7:
+            if phase == 8:
+                remnants['trim_lamps'](actors.get_all_level_actors())
+            elif phase == 7:
                 spillway['clear_camera'](actors)
             else:
                 moon['trim'](actors.get_all_level_actors(),True)
@@ -283,7 +289,9 @@ def tick(_):
             old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(tag)]
             if old:
                 assert actors.destroy_actors(old)
-            if phase == 7:
+            if phase == 8:
+                remnants['dress'](actors,spawn,asset,wilds,thicket)
+            elif phase == 7:
                 spillway['dress'](actors,spawn,asset,wilds['level'])
             elif phase == 6:
                 thicket['dress'](actors,spawn,asset)
@@ -301,7 +309,7 @@ def tick(_):
                 mill()
                 atmosphere()
             actors.select_nothing()
-            if phase < 3 or phase == 7:
+            if phase < 3 or phase >= 7:
                 ue.SystemLibrary.execute_console_command(world,'BUILDPATHS')
             modified = True
             ready = time.monotonic()+4
@@ -354,6 +362,8 @@ if phase == 6:
     views = thicket['views']
 if phase == 7:
     views = spillway['views']
+if phase == 8:
+    views = remnants['views']
 modified = False
 task = camera = None
 start = time.monotonic()

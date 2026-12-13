@@ -6,7 +6,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import valley as v
 from valley import box, pole, steel, silver, dark, amber, rust, red, warm
 
-v.OUT = v.OUT / 'Spillway'
+remnants = '--remnants' in sys.argv
+v.OUT = v.OUT / ('Phase8' if remnants else 'Spillway')
 v.OUT.mkdir(exist_ok=True)
 cabinets = [(249,-51),(291,-24)]
 hinges = {'BridgeWest':(296,-28,6),'BridgeEast':(334,-28,6)}
@@ -89,8 +90,19 @@ def leaf(name,d):
 
 # Replay the seeded glint generation to retain unrelated lights, without rewriting any base FBXs.
 export=v.export
+retired = dict(signs={},posts=[])
+replacements = {'SM_HollowAndTrails':'SM_DropZone','SM_SpillwayMill':'SM_MillYard',
+                'SM_Station09':'SM_ArchiveStation','SM_FreightPad':'SM_FreightDeck'}
+
+
+def omit_board(x,y,z,yaw,text,*args):
+    retired['signs'][text]=(x,y,z)
+
+
 def selective(name,*args,**kwargs):
-    if name=='SM_SpillwayMill':
+    if remnants and name in replacements:
+        export(replacements[name])
+    elif name=='SM_SpillwayMill':
         export('SM_BasculeMill')
     else:
         v.verts.clear()
@@ -102,7 +114,9 @@ v.export=selective
 v.terrain()
 v.pine_tree()
 v.scatter()
-v.hollow()
+if remnants:
+    v.board=omit_board
+v.hollow(retired['posts'] if remnants else None)
 v.streams()
 v.mill(abutments,cabinets)
 v.lab()
@@ -110,12 +124,19 @@ v.pad()
 v.export=export
 for item in v.glints:
     box(*item)
-export('SM_BasculeSignals',False,glow=True)
-box(315,-28,5.49,38,9,1.04,steel)
-for y in [-32.29,-23.71]:
-    box(315,y,6.68,38,.32,1.36,dark)
-export('SM_BridgeCollision')
-leaf('BridgeWest',1)
-leaf('BridgeEast',-1)
-(v.OUT/'assembly.json').write_text(json.dumps(dict(cabinets=cabinets,hinges=hinges,
-    markers=v.scene['markers'],lights=v.scene['lights'][6:18]),indent=2))
+if remnants:
+    export('SM_FacilityLights',False,glow=True)
+    assert len(retired['signs'])==7
+    assert not any(w==.2 and d==.2 and h==.18 for x,y,z,w,d,h,c in v.glints)
+    print('Retired',len(retired['posts']),'trail posts and',len(retired['signs']),'signboards')
+    (v.OUT/'retired.json').write_text(json.dumps(retired,indent=2))
+else:
+    export('SM_BasculeSignals',False,glow=True)
+    box(315,-28,5.49,38,9,1.04,steel)
+    for y in [-32.29,-23.71]:
+        box(315,y,6.68,38,.32,1.36,dark)
+    export('SM_BridgeCollision')
+    leaf('BridgeWest',1)
+    leaf('BridgeEast',-1)
+    (v.OUT/'assembly.json').write_text(json.dumps(dict(cabinets=cabinets,hinges=hinges,
+        markers=v.scene['markers'],lights=v.scene['lights'][6:18]),indent=2))

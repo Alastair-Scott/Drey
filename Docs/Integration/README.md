@@ -12,6 +12,24 @@ See [the Spillway Mill defence](Spillway.md) for the timed relay link and bridge
 
 See [the Matriarch encounter](Matriarch.md) for attack warnings, dodge windows and brood limits.
 
+## Trail lighting
+
+Follow the ruts out of Pod Hollow. F toggles the suit torch. See [fence and lamp placement](../Blackpine/Remnants.md) for route captures and test positions. The ridge and creek both lead to Spillway Mill. The relay cabinets, station and service exit retain their labels.
+
+The [local lighting code](../../Source/Drey/DreyRecoveryVisuals.cpp) pairs each movable point light tagged Blackpine.FaultyLamp with the nearest unused static mesh actor tagged Blackpine.FaultyEmitter within 1.5 m. Slot 1 on the caged lamp is glass with a Power multiplier of 1. Slot 0 is the cage. Leave working and dead fixtures untagged. LogTemp Verbose reports each pair, location and offset.
+
+Only the selected fixtures briefly dim. The point light and glass drop to 18% power and recover over a total of 0.56 seconds, with gaps of 7 to 13 seconds between dips. The position determines each lamp's offset against server time. The effect runs locally and has no collision or network updates.
+
+### Checks on 13 December 2026
+
+Both UE 5.9 Win64 Development targets passed, [editor](../../Saved/Integration/Remnants/DreyEditor.log) and [game](../../Saved/Integration/Remnants/Drey.log). A solo editor game visited all 46 groups. The [saved map checks](../../Saved/Blackpine/Phase8/verified.json) cover 48 paths, 60 reveal rays, 21 heavy clearances and all five interactions. Captures and logs under Saved are local.
+
+The [final solo run](../../Saved/Integration/Remnants/Final/solo.log) loaded all five pairs without a Nanite material warning. Each lamp reached 18% of its placed intensity and returned to full power. Compare the [fallen ridge light](../../Saved/Integration/Remnants/Final/Ridge151On.png) with its [dip](../../Saved/Integration/Remnants/Final/Ridge151Dim.png), or the [creek lamp](../../Saved/Integration/Remnants/Final/Creek189On.png) with its [recovery](../../Saved/Integration/Remnants/Final/Creek189After.png).
+
+A [listen host](../../Saved/Integration/Remnants/CoOp/host.log) and [client](../../Saved/Integration/Remnants/CoOp/peer.log) on one PC recorded the same five clock offsets and full dimming ranges. Both exited without errors. Dips can differ briefly as the client clock settles. The final run sampled every third frame at a 20 fps cap. The first samples below 70% on each machine were within 0.23 seconds of each other. Packaging and remote play remain untested.
+
+The old post probes cleared all 83 sites. In a separate [player capsule test](../../Saved/Integration/Remnants/Clearance/solo.log), 82 teleports succeeded including one above the existing supply crate. The capsule shifted 9 cm by the cache and 29 cm at the creek verge. One former guide post at (219.15, 29.88, -3.14) m overlaps an old rock and rejected the teleport. The fence and lamp props have collision disabled, so walking off the road can put a fence between the camera and player.
+
 ## Pod Hollow forest check, 13 December 2026
 
 See [woodland placement and regeneration](../Blackpine/Overgrowth.md) and [forest assets](../Assets/Forest.md). Compare the [original clearing](../../Saved/Integration/Overgrowth/Before/Hollow.png) with the [new clearing](../../Saved/Integration/Overgrowth/After/Hollow.png). Captures and profiles under Saved are local.

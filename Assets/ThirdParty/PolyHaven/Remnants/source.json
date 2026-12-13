@@ -1,0 +1,28 @@
+{
+  "source": "https://polyhaven.com/a/rusty_metal_04",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "license": "CC0-1.0",
+  "terms": "https://polyhaven.com/license",
+  "files": {
+    "Color": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_diff_1k.jpg",
+      "md5": "91832efd8e5896387e2af18a5b49b895",
+      "size": 938338,
+      "sha256": "37c6757c5b6b2229f61423c7e5013f970e4dafb48070d35f53ed6d08958ed288"
+    },
+    "Normal": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_nor_dx_1k.jpg",
+      "md5": "41e65aa4701e0649461b076e9915a74b",
+      "size": 894921,
+      "sha256": "f6db58c8394f4c4541f0812f1535d3b956e87cb64a98ed7a0fd5060080c970a8"
+    },
+    "ARM": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_arm_1k.jpg",
+      "md5": "279a6d62861e32e4ee43cce84b932e43",
+      "size": 787679,
+      "sha256": "b040e35ed5e885d04b465761782a5d0ebd241175f562821f8fba35a12dccb789"
+    }
+  }
+}

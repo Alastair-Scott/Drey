@@ -2,6 +2,10 @@
 
 Open `/Game/Blackpine/Maps/L_Blackpine` in UE 5.9. Keep the level GameMode unset. The shared prefix selects DreyGameMode.
 
+## Industrial remnants, 13 December 2026
+
+The [latest route pass and gameplay capture positions](Remnants.md) cover removed signboards, guide posts, interrupted chain-link fencing, slack cables and caged lights. Follow the wet tyre tracks at the fork. The two relay letters, building and exit markings remain. Earlier screenshots below document the map before this pass.
+
 ## Spillway drawbridge, 13 December 2026
 
 The mill has two 19 m leaves with integral rails, steel ribs and amber deck markings. The fixed banks carry the bearings, work lights and red warning columns. The level saves both leaves flat with unit scale and zero rotation. Locate the movable StaticMeshActors by **actor tag**. Use world pitch with yaw and roll zero.
@@ -13,7 +17,7 @@ The mill has two 19 m leaves with integral rails, steel ribs and amber deck mark
 
 The tips meet at X 31500. Width is 900 cm. The hidden static deck and side rails provide collision and navigation even when raised. Runtime must block the full crossing until the descent ends. For host tests face east at (29300, -2800, 710), then walk through (31500, -2800, 710) to (33800, -2800, 710). The [host checks](#host-checks) below give the new switch positions. Earlier gameplay logs predate the move.
 
-**Editor checks.** The [fresh reload](../../Saved/Blackpine/Phase7/verified.json) passed 48 navigation paths, 60 reveal sightlines, 21 heavy clearances and the forest instance checks. The navmesh measures 50.86 m from A to B and 50.08 m in reverse. The straight crossing between test points is 45 m. A second, capsule-swept route between cabinets goes south around A, past (264, -39) and (271, -39) in metres, then east to B. Both switches have a clear line to their marker. The editor checks cover geometry and clearance. Integration owns the moving gate, multiplayer timing and gameplay tests. The [raised pose](../../Saved/Blackpine/Phase7/Raised.png) and [flat pose](../../Saved/Blackpine/Phase7/Down.png) were captured at the mill. The [visual terrain](../../Tools/Blackpine/watershed.py) sits at least 4.5 cm below both fixed plates. An offline comparison of the two FBXs found 110 adjusted heights under the aprons and no change to the other 506,356 vertices. The collision mesh and hinges stayed fixed. See the [east bank](../../Saved/Blackpine/Phase7/East.png).
+**Editor checks.** The [fresh reload](../../Saved/Blackpine/Phase7/verified.json) passed 48 navigation paths, 60 reveal sightlines, 21 heavy clearances and the forest instance checks. The Phase 7 navmesh measured 50.86 m from A to B and 50.08 m in reverse. The straight crossing between test points is 45 m. A second, capsule-swept route between cabinets goes south around A, past (264, -39) and (271, -39) in metres, then east to B. Both switches have a clear line to their marker. The editor checks cover geometry and clearance. Integration owns the moving gate, multiplayer timing and gameplay tests. The [raised pose](../../Saved/Blackpine/Phase7/Raised.png) and [flat pose](../../Saved/Blackpine/Phase7/Down.png) were captured at the mill. The [visual terrain](../../Tools/Blackpine/watershed.py) sits at least 4.5 cm below both fixed plates. An offline comparison of the two FBXs found 110 adjusted heights under the aprons and no change to the other 506,356 vertices. The collision mesh and hinges stayed fixed. See the [east bank](../../Saved/Blackpine/Phase7/East.png).
 
 The [A shoulder view](../../Saved/Blackpine/Phase7/AtA.png) previously crossed a cosmetic spruce at (245.8431, -51.0488) m. Phase 7 removes that one instance, leaving 15,795. The [B shoulder view](../../Saved/Blackpine/Phase7/AtB.png) needed no tree removal. These editor cameras use the 2.6 m boom with 60 cm shoulder offset and face east. Check both again with the player present.
 
@@ -27,7 +31,7 @@ The [A shoulder view](../../Saved/Blackpine/Phase7/AtA.png) previously crossed a
 
 ## Opening forest, 13 December 2026
 
-The [overgrowth pass](Overgrowth.md) surrounds the pods and both western approaches with spruce, grass, ferns and deadfall. It adds muddy tracks with broken reflections and smaller signs. The saved map passed a separate UE 5.9 reload with all 42 paths and 60 reveal sightlines intact. See the [test results and handoff](Overgrowth.md#saved-and-checked-on-13-december-2026) for screenshots, backups, limits and reproduction steps.
+The [overgrowth pass](Overgrowth.md) surrounds the pods and both western approaches with spruce, grass, ferns and deadfall. It added muddy tracks with broken reflections. The later industrial pass removed the signs. The saved map passed a separate UE 5.9 reload with all 42 paths and 60 reveal sightlines intact. See the [test results and handoff](Overgrowth.md#saved-and-checked-on-13-december-2026) for screenshots, backups, limits and reproduction steps.
 
 ## Squirrels and creature sizes, 13 December 2026
 
@@ -115,9 +119,9 @@ Watch each turn before moving to the yard. Expect one Ridge turn and one Creek t
 
 ## Walkthrough
 
-1. Start Play from a default Player Start. Four starts face +X at Pod Hollow, with 5 m between adjacent players. Look back for four pods. Follow amber posts left for the high ridge and cache or cyan posts right alongside the creek. Both routes end in the mill yard.
-2. Find A at the northwest edge of the yard and B just south of the bridge entrance. Activate both before the timer expires. Hold the yard while the bridge descends for 60 seconds. Cross east on the lit deck and follow amber posts uphill to the large 09 sign.
-3. Enter through the west opening. Walk to the orange core below the examination lamp. Turn right at the far end through the cyan EXIT / PAD opening. Follow the posts downhill to the circular landing surface. The red mast is the dock.
+1. Start Play from a default Player Start. Four starts face +X at Pod Hollow, with 5 m between adjacent players. Look back for four pods. Follow the left wheel ruts for the high ridge and cache or the right ruts alongside the creek. Both routes end in the mill yard.
+2. Find A at the northwest edge of the yard and B just south of the bridge entrance. Activate both before the timer expires. Hold the yard while the bridge descends for 60 seconds. Cross east on the lit deck and follow the slope through the broken fences to the large 09 on the building.
+3. Enter through the west opening. Walk to the orange core below the examination lamp. Turn right at the far end through the cyan EXIT / PAD opening. Follow the service track downhill to the circular landing surface. The red mast is the dock.
 4. Repeat along the other branch. At 5 m/s, uninterrupted walking takes roughly three minutes. Measure a full session including combat and the 90-second hold against the 12 to 15 minute target.
 
 ## Encounter data

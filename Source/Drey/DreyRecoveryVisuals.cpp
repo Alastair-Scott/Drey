@@ -1,9 +1,14 @@
 #include "DreyGameState.h"
 
+#include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/PointLight.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "DreyCharacter.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 // Cosmetic only. Derive the approach, landing and carried core from the replicated mission clock.
 void ADreyGameState::CreateRecoveryVisuals()
@@ -78,10 +83,71 @@ void ADreyGameState::CreateRecoveryVisuals()
     CoreVisual->SetVisibility(false, true);
 }
 
+void ADreyGameState::FindTrailLights()
+{
+    TArray<UStaticMeshComponent*> Bulbs;
+    for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("Blackpine.FaultyEmitter"))) Bulbs.Add(It->GetStaticMeshComponent());
+    }
+    for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
+    {
+        if (!It->ActorHasTag(TEXT("Blackpine.FaultyLamp"))) continue;
+        const FVector Position = It->GetActorLocation();
+        UStaticMeshComponent* Closest = nullptr;
+        double RangeSq = 150.0 * 150.0;
+        for (auto* Bulb : Bulbs)
+        {
+            const double DistSq = FVector::DistSquared(Position, Bulb->GetComponentLocation());
+            if (DistSq < RangeSq)
+            {
+                Closest = Bulb;
+                RangeSq = DistSq;
+            }
+        }
+        // Slot zero is the cage. Only the glass needs a dynamic material.
+        auto* Glass = Closest ? Closest->CreateDynamicMaterialInstance(1) : nullptr;
+        if (!Glass)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("No bulb for faulty trail light at %s"), *Position.ToString());
+            continue;
+        }
+        Bulbs.RemoveSingleSwap(Closest);
+        ULightComponent* Light = It->GetLightComponent();
+        FRandomStream Pattern(GetTypeHash(FIntVector(Position)));
+        const float Offset = Pattern.FRandRange(0.f, 37.f);
+        TrailLights.Add(FTrailLight{Light, Glass, Light->Intensity, Offset});
+        UE_LOG(LogTemp, Verbose, TEXT("Trail lamp %s at %s offset=%.3f"), *It->GetName(), *Position.ToString(), Offset);
+    }
+}
+
+void ADreyGameState::UpdateTrailLights()
+{
+    // Occasional voltage drops, never brighter than the placed light. Sample the
+    // same clock on every client without replicating light or material updates.
+    const double Now = GetServerWorldTimeSeconds();
+    for (const FTrailLight& Lamp : TrailLights)
+    {
+        ULightComponent* Light = Lamp.Light.Get();
+        UMaterialInstanceDynamic* Bulb = Lamp.Glass.Get();
+        if (!Light || !Bulb) continue;
+        const float Phase = FMath::Fmod(Now + Lamp.Offset, 37.0);
+        const float Age = Phase - (Phase >= 30 ? 30 : Phase >= 17 ? 17 : Phase >= 8 ? 8 : 0);
+        const float Power = 1.f - .82f * FMath::SmoothStep(0.f, .08f, Age) * (1.f - FMath::SmoothStep(.18f, .56f, Age));
+        const float Level = Lamp.Intensity * Power;
+        if (Light->Intensity != Level)
+        {
+            Light->SetIntensity(Level);
+            Bulb->SetScalarParameterValue(TEXT("Power"), Power);
+        }
+    }
+}
+
 void ADreyGameState::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     UpdateSpillway();
+    UpdateTrailLights();
     UpdateRain();
     if (!Shuttle)
     {

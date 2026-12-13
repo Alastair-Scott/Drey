@@ -120,6 +120,18 @@ private:
     TMap<EDreyGoal, FVector> Markers;
     void Finish(bool bSuccess);
     void CreateRecoveryVisuals();
+    void FindTrailLights();
+    void UpdateTrailLights();
+
+    struct FTrailLight
+    {
+        TWeakObjectPtr<class ULightComponent> Light;
+        TWeakObjectPtr<class UMaterialInstanceDynamic> Glass;
+        float Intensity;
+        float Offset;
+    };
+    TArray<FTrailLight> TrailLights;
+
     void CreateSpillway();
     void UpdateSpillway();
     void ExpireRelay();
