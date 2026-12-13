@@ -27,7 +27,7 @@ Both switches ran on the isolated project and matched all 51 hashes in each dire
 
 ## Restore either style
 
-Both [Original](../../Assets/Creatures/Rigged/Coats/Original/) and [Grey](../../Assets/Creatures/Rigged/Coats/Grey/) contain the four complete UE material packages in their original folder structure with SHA-256 manifests. They live outside Saved. The [style switcher](../../Tools/Creatures/GLBs/Coats/styles.py) verifies both sets and the current destination before writing. It refuses unexpected package hashes and active game/editor processes. Each file is replaced atomically and the prior set is restored on a caught transfer failure.
+The [project-baseline tag](https://github.com/Alastair-Scott/Drey/tree/project-baseline/Assets/Creatures/Rigged/Coats) stores the original and grey material packages. The working tree retains both SHA-256 manifests and the comparison renders. The live grey materials still use the original textures. Git LFS and the baseline tag are required to switch styles. If needed, run `git fetch origin tag project-baseline` from the repository first. The [style switcher](../../Tools/Creatures/GLBs/Coats/styles.py) verifies both sets and the current destination before writing. It refuses unexpected package hashes and active game/editor processes. Each file is replaced atomically and the prior set is restored on a caught transfer failure.
 
 Run from the project root in a coordinated editor-free window. Omit `--apply` for a dry run. To restore the warm coats, run
 
@@ -50,4 +50,4 @@ python -B Tools/Creatures/GLBs/Coats/measure.py
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b -t 4 --factory-startup --python-exit-code 1 -P Tools/Creatures/GLBs/Coats/review.py --
 ~~~
 
-The original staging sequence used `styles.py prepare`, [isolated.ps1](../../Tools/Creatures/GLBs/Coats/isolated.ps1) with Write then Check, and `styles.py freeze`. It requires the [pre-coat hashes](../../Saved/Brood/BroodQuality01/installed.json), a fresh isolated stage and a fresh grey archive. Use the existing archived packages to switch styles. Preserve the archived originals and use a new stage and archive for further edits.
+The original staging sequence used `styles.py prepare`, [isolated.ps1](../../Tools/Creatures/GLBs/Coats/isolated.ps1) with Write then Check, and `styles.py freeze`. It requires the [pre-coat hashes](../../Saved/Brood/BroodQuality01/installed.json), a fresh isolated stage and a fresh grey archive. Use the baseline tag for normal restores. Use a new stage and archive for further edits.

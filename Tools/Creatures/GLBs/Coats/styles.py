@@ -36,6 +36,21 @@ def save(style,source,manifest):
     (folder/'sha256.json').write_text(json.dumps(manifest,indent=2))
     print('Verified',style,folder)
 
+def packages(folder, manifest):
+    # A fresh staging pass supplies files locally. Normal checkouts use the baseline tag.
+    data={}
+    for rel,want in manifest.items():
+        path=folder/rel
+        if path.is_file():
+            blob=path.read_bytes()
+        else:
+            ref='project-baseline:'+path.relative_to(root).as_posix()
+            blob=subprocess.check_output(['git','cat-file','--filters',ref],cwd=root)
+        if hashlib.sha256(blob).hexdigest()!=want:
+            raise ValueError(f'Unexpected bytes for {path}. Check Git LFS and the project-baseline tag.')
+        data[rel]=blob
+    return data
+
 def prepare():
     base=scratch/'BroodQuality01'
     before=read(base/'installed.json')
@@ -44,7 +59,7 @@ def prepare():
     wanted={rel:before[rel] for rel in paths}
     if (archive/'Original').exists():
         assert read(archive/'Original/sha256.json')==wanted
-        check(archive/'Original',wanted)
+        packages(archive/'Original',wanted)
     else:
         save('Original',content,wanted)
     stage.mkdir()
@@ -78,8 +93,8 @@ def switch(style,folder,apply):
     other=archive/('Original' if style=='Grey' else 'Grey')
     desired,old=[read(d/'sha256.json') for d in (target,other)]
     assert set(desired)==set(old)==set(paths)
-    check(target,desired)
-    check(other,old)
+    incoming=packages(target,desired)
+    rollback=packages(other,old)
     if hashes(folder,paths)==desired:
         print('Already',style)
         return
@@ -96,7 +111,7 @@ def switch(style,folder,apply):
         assert dest.resolve().is_relative_to(folder/'Brood')
         with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False,suffix='.coat-tmp') as f:
             temp=Path(f.name)
-            f.write((source/rel).read_bytes())
+            f.write(source[rel])
         try:
             check(folder,{rel:expected[rel]})
             if sha(temp)!=want[rel]:
@@ -107,12 +122,12 @@ def switch(style,folder,apply):
     done=[]
     try:
         for rel in paths:
-            replace(rel,target,desired,old)
+            replace(rel,incoming,desired,old)
             done.append(rel)
         check(folder,desired)
     except BaseException:
         for rel in reversed(done):
-            replace(rel,other,old,desired)
+            replace(rel,rollback,old,desired)
         raise
     print('Switched and verified',style,folder)
 
