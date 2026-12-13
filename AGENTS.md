@@ -23,6 +23,10 @@ All threads use this same project root. The link suffix is the full thread ID. W
   - ID `mcp:launch:a5c9e12aede2051a5dcf3466573d3e5a94f76f665bbb6ee8d0161f3d3ac84b88`
   - Music and sound design. Owns `Assets/Audio/`, `Content/Audio/`, `Source/Drey/Audio/`, `Tools/Audio/` and `Docs/Audio/`. Covers adaptive score, ambience, creatures, player and environment sounds, Orbital UI and descent. Track source licences and attribution.
 
+- [Drey 05 · Dynamic rock score](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/94524fc3-54c4-4b3c-8a26-06d1b953de19)
+  - ID `94524fc3-54c4-4b3c-8a26-06d1b953de19`
+  - Integrates Alastair's music and adaptive crossfades. Coordinate edits in the Audio paths with Drey 04 and reserve build and import time with master.
+
 ## Working together
 
 - Work in your own paths. Coordinate shared changes with the master. Use distinct output and log paths under `Saved/`. Avoid concurrent builds or competing writes to the same Unreal packages. Keep the repository private and preserve source assets and review levels. See README.md for Git LFS and the optional Nibbler V2 archive.

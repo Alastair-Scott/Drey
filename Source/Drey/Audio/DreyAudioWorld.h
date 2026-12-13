@@ -8,7 +8,6 @@
 class AActor;
 class ADreyCharacter;
 class ADreyGameState;
-class AOrbitalController;
 class UAudioComponent;
 class USoundAttenuation;
 class USoundClass;
@@ -127,6 +126,10 @@ private:
     TWeakObjectPtr<UAudioComponent> Turbine;
     TWeakObjectPtr<UAudioComponent> Alarm;
     FStem Explore, Tension, Combat, Extraction;
+    TWeakObjectPtr<UAudioComponent> LobbyMusic;
+    FName LobbyTrack, CombatTrack, ExtractionTrack;
+    double CombatMusicUntil = 0;
+    double CombatPlayhead = 0;
 
     uint8 LastRelays = 0;
     bool bHaveSnapshot = false;
@@ -149,11 +152,7 @@ private:
 
     bool bBlackpine = false;
     bool bOrbital = false;
-    bool bInBay = false;
-    bool bReady = false;
     bool bWarned = false;
-    int32 Seat = INDEX_NONE;
-    EDreyLoadout LastLoadout{};
     double LandAt = 0;
     double QuietUntil = 0;
     double NextWildlife = 5;
@@ -172,7 +171,7 @@ private:
     UAudioComponent* PlayAt(USoundClass* Channel, USoundWave* Sound, FVector Position, float Gain,
         float Pitch, float Offset, USoundAttenuation* Range, USoundConcurrency* Group = nullptr,
         AActor* Follow = nullptr);
-    void Lobby(AOrbitalController* Controller);
+    void Lobby();
     void Forest(const FVector& Listener, float DeltaTime);
     void WaterContact(USoundClass* Channel, FVector Position, float Gain, float Pitch);
     void Mission(const ADreyGameState& State, const FVector& Listener);

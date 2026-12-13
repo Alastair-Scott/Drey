@@ -191,10 +191,10 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         return Route;
     };
     Environment = Channel(EnvironmentLevel);
-    if (bBlackpine) Score = Channel(ScoreLevel);
+    Score = Channel(ScoreLevel);
     Effects = Channel(EffectsLevel);
 
-    // Load only this map's small palette once. Keep paths out of gameplay ticks.
+    // Load only this map's palette once. Keep paths out of gameplay ticks.
     auto Load = [this](const TCHAR* Folder, const TCHAR* Name)
     {
         const FString Path = FString::Printf(TEXT("/Game/Audio/%s/%s.%s"), Folder, Name, Name);
@@ -208,13 +208,18 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         }
     };
 
+    // Pick once per map, so a break in combat never changes the arrangement.
+    auto PickMusic = [&Load](const TCHAR* A, const TCHAR* B)
+    {
+        const TCHAR* Name = FMath::RandBool() ? A : B;
+        Load(TEXT("Music"), Name);
+        return FName(Name);
+    };
     if (bOrbital)
     {
-        for (const TCHAR* Name : {TEXT("Bay_Loop"), TEXT("Select"), TEXT("Ready"),
-                                  TEXT("Unready"), TEXT("PodLatch"), TEXT("Descent")})
-        {
-            Load(TEXT("Orbital"), Name);
-        }
+        LobbyTrack = PickMusic(TEXT("OrbitalA_Loop"), TEXT("OrbitalB_Loop"));
+        Load(TEXT("Orbital"), TEXT("PodLatch"));
+        Load(TEXT("Orbital"), TEXT("Descent"));
     }
     else
     {
@@ -242,8 +247,9 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
                                   TEXT("BulwarkCall"), TEXT("BulwarkRush"), TEXT("BulwarkStop"),
                                   TEXT("GallnutCall"), TEXT("GallnutCast"), TEXT("AcidPool"), TEXT("QueenRoar")})
             Load(TEXT("Combat"), Name);
-        for (const TCHAR* Name : {TEXT("Explore_Loop"), TEXT("Tension_Loop"),
-                                  TEXT("Combat_Loop"), TEXT("Extraction_Loop")})
+        CombatTrack = PickMusic(TEXT("BlackpineA_Loop"), TEXT("BlackpineB_Loop"));
+        ExtractionTrack = PickMusic(TEXT("MatriarchA_Loop"), TEXT("MatriarchB_Loop"));
+        for (const TCHAR* Name : {TEXT("Explore_Loop"), TEXT("Tension_Loop")})
             Load(TEXT("Score"), Name);
         for (const TCHAR* Name : {TEXT("Select"), TEXT("PodLatch"), TEXT("Ready"), TEXT("Unready"), TEXT("Bay_Loop")})
             Load(TEXT("Orbital"), Name);
@@ -292,7 +298,7 @@ void UDreyAudioWorld::OnWorldEndPlay(UWorld& World)
 #endif
     bBlackpine = bOrbital = false;
     StopMusic(0.f);
-    for (auto Layer : {Bed, Rain, Creek, Wildlife, Descent, Turbine, Alarm})
+    for (auto Layer : {Bed, Rain, Creek, Wildlife, Descent, Turbine, Alarm, LobbyMusic})
     {
         if (Layer.IsValid()) Layer->Stop();
     }
@@ -369,7 +375,7 @@ void UDreyAudioWorld::Tick(float DeltaTime)
     if (!PC) return;
     if (bOrbital)
     {
-        if (auto* Pilot = Cast<AOrbitalController>(PC)) Lobby(Pilot);
+        Lobby();
     }
     else
     {
@@ -388,6 +394,7 @@ void UDreyAudioWorld::Tick(float DeltaTime)
             return;
         }
         APawn* Pawn = PC->GetPawn();
+        if (Combat.Gain > 0.f) CombatPlayhead += DeltaTime;
         if (Pawn) Shelter = DreyAudio::StationShelter(Pawn->GetActorLocation());
         if (State && (Pawn || State->Finished()))
             Mission(*State, Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector);
@@ -395,7 +402,7 @@ void UDreyAudioWorld::Tick(float DeltaTime)
     }
 }
 
-void UDreyAudioWorld::Lobby(AOrbitalController* Controller)
+void UDreyAudioWorld::Lobby()
 {
     auto* State = GetWorld()->GetGameState<AOrbitalGameState>();
     if (!State) return;
@@ -404,8 +411,8 @@ void UDreyAudioWorld::Lobby(AOrbitalController* Controller)
     {
         if (State->LandAt <= 0 || LandAt == State->LandAt) return;
         LandAt = State->LandAt;
-        if (Bed.IsValid()) Bed->FadeOut(.32f, 0.f);
-        Bed.Reset();
+        if (LobbyMusic.IsValid()) LobbyMusic->FadeOut(.65f, 0.f);
+        LobbyMusic.Reset();
         const float Offset = FMath::Max(0.f, float(State->GetServerWorldTimeSeconds() - LandAt + State->DropSeconds));
         if (Offset < .3f)
             Play2D(Effects, TEXT("PodLatch"), .52f, 1.f, Offset);
@@ -417,23 +424,15 @@ void UDreyAudioWorld::Lobby(AOrbitalController* Controller)
 
     if (Descent.IsValid()) Descent->Stop();
     LandAt = 0;
-    if (!Bed.IsValid()) Bed = Play2D(Environment, TEXT("Bay_Loop"), .75f);
-    if (!State->Seats.IsValidIndex(Controller->SeatIndex)) return;
-
-    const bool bBay = State->Phase == EOrbitalPhase::Bay;
-    const auto& CurrentSeat = State->Seats[Controller->SeatIndex];
-    const bool bNowReady = CurrentSeat.bReady;
-    if (Seat != INDEX_NONE)
+    if (!LobbyMusic.IsValid())
     {
-        if (Seat != Controller->SeatIndex || LastLoadout != CurrentSeat.Loadout || (bBay && !bInBay))
-            Play2D(Effects, TEXT("Select"), .29f);
-        else if (bNowReady != bReady)
-            Play2D(Effects, bNowReady ? TEXT("Ready") : TEXT("Unready"), .34f);
+        LobbyMusic = Create2D(Score, LobbyTrack);
+        if (LobbyMusic.IsValid())
+        {
+            LobbyMusic->FadeIn(1.f, .30f);
+            UE_LOG(LogDreyAudio, Display, TEXT("Lobby music %s"), *LobbyTrack.ToString());
+        }
     }
-    Seat = Controller->SeatIndex;
-    LastLoadout = CurrentSeat.Loadout;
-    bReady = bNowReady;
-    bInBay = bBay;
 }
 
 void UDreyAudioWorld::Forest(const FVector& Listener, float DeltaTime)
@@ -1006,8 +1005,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     // Keep late trail witnesses silent even if the rest of the party is already holding the pad.
     if (bQuiet || Listener.X < 24000)
     {
-        if (Explore.Gain > 0.f)
-            StopMusic(bQuiet ? .12f : .65f);
+        StopMusic(bQuiet ? .12f : .65f);
         return;
     }
 
@@ -1018,9 +1016,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     const bool bTense = Now < ThreatUntil || bCarrying || bFighting;
     const bool bWarning = Now < WarningUntil;
     const float Fade = bWarning ? .08f : .625f;
-    // All four tracks share one 20 s grid. Join a new layer at the current playhead.
-    const float Offset = float(FMath::Fmod(State.GetServerWorldTimeSeconds(), 20.0));
-    auto Mix = [&](FStem& Stem, FName Name, float Gain)
+    auto Mix = [&](FStem& Stem, FName Name, float Gain, double Playhead)
     {
         if (bWarning) Gain *= .54f;
         if (Stem.Gain == Gain && (Gain == 0.f || Stem.Sound.IsValid())) return;
@@ -1032,47 +1028,36 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
         {
             Stem.Sound->AdjustVolume(Fade, Gain);
         }
-        else
+        else if (const USoundWave* Track = Wave(Name))
         {
             if (Stem.Sound.IsValid()) Stem.Sound->Stop();
             Stem.Sound = Create2D(Score, Name);
+            // GetDuration() returns indefinite playback for looping waves.
+            const float Offset = FMath::Fmod(Playhead, double(Track->Duration));
             if (Stem.Sound.IsValid()) Stem.Sound->FadeIn(.625f, Gain, Offset);
+            UE_LOG(LogDreyAudio, Display, TEXT("Score %s gain=%.2f offset=%.3f"), *Name.ToString(), Gain, Offset);
         }
         Stem.Gain = Gain;
-        UE_LOG(LogDreyAudio, Display, TEXT("Score %s gain=%.2f offset=%.3f"), *Name.ToString(), Gain, Offset);
     };
-    // Mid-route percussion follows the local pack. At the pad the defence clock sets a floor.
-    float CombatGain = bSwarm ? .34f : bFighting ? .24f : 0.f;
-    float ExtractionGain = 0.f;
-    if (bPad && !bArrived)
-    {
-        // Second hold at +27 s, actual boss spawn around +50 s, last wave at +73 s.
-        float Floor = Remaining <= 63 ? .36f : .28f;
-        ExtractionGain = Remaining <= 63 ? .33f : .27f;
-        if (Remaining <= 17)
-        {
-            Floor = .48f;
-            ExtractionGain = .54f;
-        }
-        else if (State.MatriarchBonus != EDreyBonus::Hidden)
-        {
-            Floor = .42f;
-            ExtractionGain = .40f;
-        }
-        CombatGain = FMath::Max(CombatGain, Floor);
-    }
-    else if (bPad)
-    {
-        CombatGain *= .6f;
-        ExtractionGain = .14f;
-    }
-    // Rain recedes at the archive doors. Leave the low pulse exposed until the alarm takes over.
+
+    // Bridge brief gaps between attackers. Only the two ambient stems share a grid.
+    if (bFighting) CombatMusicUntil = Now + 6.;
+    const bool bRock = !bPad && Now < CombatMusicUntil;
+    const bool bAmbient = !bPad && !bRock;
     const bool bArchive = Shelter >= .5f && !State.bCoreTaken;
-    const float PulseGain = bTense ? .22f : bArchive ? .14f : 0.f;
-    Mix(Explore, TEXT("Explore_Loop"), bPad || bFighting ? .10f : bArchive ? .12f : .18f);
-    Mix(Tension, TEXT("Tension_Loop"), bPad || bCarrying ? .32f : PulseGain);
-    Mix(Combat, TEXT("Combat_Loop"), CombatGain);
-    Mix(Extraction, TEXT("Extraction_Loop"), ExtractionGain);
+    const double Clock = State.GetServerWorldTimeSeconds();
+    Mix(Explore, TEXT("Explore_Loop"), bAmbient ? (bArchive ? .12f : .18f) : 0.f, Clock);
+    const float Pulse = bCarrying ? .32f : bTense ? .22f : bArchive ? .14f : 0.f;
+    Mix(Tension, TEXT("Tension_Loop"), bAmbient ? Pulse : 0.f, Clock);
+    const float Drive = bSwarm ? .40f : bFighting ? .31f : .18f;
+    Mix(Combat, CombatTrack, bRock ? Drive : 0.f, CombatPlayhead);
+
+    // Join at the elapsed defence time even when arriving late at Freight Pad.
+    float Finale = Remaining <= 63 ? .34f : .28f;
+    if (State.MatriarchBonus != EDreyBonus::Hidden) Finale = .41f;
+    if (Remaining <= 17) Finale = .48f;
+    if (bArrived) Finale = .14f;
+    Mix(Extraction, ExtractionTrack, bPad ? Finale : 0.f, FMath::Max(0., Clock - State.DockedAt));
 }
 
 #if WITH_EDITOR

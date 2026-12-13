@@ -1,6 +1,12 @@
 # Audio rights and sources
 
-Blackpine audio, 13 December 2026. Total acquisition cost Â£0. The movement, weather and flight log passes reuse the same 49 waves. Rain and boot spray use filtered and retimed portions of Creek_Loop, which includes the three CC0 water loops credited below. The flight log reuses the original Bay_Loop. The original composition, synthesis, arrangements and edits are project work in [Tools/Audio](../../Tools/Audio). No third-party music, instrument library, voice service or paid plug-in. The rhythm layers include the wood recording below. Pulse uses only original oscillator sweeps and filtered noise. TurnBreath combines original filtered noise, reversed snarl and mouth grains. Blood, HeadBurst and Goo use the same CC0 materials listed below.
+Blackpine audio, 13 December 2026. Total acquisition cost Â£0. The movement, weather and flight log passes reuse the same 49 waves. Rain and boot spray use filtered and retimed portions of Creek_Loop, which includes the three CC0 water loops credited below. The flight log reuses the original Bay_Loop. The original composition, synthesis, arrangements and edits are project work in [Tools/Audio](../../Tools/Audio). The procedural score predates the Suno mixes below. The rhythm layers include the wood recording below. Pulse uses only original oscillator sweeps and filtered noise. TurnBreath combines original filtered noise, reversed snarl and mouth grains. Blood, HeadBurst and Goo use the same CC0 materials listed below.
+
+## Music for personal use
+
+Music generated with [Suno](https://suno.com/) by Alastair Scott on the free tier, supplied on 13 December 2026. Cost GBP 0. Keep the Suno credit with the game. Use these tracks only for this personal, non-commercial project under the [Suno terms](https://suno.com/terms). The CC0 permissions for the recordings below do not extend to this music. No model version was supplied.
+
+The private [source archive](../../Assets/Audio/Suno.zip) holds the six unmodified stereo Opus M4A downloads. Its SHA-256 is `ee86fb78666a8a1a1146c6459a1ac102566f6a9465309bcf9255c0d0ebdc62ab`. The duplicate MP3 encodings are unnecessary. The original name maps to A and the (1) download maps to B. Orbital lobby maps to Orbital, Blackpine combat to Blackpine and Extraction and Matriarch to Matriarch. [Preparation](../../Tools/Audio/music.py) trims the combat openings, balances levels and fades loop boundaries. Keep the archive and WAVs out of the package. Only cook the [SoundWaves](../../Content/Audio/Music).
 
 ## Combat recordings
 
