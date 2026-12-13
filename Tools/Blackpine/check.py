@@ -10,11 +10,17 @@ scene = json.loads((out/'scene.json').read_text())
 assert ue.get_editor_subsystem(ue.LevelEditorSubsystem).load_level('/Game/Blackpine/Maps/L_Blackpine')
 
 
-def check():
+def check(scene=scene):
     world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem).get_all_level_actors()
     starts = [a for a in actors if isinstance(a,ue.PlayerStart)]
     assert len(starts)==4
+    if any(a.actor_has_tag('Blackpine.BridgeWest') for a in actors):
+        scene['markers'].update(Relay_A=(248.08,-51,7.28),Relay_B=(290.08,-24,7.28))
+        scene['routes']['relays']=[(247,-51,6),(247,-48,6),(264,-39,6),(271,-39,6),(289,-24,6),(289,-28,6)]
+        approach=[(247,-42,6),(247,-51,6)]
+        scene['routes']['ridge'][-1:]=approach
+        scene['routes']['creek'][-1:]=[(252,-36,6)]+approach
     for tag,xyz in scene['markers'].items():
         matches = [a for a in actors if isinstance(a,ue.TargetPoint) and a.actor_has_tag('Blackpine.'+tag)]
         assert len(matches)==1,tag

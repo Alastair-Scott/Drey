@@ -32,11 +32,14 @@ namespace
         {TEXT("Creek"), {7075,3198,-433}, {9446,4688,-583}, FVector(49,27,0).GetSafeNormal()}
     };
 
-    const FBox Yard(FVector(25000,-5600,300), FVector(29400,-2300,1000));
+    const FBox Yard(FVector(24400,-5600,300), FVector(29400,-2000,1000));
     const FVector Reinforcements[] = {
         {25600,-5550,600}, {28400,-2100,600}, {28200,-5200,600},
         {27400,-2300,600}, {26600,-5200,600}, {28900,-4800,600}, {25900,-4000,600}
     };
+
+    // Pincer from the two incoming trails even if the squad covers the yard.
+    const FVector Approaches[] = {{24400,-7000,600}, {25400,-1100,600}};
 
     // Authored feet in cm. The south lane stays clear for the Matriarch.
     const FVector Climb[] = {{39354,-8517,1529}, {39676,-8297,1529}, {40694,-9622,1810}};
@@ -51,7 +54,7 @@ namespace
     const FVector ClimbRear[] = {{36000,-3000,600}, {36700,-3500,700}};
     const FVector LabRear[] = {{49000,-13800,3300}, {50000,-14800,3600}};
 
-    enum EWaveIndex : int32 { MillWave, RelayWave, ClimbWave, LabWave, EscapeWave, FirstHold, SecondHold, BreachWave, LastWave };
+    enum EWaveIndex : int32 { MillWave, FirstBridge, SecondBridge, LastBridge, ClimbWave, LabWave, EscapeWave, FirstHold, SecondHold, BreachWave, LastWave };
 
     struct FSpecial
     {
@@ -61,7 +64,9 @@ namespace
         FVector Feet;
     };
     using EKind = EDreyHeavyKind;
-    const FSpecial RelayPack[] = {{EKind::Springheel, 1, 0, Reinforcements[0]}};
+    const FSpecial FirstBridgePack[] = {{EKind::Springheel, 1, 0, Reinforcements[0]}};
+    const FSpecial SecondBridgePack[] = {{EKind::Springheel, 2, 4, Approaches[1]}};
+    const FSpecial LastBridgePack[] = {{EKind::Springheel, 1, 0, Approaches[0]}, {EKind::Springheel, 4, 7, Reinforcements[2]}};
     const FSpecial ClimbPack[] = {{EKind::Gallnut, 1, 0, Climb[0]}};
     const FSpecial LabPack[] = {{EKind::Bulwark, 1, 0, Lab[0]}, {EKind::Springheel, 3, 7, LabRear[0]}};
     const FSpecial EscapePack[] = {{EKind::Springheel, 1, 0, Service[0]}, {EKind::Gallnut, 2, 7, Lab[0]}};
@@ -85,12 +90,14 @@ namespace
         int32 Budget[4];
         int32 Cap[4];
         int32 Pulses;
-        double DockSeconds = 0;
+        double StartOffset = 0;
     };
 
     const FWave Waves[] = {
         {TEXT("mill"), Reinforcements, {}, {}, {6,10,14,18}, {6,10,14,18}, 4},
-        {TEXT("relay"), Reinforcements, {}, RelayPack, {8,14,20,26}, {6,10,14,18}, 9},
+        {TEXT("bridge1"), Reinforcements, Approaches, FirstBridgePack, {8,14,20,26}, {6,10,14,18}, 16, 6},
+        {TEXT("bridge2"), Approaches, Reinforcements, SecondBridgePack, {10,18,26,34}, {6,11,16,21}, 16, 24},
+        {TEXT("bridge3"), Reinforcements, Approaches, LastBridgePack, {12,22,32,42}, {7,12,17,22}, 17, 42},
         {TEXT("climb"), Climb, ClimbRear, ClimbPack, {10,18,26,34}, {7,12,17,22}, 11},
         {TEXT("lab"), Lab, LabRear, LabPack, {8,14,20,26}, {6,10,14,18}, 10},
         {TEXT("escape"), Service, Lab, EscapePack, {12,22,32,42}, {8,14,20,26}, 13},
@@ -422,18 +429,13 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
 
 void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now)
 {
-    if (State.Relays && FirstReset < 0)
-    {
-        FirstReset = Now;
-    }
-
     // The most advanced eligible event wins, including on a hitch or a split arrival.
     int32 Event = CurrentWave;
     double Started = Now;
     if (State.DockedAt > 0)
     {
         Event = LastWave;
-        while (Event >= FirstHold && Now < State.DockedAt + Waves[Event].DockSeconds)
+        while (Event >= FirstHold && Now < State.DockedAt + Waves[Event].StartOffset)
         {
             --Event;
         }
@@ -441,7 +443,7 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         {
             return;
         }
-        Started = State.DockedAt + Waves[Event].DockSeconds;
+        Started = State.DockedAt + Waves[Event].StartOffset;
     }
     else if (State.bCoreTaken)
     {
@@ -451,11 +453,11 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         }
         Event = EscapeWave;
     }
-    else if (State.Relays == 3 && CrewNear(Crew, FVector(50263,-15168,3600)))
+    else if (State.bBridgeOpen && CrewNear(Crew, FVector(50263,-15168,3600)))
     {
         Event = LabWave;
     }
-    else if (State.Relays == 3 && CurrentWave < ClimbWave && CrewNear(Crew, FVector(37093,-4211,812)))
+    else if (State.bBridgeOpen && CurrentWave < ClimbWave && CrewNear(Crew, FVector(37093,-4211,812)))
     {
         Event = ClimbWave;
     }
@@ -466,7 +468,7 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         {
             InYard += Yard.IsInsideOrOn(Player->GetActorLocation()) ? 1 : 0;
         }
-        if (InYard == 0)
+        if (InYard == 0 && !State.Relays)
         {
             return;
         }
@@ -474,19 +476,26 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         {
             RegroupUntil = Now + 12.0;
         }
-        if (InYard < Crew.Num() && Now < RegroupUntil)
+        if (InYard < Crew.Num() && Now < RegroupUntil && !State.Relays)
         {
             return;
         }
         Event = MillWave;
         Started = Now + 1.5;
     }
-    else if (CurrentWave == MillWave && FirstReset >= 0 && MillEnded >= 0)
+    else if (State.BridgeStartedAt > 0 && CurrentWave < ClimbWave)
     {
-        Started = FMath::Max(FirstReset + 3.0, MillEnded + 8.0);
-        if (Now >= Started && Now < Started + 9 && CrewNear(Crew, Yard.GetCenter(), 4000))
+        if (State.bBridgeOpen || Now >= State.BridgeStartedAt + ADreyGameState::BridgeDuration)
         {
-            Event = RelayWave;
+            return;
+        }
+        // Absolute start times keep the last release inside the descent after a wipe or hitch.
+        for (int32 I = FirstBridge; I <= LastBridge; ++I)
+        {
+            const double DueAt = State.BridgeStartedAt + Waves[I].StartOffset;
+            if (DueAt > Now) break;
+            Event = I;
+            Started = DueAt;
         }
     }
 
@@ -522,15 +531,11 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         return;
     }
     const int32 Budget = Wave.Budget[WaveCrew - 1];
-    const bool bDeparted = CurrentWave <= RelayWave ? !CrewNear(Crew, Yard.GetCenter(), 4000)
-        : CurrentWave < FirstHold && !CrewNear(Crew, Wave.Primary[0], 9000);
+    const bool bDeparted = CurrentWave == MillWave ? !CrewNear(Crew, Yard.GetCenter(), 4000)
+        : CurrentWave > LastBridge && CurrentWave < FirstHold && !CrewNear(Crew, Wave.Primary[0], 9000);
     if (Pulse >= Wave.Pulses || bDeparted)
     {
         bRetired = true;
-        if (CurrentWave == MillWave && !bDeparted)
-        {
-            MillEnded = Now;
-        }
         UE_LOG(LogTemp, Display, TEXT("Blackpine: retired %s remaining %d"), Wave.Name, Budget - Released);
         return;
     }
@@ -612,7 +617,7 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
                 {
                     Hidden.Add(Feet);
                 }
-                else if (!CrewNear(Crew, Feet, CurrentWave <= RelayWave ? 2000 : 2800))
+                else if (!CrewNear(Crew, Feet, CurrentWave <= LastBridge ? 2000 : 2800))
                 {
                     Distant.Add(Feet);
                 }
@@ -642,9 +647,5 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     if (Released == Budget && NextSpecial == Wave.Specials.Num())
     {
         bRetired = true;
-        if (CurrentWave == MillWave)
-        {
-            MillEnded = Now;
-        }
     }
 }

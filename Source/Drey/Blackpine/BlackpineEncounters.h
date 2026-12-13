@@ -37,8 +37,6 @@ private:
     TSet<TWeakObjectPtr<APlayerController>> Witnesses;
 
     double RegroupUntil = -1;
-    double FirstReset = -1;
-    double MillEnded = -1;
 
     // One active roster. Later events discard all unused reinforcements.
     int32 CurrentWave = -1;

@@ -128,6 +128,9 @@ def verify(world,starts,plan,scene,path,report):
     trace = (ue.TraceTypeQuery.ECC_VISIBILITY,False,starts,ue.DrawDebugTrace.NONE,True)
     points = {'Relay_A':(270,-46,7.1),'Relay_B':(289,-33,7.1),'ArchiveCore':(537,-164,37.17),
               'Beacon':(629.5,65,8.19),'Shuttle':(620,65,8.22)}
+    for key in ('Relay_A','Relay_B'):
+        x,y,_=scene['markers'][key]
+        points[key]=(x-1.08,y,7.1)
     report['interactionCm'] = {}
     for name,xyz in points.items():
         p = at(*xyz)
@@ -139,7 +142,7 @@ def verify(world,starts,plan,scene,path,report):
     core = (537,-164,36.07)
     exit_door = (550,-151,36.07)
     centre = (620,65,7.12)
-    path('Mill to station',(289,-33,6),core)
+    path('Mill to station',(*points['Relay_B'][:2],6),core)
     path('Service exit',core,exit_door)
     path('Descent',exit_door,(629.5,65,7.1))
     path('Boarding',(629.5,65,7.1),centre)

@@ -313,7 +313,24 @@ def relay(x,y,key):
     light(x-1.4,y,8.25)
 
 
-def mill():
+def fixed_span():
+    box(315,-28,5.49,46,9,1.04,steel)
+    for x in range(296,335,9):
+        box(x,-28,-1,2.8,8.5,13,rock)
+        for y in (-32,-24):
+            mast(x,y,6,4.7)
+    for y in (-32.35,-23.65):
+        box(315,y,6.29,46,.38,.56,dark)
+        for z in (6.8,7.36):
+            box(315,y,z,46,.12,.12,amber)
+        for x in range(292,339,2):
+            box(x,y,6.7,.12,.12,1.45,amber)
+    for x in range(293,338,3):
+        for y in (-31.42,-24.58):
+            box(x,y,6.025,1.6,.17,.02,amber)
+
+
+def mill(span=fixed_span, cabinets=((272,-46),(291,-33))):
     # Turbine hall faces south across the spillway and the bridge.
     box(295,-67,7,44,23,9,steel)
     box(295,-67,15.3,43,23,8,dark)
@@ -352,28 +369,15 @@ def mill():
     box(263,-57,20,1.3,21,1,amber)
     box(263,-57,18,2.5,3,2.6,steel)
     board(268,-34,6,180,'SPILLWAY   /   02',amber,6)
-    relay(272,-46,'Relay_A')
-    relay(291,-33,'Relay_B')
+    relay(*cabinets[0],'Relay_A')
+    relay(*cabinets[1],'Relay_B')
     for x,y in [(263,-42),(276,-37),(288,-45),(352,-23)]:
         crate(x,y,6)
     for x in (295,335):
         for y in (-44,-12):
             box(x,y,6.85,.34,23,1.8,steel)
             box(x,y,7.77,.38,23,.12,amber)
-    box(315,-28,5.49,46,9,1.04,steel)
-    for x in range(296,335,9):
-        box(x,-28,-1,2.8,8.5,13,rock)
-        for y in (-32,-24):
-            mast(x,y,6,4.7)
-    for y in (-32.35,-23.65):
-        box(315,y,6.29,46,.38,.56,dark)
-        for z in (6.8,7.36):
-            box(315,y,z,46,.12,.12,amber)
-        for x in range(292,339,2):
-            box(x,y,6.7,.12,.12,1.45,amber)
-    for x in range(293,338,3):
-        for y in (-31.42,-24.58):
-            box(x,y,6.025,1.6,.17,.02,amber)
+    span()
     board(349,-32,6,175,'STATION   09   >')
     for x,y in [(268,-48),(287,-39),(278,-51),(339,-31)]:
         mast(x,y,6)

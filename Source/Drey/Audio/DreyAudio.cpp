@@ -1005,6 +1005,12 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
         const uint8 Raised = State.Relays & ~LastRelays;
         if (Raised & 1) Cue(TEXT("Relay"), RelayA, .62f, .93f);
         if (Raised & 2) Cue(TEXT("Relay"), RelayB, .62f, 1.08f);
+        if (LastRelays && !State.Relays) Play2D(Effects, TEXT("Unready"), .36f, .72f);
+        if (State.bBridgeOpen && !bWasBridgeOpen)
+        {
+            Cue(TEXT("PodLatch"), FVector(29600, -2800, 600), .85f, .65f);
+            Play2D(Effects, TEXT("Ready"), .25f, .86f);
+        }
         if (!bDocked && State.bCoreTaken)
         {
             if (!bHadCore) Cue(TEXT("Select"), Station, .48f, .83f);
@@ -1019,6 +1025,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     }
     bHaveSnapshot = true;
     LastRelays = State.Relays;
+    bWasBridgeOpen = State.bBridgeOpen;
     bHadCore = State.bCoreTaken;
     LastDrop = State.DroppedCore;
     bWasDocked = bDocked;
@@ -1040,7 +1047,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
             UE_LOG(LogDreyAudio, Display, TEXT("Local loop %s played=%d"), *Name.ToString(), Layer.IsValid());
         }
     };
-    LocalLoop(Environment, Turbine, TEXT("Turbine_Loop"), (RelayA + RelayB) * .5, State.Relays == 3, .41f);
+    LocalLoop(Environment, Turbine, TEXT("Turbine_Loop"), (RelayA + RelayB) * .5, State.Relays == 3 && !State.bBridgeOpen, .41f);
     LocalLoop(Effects, Alarm, TEXT("CoreAlarm_Loop"), Station, State.bCoreTaken && !bDocked, .31f);
 
     // Keep late trail witnesses silent even if the rest of the party is already holding the pad.

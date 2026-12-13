@@ -81,6 +81,7 @@ void ADreyGameState::CreateRecoveryVisuals()
 void ADreyGameState::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    UpdateSpillway();
     UpdateRain();
     if (!Shuttle)
     {
@@ -89,7 +90,7 @@ void ADreyGameState::Tick(float DeltaSeconds)
     Lamps[0]->SetVisibility(!(Relays & 1));
     Lamps[1]->SetVisibility(!(Relays & 2));
     Lamps[2]->SetVisibility(bCoreTaken && DockedAt == 0);
-    const bool bCoreVisible = Relays == 3 && DockedAt == 0;
+    const bool bCoreVisible = bBridgeOpen && DockedAt == 0;
     if (CoreVisual->IsVisible() != bCoreVisible)
     {
         CoreVisual->SetVisibility(bCoreVisible, true);

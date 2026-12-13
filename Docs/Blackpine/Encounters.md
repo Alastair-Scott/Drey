@@ -1,6 +1,6 @@
 # Blackpine encounters
 
-**Phase 3 pacing, 13 December 2026.** The [server director](../../Source/Drey/Blackpine/BlackpineEncounters.cpp) handles Hollow through the final pad wave. [Encounter data](encounters.json) is the offline layout reference. The runtime uses centimetre constants compiled into the director. Keep the two in sync. All positions are ground targets in Unreal metres, +X east and +Y south. Multiply by 100 for cm, project onto navigable ground and add the appropriate capsule half-height. Preserve the [starts and six objective markers](README.md).
+**Spillway pacing, 13 December 2026.** The [server director](../../Source/Drey/Blackpine/BlackpineEncounters.cpp) handles Hollow through the final pad wave. [Encounter data](encounters.json) is the offline layout reference. The runtime uses centimetre constants compiled into the director. Keep the two in sync. All positions are ground targets in Unreal metres, +X east and +Y south. Multiply by 100 for cm, project onto navigable ground and add the appropriate capsule half-height. Preserve the [starts and six objective markers](README.md).
 
 ## Make flight familiar, then break the pattern
 
@@ -28,9 +28,9 @@ Audio and art should use the same time origin. The two rigs have different topol
 
 1. Track one reveal per branch per mission run. First eligible arrival claims the branch before any cue is sent. A party together sees one subject. A split party can see one on each occupied trail at different times. Never start both from one crossing. A player who already witnessed a turn cannot trigger a second by backtracking.
 2. Only mark nearby players with a view as witnesses. A late arrival on the unused branch can still trigger its own warning before the core is taken, even during the mill fight. Players joining an active reveal see its current phase. A spent branch stays spent. A late follower on that same branch can miss the reveal. Keep the warning local so a fight at the mill cannot mask it on the other trail.
-3. Both routes feed **one mission-wide mill event**. First entry into the yard box (250, -56, 3) to (294, -23, 10) starts a 12 s window. Trigger when the whole living crew is inside or the window expires. Disconnects, respawns and joins affect the current count but never reset the deadline.
-4. Require someone in the yard to start. If everyone leaves, retain the original deadline and resume on return. Claim the single event before scheduling the 1.5 s rustle from the log stacks. Issue one roster for the entire crew, even on simultaneous crossings, re-entry, reconnect or simultaneous respawns. Freeze the size at warning start. Only a fresh mission resets it.
-5. The first successful relay in either order queues one mixed response. Let the opening Nibbler wave deploy first and leave at least 8 s after its final release. Latch both switches independently. No duplicated wave on the second switch. Only enable the climb encounter after both. The physical route remains open.
+3. Both routes feed **one mission-wide mill event**. First entry into the yard box (244, -56, 3) to (294, -20, 10) starts a 12 s window. Trigger when the whole living crew is inside, someone uses a relay or the window expires. Disconnects, respawns and joins affect the current count but never reset the deadline.
+4. Require someone in the yard or a relay activation to start. If everyone leaves, retain the original deadline and resume on return. Claim the single event before scheduling the 1.5 s rustle from the log stacks. Issue one roster for the entire crew, even on simultaneous crossings, re-entry, reconnect or simultaneous respawns. Freeze the size at warning start. Only a fresh mission resets it.
+5. Either switch starts the [relay countdown](../Integration/Spillway.md). A timeout resets both switches without replaying the mill wave. Linking them starts the 60 s bridge descent. Reinforcements come from the yard, ridge and creek. The climb, lab and archive stay locked until the host opens the crossing.
 
 The two reference points inside the yard are 362 m and 309 m along the paths. Runtime uses the box, which can trigger slightly earlier. At 5 m/s from the clearing centre the creek reaches the yard at 61.8 s and ridge at 72.4 s. The 12 s window covers the 10.6 s difference with 1.4 s spare. Delays in combat can exceed it. No player needs to wait at a trigger to release the others.
 
@@ -43,9 +43,11 @@ The four budgets in each cell are for one, two, three and four living players. A
 | Event and trigger | Nibbler budget | Nearby cap | Pulses | Specials |
 | --- | --- | --- | --- | --- |
 | Mill, 1.5 s after the stack warning | 6 / 10 / 14 / 18 | 6 / 10 / 14 / 18 | 4 | None |
-| Relay, first reset +3 s and mill ended +8 s | 8 / 14 / 20 / 26 | 6 / 10 / 14 / 18 | 9 | Springheel |
-| Climb, both relays and east-bank bend | 10 / 18 / 26 / 34 | 7 / 12 / 17 / 22 | 11 | Gallnut |
-| Lab, both relays and Station 09 approach | 8 / 14 / 20 / 26 | 6 / 10 / 14 / 18 | 10 | Bulwark, then Springheel with 3+ at +7 s |
+| Bridge 1, linked +6 s | 8 / 14 / 20 / 26 | 6 / 10 / 14 / 18 | 16 | Springheel |
+| Bridge 2, linked +24 s | 10 / 18 / 26 / 34 | 6 / 11 / 16 / 21 | 16 | Springheel with 2+ at +4 s |
+| Bridge 3, linked +42 s | 12 / 22 / 32 / 42 | 7 / 12 / 17 / 22 | 17 | Springheel, then another with 4 at +7 s |
+| Climb, bridge open and east-bank bend | 10 / 18 / 26 / 34 | 7 / 12 / 17 / 22 | 11 | Gallnut |
+| Lab, bridge open and Station 09 approach | 8 / 14 / 20 / 26 | 6 / 10 / 14 / 18 | 10 | Bulwark, then Springheel with 3+ at +7 s |
 | Escape, core taken and service door | 12 / 22 / 32 / 42 | 8 / 14 / 20 / 26 | 13 | Springheel, then Gallnut with 2+ at +7 s |
 | Hold 1, dock +4 s | 12 / 26 / 42 / 56 | 8 / 16 / 24 / 32 | 21 | Gallnut west, Springheel east with 2+ at +7 s, Bulwark west with 4 at +14 s |
 | Hold 2, dock +27 s | 16 / 32 / 50 / 68 | 9 / 18 / 27 / 36 | 21 | Springheel east, Gallnut north with 2+ at +7 s, Springheel east with 4 at +14 s |
@@ -56,10 +58,10 @@ The four budgets in each cell are for one, two, three and four living players. A
 
 | Crew | Through service exit | Pad only | Wave Nibblers | Specials including Matriarch | Peak nearby target |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 44 | 56 | 100 | 7 | 10 |
-| 2 | 78 | 118 | 196 | 11 | 22 |
-| 3 | 112 | 184 | 296 | 14 | 33 |
-| 4 | 146 | 248 | 394 | 17 | 44 |
+| 1 | 66 | 56 | 122 | 8 | 10 |
+| 2 | 118 | 118 | 236 | 13 | 22 |
+| 3 | 170 | 184 | 354 | 16 | 33 |
+| 4 | 222 | 248 | 470 | 20 | 44 |
 
 These totals cover scheduled flank releases. Add up to two trail turns and any successful [Matriarch launches](#matriarch-brood). Harmless foragers never count. These are maximum opportunities with stable crew size, prompt kills, open spawn points and enough time in each area. Four players can see hundreds of enemies without keeping hundreds of actors alive. A four-player group must clear roughly 2.9 Nibblers per second over the 86 s from the first pad release to boarding to kill the entire pad roster. Reaching the peak is easiest when players hold fire. Highest total and highest concurrency are separate tests.
 
@@ -70,7 +72,7 @@ These totals cover scheduled flank releases. Add up to two trail turns and any s
 - Alternate the leading group every pulse and rotate points within each group. The mill interleaves log and turbine points. The climb and station also use rear approaches along the walking route. The service road also receives enemies from the lab. Pad flanks rotate west/east, east/north, west/north and east/west. The south gap is reserved.
 - Reject points within 10 m of any player or beyond 82 m of everyone. Prefer places outside all living players' 120 degree forward cones or behind world geometry. Dynamic bodies do not count as cover. Exposed Nibbler points require 20 m at the mill or 28 m elsewhere. Keep 1.5 m from ordinary specials. The distant fallback can still be visible in open ground. The static camera and visibility tests are approximations of a player's view.
 - Ordinary specials need over 14 m of clearance, 28 m if exposed, and a player within 83 m. Existing movement, attack windups and audio cues apply. Retry a blocked ordinary special for up to three scheduled pulses, then skip it. The live special allowance is one per living crew member, capped by the frozen roster size. At +50 s the Matriarch bypasses these limits. If a player camps within 8 m of her marker she shifts 11 m inward on the tested lane. Only failed requests retry. GameState reveals the bonus on actual spawn and credits the squad on death.
-- For route gates use an 8 m horizontal radius. The most advanced eligible event wins, even on simultaneous crossings. End the yard wave if everyone moves more than 40 m from its centre. End a route wave beyond 90 m from its lead point. A dropped core cannot rearm the exit. Docking immediately suppresses upstream events. All remaining releases stop on a wipe, extraction or +90 s, regardless of boss status.
+- For route gates use an 8 m horizontal radius. The most advanced eligible event wins, even on simultaneous crossings. End the opening yard wave if everyone moves more than 40 m from its centre. The bridge defence follows the mission clock through respawns, with the last scheduled pulse at +58 s. End a route wave beyond 90 m from its lead point. A dropped core cannot rearm the exit. Docking immediately suppresses upstream events. All remaining releases stop on a wipe, extraction or +90 s, regardless of boss status.
 
 ### Matriarch Brood
 
@@ -85,7 +87,7 @@ The [Matriarch](../../Source/Drey/DreyHeavy.cpp) picks a visible target 7 to 26 
 
 ### Integration checks
 
-1. Use the [host positions](README.md#host-checks) for solo, a 2+2 split and four together. Reset either relay first. Hold the yard for 25 s from the warning, then stay at the climb, lab and exit gates for 11, 10 and 13 s respectively. Check that a late join, return, drop or repeated reset never creates another roster. A short teleport script may bypass the relay response.
+1. Use the [host positions](README.md#host-checks) for solo, a 2+2 split and four together. Activate either relay first, allow it to expire and retry in reverse order. Hold the yard for 60 s after linking the relays, then stay at the climb, lab and exit gates for 11, 10 and 13 s respectively. Check that a late join, return, drop or repeated reset never creates another roster. A short teleport script may bypass the relay response.
 2. For a no-fire load test use four living, invulnerable players on the pad with distinct positions around (620, 65, 7.12). Keep the entrances open. Check host log fields `nearby`, `peak`, `total`, `specials` and `t` in `Blackpine:` release lines. Peak is sampled after each pulse and successful mouth release. Total includes brood and excludes reveals and heavies. With no earlier survivors and free sites, aim for 32 at +15 s and 35 at +27 s. Reaching 40 at Breach and 44 during Last depends on actual volleys or killing the boss. Solo should stop at ten. Check frame time, AI movement and client replication at peak.
 3. Repeat with active clearing. Verify releases resume from changing directions after kills, with no burst over five per pulse. Check any exposed arrivals and whether 200+ actual four-player releases are sustainable. Camp a flank, down a player, split the team and rejoin. Compare proximity and spawn coverage with all four on the pad.
 4. Verify one boss, with the bonus hidden before arrival and optional afterwards. Check both boarding outcomes, no spawns after the cutoff, and a separate early wipe. Time an unassisted session at normal speed. Scripted placement and invulnerability only establish scheduling and load.

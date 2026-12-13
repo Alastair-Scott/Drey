@@ -21,8 +21,10 @@ if phase >= 4:
     moon = runpy.run_path(str(root/'Tools/Blackpine/moon.py'))
 if phase >= 5:
     wilds = runpy.run_path(str(root/'Tools/Blackpine/wilds.py'))
-if phase == 6:
+if phase >= 6:
     thicket = runpy.run_path(str(root/'Tools/Blackpine/thicket.py'), init_globals={'wilds':wilds})
+if phase == 7:
+    spillway = runpy.run_path(str(Path(__file__).with_name('spillway.py')))
 trim = os.environ['DREY_BLACKPINE_ACTION'] == 'Trim'
 apply = os.environ['DREY_BLACKPINE_ACTION'] != 'Verify'
 plan = json.loads((root/'Docs/Blackpine/encounters.json').read_text())
@@ -203,7 +205,7 @@ def navigation():
 
 
 def verify():
-    check()
+    check(scene)
     all_actors = actors.get_all_level_actors()
     assert len([a for a in all_actors if isinstance(a,ue.NavMeshBoundsVolume)])==1
     assert any(isinstance(a,ue.RecastNavMesh) for a in all_actors)
@@ -211,7 +213,7 @@ def verify():
     for a,pos in zip(sorted(starts,key=lambda a:a.get_actor_location().y),scene['starts']):
         assert (a.get_actor_location()-at(*pos)).length()<1
     report = {'paths':{}, 'sightlines':0, 'phaseActors':sum(a.actor_has_tag(tag) for a in all_actors)}
-    assert report['phaseActors'] > {4:70,6:20}.get(phase,100)
+    assert report['phaseActors'] > {4:70,6:20,7:6}.get(phase,100)
 
     def path(name,start,end):
         route = nav.find_path_to_location_synchronously(world,at(*start),at(*end))
@@ -239,7 +241,7 @@ def verify():
                             ue.TraceTypeQuery.ECC_VISIBILITY,False,starts,ue.DrawDebugTrace.NONE,True)
                     assert not hit, (name,t,lane,hit.to_tuple()[9].get_actor_label())
                     report['sightlines'] += 1
-    for key in ('stacks','turbine'):
+    for key in ('stacks','turbine','approaches') if phase==7 else ('stacks','turbine'):
         for i,p in enumerate(plan['groups'][key]):
             path(key+str(i),p,(270,-41,6))
     if phase >= 2:
@@ -247,8 +249,10 @@ def verify():
     if phase >= 3:
         night['verify'](all_actors,report)
     if phase >= 5:
-        wilds['verify'](all_actors,report,'M_Wheelways' if phase==6 else 'M_ForestFloor')
-    if phase == 6:
+        wilds['verify'](all_actors,report,'M_Wheelways' if phase>=6 else 'M_ForestFloor')
+    if phase == 7:
+        spillway['verify'](all_actors,path,report)
+    if phase >= 6:
         thicket['verify'](all_actors,report)
     if phase >= 4:
         report['moon'] = moon['trim'](all_actors,False)
@@ -270,13 +274,18 @@ def tick(_):
         if now<ready:
             return
         if trim and not modified:
-            moon['trim'](actors.get_all_level_actors(),True)
+            if phase == 7:
+                spillway['clear_camera'](actors)
+            else:
+                moon['trim'](actors.get_all_level_actors(),True)
             modified = True
         if apply and not modified:
             old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(tag)]
             if old:
                 assert actors.destroy_actors(old)
-            if phase == 6:
+            if phase == 7:
+                spillway['dress'](actors,spawn,asset,wilds['level'])
+            elif phase == 6:
                 thicket['dress'](actors,spawn,asset)
             elif phase == 5:
                 wilds['dress'](actors,spawn,asset)
@@ -292,7 +301,7 @@ def tick(_):
                 mill()
                 atmosphere()
             actors.select_nothing()
-            if phase < 3:
+            if phase < 3 or phase == 7:
                 ue.SystemLibrary.execute_console_command(world,'BUILDPATHS')
             modified = True
             ready = time.monotonic()+4
@@ -305,11 +314,15 @@ def tick(_):
                 camera.get_component_by_class(ue.CameraComponent).set_field_of_view(85)
             label,p,q = views[0]
             if not task:
+                if phase==7 and label=='Raised':
+                    spillway['pose'](actors,68)
                 camera.set_actor_location(at(*p),False,False)
                 camera.set_actor_rotation(ue.MathLibrary.find_look_at_rotation(at(*p),at(*q)),False)
                 task = ue.AutomationLibrary.take_high_res_screenshot(1152,648,str(out/(label+'.png')),camera=camera,delay=1.5)
             elif task.is_task_done():
                 assert (out/(label+'.png')).exists()
+                if phase==7 and label=='Side':
+                    spillway['pose'](actors,0)
                 views.pop(0)
                 task = None
                 ready = now+.4
@@ -339,6 +352,8 @@ if phase == 5:
     views = wilds['views']
 if phase == 6:
     views = thicket['views']
+if phase == 7:
+    views = spillway['views']
 modified = False
 task = camera = None
 start = time.monotonic()

@@ -2,6 +2,29 @@
 
 Open `/Game/Blackpine/Maps/L_Blackpine` in UE 5.9. Keep the level GameMode unset. The shared prefix selects DreyGameMode.
 
+## Spillway drawbridge, 13 December 2026
+
+The mill has two 19 m leaves with integral rails, steel ribs and amber deck markings. The fixed banks carry the bearings, work lights and red warning columns. The level saves both leaves flat with unit scale and zero rotation. Locate the movable StaticMeshActors by **actor tag**. Use world pitch with yaw and roll zero.
+
+| Label | Tag | Hinge in world cm | Raised pitch |
+| --- | --- | --- | --- |
+| BridgeWest | Blackpine.BridgeWest | 29600, -2800, 600 | +68 degrees |
+| BridgeEast | Blackpine.BridgeEast | 33400, -2800, 600 | -68 degrees |
+
+The tips meet at X 31500. Width is 900 cm. The hidden static deck and side rails provide collision and navigation even when raised. Runtime must block the full crossing until the descent ends. For host tests face east at (29300, -2800, 710), then walk through (31500, -2800, 710) to (33800, -2800, 710). The [host checks](#host-checks) below give the new switch positions. Earlier gameplay logs predate the move.
+
+**Editor checks.** The [fresh reload](../../Saved/Blackpine/Phase7/verified.json) passed 48 navigation paths, 60 reveal sightlines, 21 heavy clearances and the forest instance checks. The navmesh measures 50.86 m from A to B and 50.08 m in reverse. The straight crossing between test points is 45 m. A second, capsule-swept route between cabinets goes south around A, past (264, -39) and (271, -39) in metres, then east to B. Both switches have a clear line to their marker. The editor checks cover geometry and clearance. Integration owns the moving gate, multiplayer timing and gameplay tests. The [raised pose](../../Saved/Blackpine/Phase7/Raised.png) and [flat pose](../../Saved/Blackpine/Phase7/Down.png) were captured at the mill. The [visual terrain](../../Tools/Blackpine/watershed.py) sits at least 4.5 cm below both fixed plates. An offline comparison of the two FBXs found 110 adjusted heights under the aprons and no change to the other 506,356 vertices. The collision mesh and hinges stayed fixed. See the [east bank](../../Saved/Blackpine/Phase7/East.png).
+
+The [A shoulder view](../../Saved/Blackpine/Phase7/AtA.png) previously crossed a cosmetic spruce at (245.8431, -51.0488) m. Phase 7 removes that one instance, leaving 15,795. The [B shoulder view](../../Saved/Blackpine/Phase7/AtB.png) needed no tree removal. These editor cameras use the 2.6 m boom with 60 cm shoulder offset and face east. Check both again with the player present.
+
+**Reproduction.** Start from the existing forest pass and its generated inputs. The [Blender script](../../Tools/Blackpine/bridge_geometry.py) exports five FBXs and an assembly manifest to Saved/Blackpine/Spillway. The [editor pass](../../Tools/Blackpine/spillway.py) changes the existing mill and beacon mesh assignments, relocates the cabinets and rebuilds navigation. Apply backs up the map and any existing Spillway packages. On a map that already has the drawbridge, use Phase 7 Trim to clear only the camera tree. The apron relief is part of the saved Phase 5 visual terrain package and its generator. Verify opens a fresh editor, captures both poses and exits without saving.
+
+~~~powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup --python-exit-code 1 -P "$PWD\Tools\Blackpine\bridge_geometry.py"
+& .\Tools\Blackpine\Phase1.ps1 Apply -Phase 7
+& .\Tools\Blackpine\Phase1.ps1 Verify -Phase 7
+~~~
+
 ## Opening forest, 13 December 2026
 
 The [overgrowth pass](Overgrowth.md) surrounds the pods and both western approaches with spruce, grass, ferns and deadfall. It adds muddy tracks with broken reflections and smaller signs. The saved map passed a separate UE 5.9 reload with all 42 paths and 60 reveal sightlines intact. See the [test results and handoff](Overgrowth.md#saved-and-checked-on-13-december-2026) for screenshots, backups, limits and reproduction steps.
@@ -66,8 +89,8 @@ Use the editor-only host console in a Blackpine session. The table gives capsule
 
 | Step | Console command | Marker distance or expected event |
 | --- | --- | --- |
-| Relay A | `Drey.PlaceCrew 0 27000 -4600 710 0 0` | 109.5 cm |
-| Relay B | `Drey.PlaceCrew 0 28900 -3300 710 0 0` | 109.5 cm |
+| Relay A | `Drey.PlaceCrew 0 24700 -5100 710 0 0` | 109.5 cm |
+| Relay B | `Drey.PlaceCrew 0 28900 -2400 710 0 0` | 109.5 cm |
 | Climb | `Drey.PlaceCrew 0 37093 -4211 922 0 -61` | Gallnut |
 | Lab approach | `Drey.PlaceCrew 0 50263 -15168 3710 0 -55` | Bulwark |
 | Archive | `Drey.PlaceCrew 0 53700 -16400 3717 0 0` | 214.3 cm |
@@ -75,7 +98,7 @@ Use the editor-only host console in a Blackpine session. The table gives capsule
 | Dock | `Drey.PlaceCrew 0 62950 6500 819 0 0` | 140.1 cm |
 | Board | `Drey.PlaceCrew 0 62000 6500 822 0 0` | 100.0 cm |
 
-For the new pacing test, reset a relay promptly and stay near the yard for 25 s from the warning to exercise both budgets. Look for one `Blackpine: wave relay`. Move through the climb and lab with both relays live. Pick up the core and take the service door. Test dropping and recovering the core without repeating the exit wave. After docking, expect `hold1`, `hold2`, `breach` and `last` at +4, +27, +50 and +73 s, each within a director tick. Check one Matriarch at the southern gap, no new releases at +90 s, and boarding while she lives. In a separate run wipe the crew during the hold and check releases stop. Skipping directly to later gates should retire unfinished upstream budgets.
+Try timing out the first switch, then complete both in either order. Allow 20 s solo, 14 s for two and 8 s for three or four players. Check the gate from both edges during the 60 s descent, including a late join. Expect attacks at +6, +24 and +42 s. Wait until the leaves settle before crossing to the climb and lab. Pick up the core and take the service door. Test dropping and recovering the core without repeating the exit wave. After docking, expect `hold1`, `hold2`, `breach` and `last` at +4, +27, +50 and +73 s, each within a director tick. Check one Matriarch at the southern gap, no new releases at +90 s, and boarding while she lives. In a separate run wipe the crew during the hold and check releases stop. Skipping directly to later gates should retire unfinished upstream budgets.
 
 ### Opening and split trails
 
@@ -93,7 +116,7 @@ Watch each turn before moving to the yard. Expect one Ridge turn and one Creek t
 ## Walkthrough
 
 1. Start Play from a default Player Start. Four starts face +X at Pod Hollow, with 5 m between adjacent players. Look back for four pods. Follow amber posts left for the high ridge and cache or cyan posts right alongside the creek. Both routes end in the mill yard.
-2. Visit the A cabinet by the crane and B beside the bridge. Cross east on the lit deck and follow amber posts uphill to the large 09 sign.
+2. Find A at the northwest edge of the yard and B just south of the bridge entrance. Activate both before the timer expires. Hold the yard while the bridge descends for 60 seconds. Cross east on the lit deck and follow amber posts uphill to the large 09 sign.
 3. Enter through the west opening. Walk to the orange core below the examination lamp. Turn right at the far end through the cyan EXIT / PAD opening. Follow the posts downhill to the circular landing surface. The red mast is the dock.
 4. Repeat along the other branch. At 5 m/s, uninterrupted walking takes roughly three minutes. Measure a full session including combat and the 90-second hold against the 12 to 15 minute target.
 
@@ -107,14 +130,14 @@ Find the six ATargetPoint actors by Actor Tag. Coordinates are metres in Unreal 
 
 | Tag | X, Y, Z | Purpose |
 | --- | --- | --- |
-| Blackpine.Relay_A | 271.08, -46, 7.28 | Yard breaker |
-| Blackpine.Relay_B | 290.08, -33, 7.28 | Spillway switch |
+| Blackpine.Relay_A | 248.08, -51, 7.28 | Yard breaker |
+| Blackpine.Relay_B | 290.08, -24, 7.28 | Spillway switch |
 | Blackpine.ArchiveCore | 539, -164, 37.94 | Pickup above pedestal |
 | Blackpine.Beacon | 630.9, 65, 8.15 | Dock west of red mast |
 | Blackpine.Matriarch | 620, 99, 8.3 | Boss approach from south |
 | Blackpine.Shuttle | 620, 65, 7.22 | Touchdown centre |
 
-The map supplies static tags and scenery. GameState handles the five interactions. The sixth marker locates the Matriarch spawn, with ground projection by the shared heavy actor. Direct paths remain open. The valley edges and river have no recovery logic.
+The map supplies static tags and scenery. GameState handles the five interactions. The sixth marker locates the Matriarch spawn, with ground projection by the shared heavy actor. The drawbridge gate is controlled at runtime. The valley edges and river have no recovery logic.
 
 ## Reproduce and verify
 

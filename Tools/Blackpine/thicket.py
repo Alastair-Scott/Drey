@@ -220,6 +220,8 @@ def verify(actors,report):
         assert abs(labels[name].get_actor_location().z-170)<.1
     measured={}
     for key,rows in stands.items():
+        if key=='Spruce2' and 'BridgeWest' in labels:
+            rows=[row for row in rows if abs(row[0]-245.8431)>.01 or abs(row[1]+51.0488)>.01]
         actor=labels['Woodland '+key]
         comp=actor.get_component_by_class(ue.HierarchicalInstancedStaticMeshComponent)
         assert comp.static_mesh.get_path_name().split('.')[0]==mesh_path(key)

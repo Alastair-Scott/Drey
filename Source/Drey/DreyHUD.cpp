@@ -43,13 +43,64 @@ void ADreyHUD::DrawHUD()
         {
         case EDreyGoal::RelayA:
         case EDreyGoal::RelayB:
-            Task = !Game->Relays && Metres > 55 ? TEXT("POD HOLLOW    /    Reach Spillway Mill") :
-                FString::Printf(TEXT("SPILLWAY MILL    /    Reset relay %s    %d / 2"),
-                    Goal == EDreyGoal::RelayA ? TEXT("A") : TEXT("B"), Game->Relays ? 1 : 0);
-            Prompt = TEXT("Reset relay");
+        {
+            const double ServerTime = Game->GetServerWorldTimeSeconds();
+            if (Game->Relays)
+            {
+                const int32 Left = FMath::Max(0, FMath::CeilToInt32(Game->RelayExpiresAt - ServerTime));
+                Task = FString::Printf(TEXT("SPILLWAY MILL    /    Link relay %s    00:%02d"),
+                    Goal == EDreyGoal::RelayA ? TEXT("A") : TEXT("B"), Left);
+            }
+            else if (Metres > 55)
+            {
+                Task = TEXT("POD HOLLOW    /    Reach Spillway Mill");
+            }
+            else
+            {
+                Task = FString::Printf(TEXT("SPILLWAY MILL    /    Link A + B within %ds"), Game->RelayWindow());
+                if (Game->RelayExpiresAt > 0 && ServerTime < Game->RelayExpiresAt + 3)
+                    Label(TEXT("Time expired    /    Both relays reset"), 32, 59, Gold, 1.12f);
+            }
+            Prompt = Goal == EDreyGoal::RelayA ? TEXT("Activate relay A") : TEXT("Activate relay B");
+
+            // Show both possible starting points, then point to the remaining switch.
+            if (Metres <= 55 || Game->Relays)
+            {
+                for (const auto Relay : {EDreyGoal::RelayA, EDreyGoal::RelayB})
+                {
+                    if (Game->Relays && Relay != Goal) continue;
+                    const FVector Target = Game->LocationOf(Relay);
+                    const FVector Delta = Target - Player->GetActorLocation();
+                    // The large physical signs take over at close range.
+                    if (Delta.SizeSquared() <= 1500 * 1500) continue;
+                    const TCHAR* Letter = Relay == EDreyGoal::RelayA ? TEXT("A") : TEXT("B");
+                    FVector2D Screen;
+                    if (PlayerOwner->ProjectWorldLocationToScreen(Target + FVector(0, 0, 420), Screen) &&
+                        Screen.X > 30 && Screen.X < X * 2 - 30 && Screen.Y > 90 && Screen.Y < Y * 2 - 90)
+                    {
+                        Label(Letter, Screen.X - 6, Screen.Y - 12, Gold, 1.5f);
+                    }
+                    else if (Game->Relays)
+                    {
+                        const bool bRight = FVector::DotProduct(Delta, FRotationMatrix(PlayerOwner->GetControlRotation()).GetUnitAxis(EAxis::Y)) > 0;
+                        Label(bRight ? FString(Letter) + TEXT("  >") : FString(TEXT("<  ")) + Letter,
+                            bRight ? X * 2 - 72 : 30, Y - 12, Gold, 1.5f);
+                    }
+                }
+            }
             break;
+        }
+        case EDreyGoal::Bridge:
+        {
+            const int32 Left = FMath::CeilToInt32(Game->BridgeSecondsLeft());
+            Task = FString::Printf(TEXT("SPILLWAY MILL    /    Defend the mill    /    Bridge lowering    %02d:%02d"),
+                Left / 60, Left % 60);
+            break;
+        }
         case EDreyGoal::Archive:
             Task = Game->bCoreTaken ? TEXT("RECOVERY    /    Retrieve dropped core") : TEXT("STATION 09    /    Recover archive core");
+            if (!Game->bCoreTaken && Game->GetServerWorldTimeSeconds() < Game->BridgeStartedAt + Game->BridgeDuration + 5)
+                Label(TEXT("Bridge down    /    Cross to Station 09"), 32, 59, Gold, 1.12f);
             Prompt = TEXT("Take core");
             break;
         case EDreyGoal::Beacon:
@@ -90,8 +141,10 @@ void ADreyHUD::DrawHUD()
         if (!Task.IsEmpty())
         {
             const bool bNear = Game->InReach(Player, Goal);
-            if (!bNear && (Goal != EDreyGoal::Shuttle || Game->SecondsLeft() <= 0))
+            if (!bNear && Goal != EDreyGoal::Bridge && (Goal != EDreyGoal::Shuttle || Game->SecondsLeft() <= 0))
             {
+                if (!Game->Relays && Metres <= 55)
+                    Task += Goal == EDreyGoal::RelayA ? TEXT("    /    A") : TEXT("    /    B");
                 Task += FString::Printf(TEXT("    %d m"), Metres);
             }
             Label(Task, 32, 28, FLinearColor::White, 1.28f);

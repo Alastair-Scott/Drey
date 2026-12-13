@@ -306,7 +306,7 @@ namespace Orbital
             Text(438, 287, TEXT("01    /    MISSION BRIEF"), 22, Amber);
             Text(438, 353, TEXT("BLACKPINE"), 50);
             Text(438, 429, TEXT("01    Take the ridge or creek to Spillway Mill."), 24);
-            Text(438, 477, TEXT("02    Reset both relays and cross to Station 09."), 24);
+            Text(438, 477, TEXT("02    Link both relays. Hold until the bridge lowers."), 24);
             Text(438, 525, TEXT("03    Bring the archive core to Freight Pad and hold."), 24);
         }
         else

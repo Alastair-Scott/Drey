@@ -61,6 +61,7 @@ void ADreyGameState::BeginPlay()
             }
         }
     }
+    CreateSpillway();
     if (GetNetMode() != NM_DedicatedServer)
     {
 #if WITH_EDITOR
@@ -80,6 +81,9 @@ void ADreyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADreyGameState, Relays);
+    DOREPLIFETIME(ADreyGameState, RelayExpiresAt);
+    DOREPLIFETIME(ADreyGameState, BridgeStartedAt);
+    DOREPLIFETIME(ADreyGameState, bBridgeOpen);
     DOREPLIFETIME(ADreyGameState, bCoreTaken);
     DOREPLIFETIME(ADreyGameState, Carrier);
     DOREPLIFETIME(ADreyGameState, DroppedCore);
@@ -131,6 +135,10 @@ EDreyGoal ADreyGameState::GoalFor(const ADreyCharacter* Player) const
             < FVector::DistSquared(Player->GetActorLocation(), LocationOf(EDreyGoal::RelayB));
         return Relays == 2 || (!Relays && bNearA) ? EDreyGoal::RelayA : EDreyGoal::RelayB;
     }
+    if (!bBridgeOpen)
+    {
+        return EDreyGoal::Bridge;
+    }
     if (DockedAt > 0)
     {
         return EDreyGoal::Shuttle;
@@ -152,6 +160,8 @@ void ADreyGameState::Interact(ADreyCharacter* Player)
     {
         return;
     }
+    // Input can arrive after the deadline but before this frame's mission tick.
+    ExpireRelay();
     const EDreyGoal Goal = GoalFor(Player);
     if (!InReach(Player, Goal))
     {
@@ -160,11 +170,23 @@ void ADreyGameState::Interact(ADreyCharacter* Player)
     switch (Goal)
     {
     case EDreyGoal::RelayA:
-        Relays |= 1;
-        break;
     case EDreyGoal::RelayB:
-        Relays |= 2;
+    {
+        const double Now = GetServerWorldTimeSeconds();
+        Relays |= Goal == EDreyGoal::RelayA ? 1 : 2;
+        if (Relays == 3)
+        {
+            BridgeStartedAt = Now;
+            UE_LOG(LogTemp, Display, TEXT("Spillway lowering at %.2f"), Now);
+        }
+        else
+        {
+            const int32 Window = RelayWindow();
+            RelayExpiresAt = Now + Window;
+            UE_LOG(LogTemp, Display, TEXT("Spillway relay %d armed at %.2f, window %ds"), Relays, Now, Window);
+        }
         break;
+    }
     case EDreyGoal::Archive:
         Carrier = Player;
         bCoreTaken = true;
@@ -213,7 +235,7 @@ FVector ADreyGameState::Checkpoint() const
     {
         return FVector(53700, -16400, 3720);
     }
-    return Relays ? FVector(27000, -4100, 730) : FVector::ZeroVector;
+    return RelayExpiresAt > 0 ? FVector(27000, -4100, 730) : FVector::ZeroVector;
 }
 
 void ADreyGameState::CheckCrew()

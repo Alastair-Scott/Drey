@@ -34,8 +34,9 @@
       }
     }
   },
-  "mill": {"boundsMin": [250, -56, 3], "boundsMax": [294, -23, 10], "regroupSeconds": 12},
+  "mill": {"boundsMin": [244, -56, 3], "boundsMax": [294, -20, 10], "regroupSeconds": 12, "relaySeconds": [20, 14, 8, 8], "loweringSeconds": 60},
   "groups": {
+    "approaches": [[244, -70, 6], [254, -11, 6]],
     "stacks": [[256, -55.5, 6], [266, -52, 6], [274, -23, 6], [284, -21, 6]],
     "turbine": [[282, -52, 6], [289, -48, 6], [259, -40, 6]],
     "climb": [[393.54, -85.17, 15.29], [396.76, -82.97, 15.29], [406.94, -96.22, 18.1]],
@@ -58,18 +59,41 @@
       "pulses": 4
     },
     {
-      "id": "relay",
-      "on": "firstRelay",
-      "after": 3,
-      "groups": ["stacks", "turbine"],
+      "id": "bridge1",
+      "on": "bridgeStarted",
+      "after": 6,
+      "groups": ["stacks", "turbine", "approaches"],
       "nibblers": [8, 14, 20, 26],
       "heavy": "Springheel",
       "cap": [6, 10, 14, 18],
-      "pulses": 9
+      "pulses": 16
+    },
+    {
+      "id": "bridge2",
+      "on": "bridgeStarted",
+      "after": 24,
+      "groups": ["approaches", "stacks", "turbine"],
+      "nibblers": [10, 18, 26, 34],
+      "cap": [6, 11, 16, 21],
+      "pulses": 16,
+      "additionalSpecials": [{"kind": "Springheel", "minCrew": 2, "second": 4, "group": "approaches", "index": 1}]
+    },
+    {
+      "id": "bridge3",
+      "on": "bridgeStarted",
+      "after": 42,
+      "groups": ["stacks", "turbine", "approaches"],
+      "nibblers": [12, 22, 32, 42],
+      "cap": [7, 12, 17, 22],
+      "pulses": 17,
+      "additionalSpecials": [
+        {"kind": "Springheel", "minCrew": 1, "second": 0, "group": "approaches", "index": 0},
+        {"kind": "Springheel", "minCrew": 4, "second": 7, "group": "turbine", "index": 0}
+      ]
     },
     {
       "id": "climb",
-      "on": "bothRelays",
+      "on": "bridgeOpen",
       "near": [370.93, -42.11, 8.12],
       "after": 0,
       "groups": ["climb", "climbRear"],
@@ -80,7 +104,7 @@
     },
     {
       "id": "lab",
-      "on": "bothRelays",
+      "on": "bridgeOpen",
       "near": [502.63, -151.68, 36],
       "after": 0,
       "groups": ["archive", "labRear"],
@@ -172,7 +196,6 @@
     "minSpecialDistance": 14,
     "minVisibleDistance": 28,
     "minVisibleYardDistance": 20,
-    "specialRetryWindow": 3,
-    "relaySpacing": 8
+    "specialRetryWindow": 3
   }
 }

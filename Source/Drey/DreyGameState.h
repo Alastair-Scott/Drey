@@ -10,7 +10,7 @@ class UNiagaraSystem;
 UENUM()
 enum class EDreyBonus : uint8 { Hidden, Active, Complete };
 
-enum class EDreyGoal : uint8 { RelayA, RelayB, Archive, Beacon, Shuttle, None };
+enum class EDreyGoal : uint8 { RelayA, RelayB, Archive, Beacon, Shuttle, Bridge, None };
 class UMaterialInterface;
 
 USTRUCT()
@@ -44,6 +44,20 @@ public:
 
     UPROPERTY(Replicated)
     uint8 Relays = 0;
+
+    // The server latches both relays, then authorises crossing at the end of travel.
+    UPROPERTY(Replicated)
+    double RelayExpiresAt = 0;
+
+    UPROPERTY(Replicated)
+    double BridgeStartedAt = 0;
+
+    UPROPERTY(Replicated)
+    bool bBridgeOpen = false;
+
+    static constexpr double BridgeDuration = 60.0;
+    int32 RelayWindow() const;
+    double BridgeSecondsLeft() const;
 
     UPROPERTY(Replicated)
     bool bCoreTaken = false;
@@ -106,6 +120,17 @@ private:
     TMap<EDreyGoal, FVector> Markers;
     void Finish(bool bSuccess);
     void CreateRecoveryVisuals();
+    void CreateSpillway();
+    void UpdateSpillway();
+    void ExpireRelay();
+
+    UPROPERTY()
+    TObjectPtr<class UBoxComponent> BridgeBarrier;
+
+    TWeakObjectPtr<AActor> WestLeaf;
+    TWeakObjectPtr<AActor> EastLeaf;
+    double LastBridgeAngle = -1;
+
     void CreateRain();
     void UpdateRain();
 

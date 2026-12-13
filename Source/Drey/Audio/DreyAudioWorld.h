@@ -134,6 +134,7 @@ private:
     double CombatPlayhead = 0;
 
     uint8 LastRelays = 0;
+    bool bWasBridgeOpen = false;
     bool bHaveSnapshot = false;
     bool bHadCore = false;
     FVector LastDrop = FVector::ZeroVector;

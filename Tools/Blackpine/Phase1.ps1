@@ -2,12 +2,12 @@
 param(
     [ValidateSet('Apply','Verify','Trim')]
     [string]$Action = 'Verify',
-    [ValidateSet(1,2,3,4,5,6)]
+    [ValidateSet(1,2,3,4,5,6,7)]
     [int]$Phase = 1,
     [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9'
 )
 $ErrorActionPreference = 'Stop'
-if ($Action -eq 'Trim' -and $Phase -ne 4) { throw 'Trim requires Phase 4' }
+if ($Action -eq 'Trim' -and $Phase -notin 4,7) { throw 'Trim requires Phase 4 or 7' }
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $map = Join-Path $root 'Content\Blackpine\Maps\L_Blackpine.umap'
 $out = Join-Path $root "Saved\Blackpine\Phase$Phase"
@@ -17,7 +17,7 @@ $log = Join-Path $out "$Action-$stamp.log"
 $backup = Join-Path $out "L_Blackpine-$stamp.umap"
 if ($Action -ne 'Verify') {
     if ($Phase -ge 5) {
-        $folder = if ($Phase -eq 6) { 'Thicket' } else { 'Wilds' }
+        $folder = if ($Phase -eq 7) { 'Spillway' } elseif ($Phase -eq 6) { 'Thicket' } else { 'Wilds' }
         $wilds = Join-Path $root "Content\Blackpine\$folder"
         $copy = Join-Path $out "$folder-$stamp"
         if (Test-Path -LiteralPath $wilds) {

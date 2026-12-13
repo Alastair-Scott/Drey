@@ -155,6 +155,9 @@ def terrain(sample_only=False):
             if 30<x<234 and abs(y-stream(x)[0])<3.1:
                 z = bank(x,y,z)
                 verge *= .24
+            # Keep the cosmetic ground below both fixed spillway aprons, including the hinge seam.
+            if -33 <= y <= -23 and (292 <= x <= 296 or 334 <= x <= 338):
+                z = min(z, 5.965)
             surface[x,y] = z
             if sample_only:
                 continue

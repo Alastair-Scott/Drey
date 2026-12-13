@@ -8,6 +8,8 @@ Press **Esc** for [Flight Log settings](Settings.md) in Orbital or Blackpine. Co
 
 See [creek and Springheel changes](Creek.md) for the terrain, mouse direction and airborne pounce. See [Blackpine at night](BlackpineNight.md) for the torch, rain and flight log. See [movement and survival](Phase3.md) for sprint, dodge, wave pacing and verification. [The Blackpine mission](Phase2.md) covers the route and interactions. [The first encounter](Phase1.md) records the earlier opening and initial combat tests.
 
+See [the Spillway Mill defence](Spillway.md) for the timed relay link and bridge crossing.
+
 See [the Matriarch encounter](Matriarch.md) for attack warnings, dodge windows and brood limits.
 
 ## Pod Hollow forest check, 13 December 2026
