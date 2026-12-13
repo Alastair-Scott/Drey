@@ -1,0 +1,19 @@
+{
+  "study": "470cd5f102fc056711fe3ed6d6538b269dbde9a1c390f7054a6bc68574da3b32",
+  "animated": "9740e8fa307b290fc88623c337378760bed202bfd427d32753218cb210ff4c5e",
+  "clips": {
+    "Vault": 174,
+    "Pursuit": 34
+  },
+  "length_cm": 145.0,
+  "tint": [
+    0.82,
+    0.97,
+    1.0
+  ],
+  "correction_mm": [
+    -0.91,
+    14.36
+  ],
+  "floor_error_mm": 0.0
+}

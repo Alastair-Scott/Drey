@@ -1,0 +1,78 @@
+{
+  "base": [
+    {
+      "name": "Idle",
+      "action": "A_Nibbler_Base_Idle",
+      "start_frame": 1,
+      "end_frame": 97,
+      "fps": 24,
+      "loop": true
+    },
+    {
+      "name": "Scamper",
+      "action": "A_Nibbler_Base_Scamper",
+      "start_frame": 1,
+      "end_frame": 25,
+      "fps": 24,
+      "loop": true
+    },
+    {
+      "name": "Sniff",
+      "action": "A_Nibbler_Base_Sniff",
+      "start_frame": 1,
+      "end_frame": 73,
+      "fps": 24,
+      "loop": false
+    },
+    {
+      "name": "Startle",
+      "action": "A_Nibbler_Base_Startle",
+      "start_frame": 1,
+      "end_frame": 37,
+      "fps": 24,
+      "loop": false
+    }
+  ],
+  "mutant": [
+    {
+      "name": "Idle",
+      "action": "A_Nibbler_Mutant_Idle",
+      "start_frame": 1,
+      "end_frame": 97,
+      "fps": 24,
+      "loop": true
+    },
+    {
+      "name": "Bound",
+      "action": "A_Nibbler_Mutant_Bound",
+      "start_frame": 1,
+      "end_frame": 33,
+      "fps": 24,
+      "loop": true
+    },
+    {
+      "name": "Threaten",
+      "action": "A_Nibbler_Mutant_Threaten",
+      "start_frame": 1,
+      "end_frame": 61,
+      "fps": 24,
+      "loop": false
+    },
+    {
+      "name": "Attack",
+      "action": "A_Nibbler_Mutant_Attack",
+      "start_frame": 1,
+      "end_frame": 37,
+      "fps": 24,
+      "loop": false
+    },
+    {
+      "name": "Death",
+      "action": "A_Nibbler_Mutant_Death",
+      "start_frame": 1,
+      "end_frame": 49,
+      "fps": 24,
+      "loop": false
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "close": {
+    "PlateWarning": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.297,
+        0.482,
+        6.769
+      ],
+      "lowest_point_delta_mm": [
+        -1.59,
+        2.511
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.511,
+        0.995,
+        5.409
+      ],
+      "lowest_point_delta_mm": [
+        -1.646,
+        3.138
+      ]
+    }
+  },
+  "standard": {
+    "PlateWarning": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "mid": {
+    "PlateWarning": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.289,
+        0.441,
+        5.707
+      ],
+      "lowest_point_delta_mm": [
+        -1.59,
+        2.511
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.543,
+        1.057,
+        3.486
+      ],
+      "lowest_point_delta_mm": [
+        -1.646,
+        3.138
+      ]
+    }
+  },
+  "far": {
+    "PlateWarning": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.285,
+        0.445,
+        2.571
+      ],
+      "lowest_point_delta_mm": [
+        -1.59,
+        2.713
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.511,
+        1.058,
+        2.856
+      ],
+      "lowest_point_delta_mm": [
+        -1.646,
+        8.59
+      ]
+    }
+  }
+}

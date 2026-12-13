@@ -1,0 +1,100 @@
+{
+  "name": "Dreadnought",
+  "role": "Large armoured bruiser",
+  "stage": "rigged procedural prototype",
+  "units": "metres in Blender; FBX carries unit conversion to centimetres",
+  "forward": "-Y in Blender; FBX -Y forward / Z up",
+  "scale": 1.9,
+  "vertices": 38849,
+  "triangles": 59338,
+  "bones": 29,
+  "dimensions_metres": [
+    3.4203836917877197,
+    4.25919771194458,
+    3.9758248329162598
+  ],
+  "fps": 24,
+  "animations": [
+    {
+      "name": "A_Dreadnought_Idle",
+      "frames": [
+        1,
+        49
+      ],
+      "duration_seconds": 2.0,
+      "loop": true,
+      "root_motion": false
+    },
+    {
+      "name": "A_Dreadnought_Run",
+      "frames": [
+        1,
+        25
+      ],
+      "duration_seconds": 1.0,
+      "loop": true,
+      "root_motion": false
+    },
+    {
+      "name": "A_Dreadnought_Attack",
+      "frames": [
+        1,
+        29
+      ],
+      "duration_seconds": 1.1666666666666667,
+      "loop": false,
+      "root_motion": false
+    },
+    {
+      "name": "A_Dreadnought_Death",
+      "frames": [
+        1,
+        41
+      ],
+      "duration_seconds": 1.6666666666666667,
+      "loop": false,
+      "root_motion": false
+    },
+    {
+      "name": "A_Dreadnought_Pounce",
+      "frames": [
+        1,
+        33
+      ],
+      "duration_seconds": 1.3333333333333333,
+      "loop": false,
+      "root_motion": false
+    },
+    {
+      "name": "A_Dreadnought_Unfold",
+      "frames": [
+        1,
+        37
+      ],
+      "duration_seconds": 1.5,
+      "loop": false,
+      "root_motion": false
+    }
+  ],
+  "materials": [
+    "M_ExposedMuscle",
+    "M_RustFur",
+    "M_FurTips",
+    "M_Nose",
+    "M_Mouth",
+    "M_Sinew",
+    "M_DarkFur",
+    "M_BlackEye",
+    "M_Incisor",
+    "M_Chitin",
+    "M_ChitinEdge"
+  ],
+  "limitations": [
+    "Prototype geometry contains intersecting separately authored surfaces; requires retopology/sculpt refinement for final closeups.",
+    "Procedural Blender material bump is not baked into FBX; base material colours are exported.",
+    "No UV texture bake, groom, LODs, collision/Physics Asset or Unreal animation blueprint yet.",
+    "Locomotion is an in-place authored cycle without foot IK; contact polish remains.",
+    "Unfold is a pose/scale reveal, not a complete small-to-large topology-changing transformation.",
+    "No dismemberment section setup yet."
+  ]
+}

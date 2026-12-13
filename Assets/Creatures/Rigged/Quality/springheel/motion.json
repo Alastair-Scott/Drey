@@ -1,0 +1,98 @@
+{
+  "close": {
+    "Vault": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.221,
+        0.36,
+        1.513
+      ],
+      "lowest_point_delta_mm": [
+        -0.163,
+        0.009
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.199,
+        0.391,
+        1.992
+      ],
+      "lowest_point_delta_mm": [
+        -0.251,
+        0.122
+      ]
+    }
+  },
+  "standard": {
+    "Vault": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "mid": {
+    "Vault": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.207,
+        0.341,
+        0.851
+      ],
+      "lowest_point_delta_mm": [
+        -0.163,
+        0.009
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.176,
+        0.358,
+        1.27
+      ],
+      "lowest_point_delta_mm": [
+        -0.158,
+        0.404
+      ]
+    }
+  },
+  "far": {
+    "Vault": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.171,
+        0.31,
+        0.742
+      ],
+      "lowest_point_delta_mm": [
+        -0.0,
+        1.8
+      ]
+    },
+    "Pursuit": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.133,
+        0.258,
+        0.879
+      ],
+      "lowest_point_delta_mm": [
+        -0.114,
+        0.404
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "clip": "Vault",
+  "ticks": 174,
+  "cues": [
+    [
+      0,
+      "Set"
+    ],
+    [
+      32,
+      "Wind up"
+    ],
+    [
+      45,
+      "Leave"
+    ],
+    [
+      83,
+      "Apex"
+    ],
+    [
+      121,
+      "Touch down"
+    ],
+    [
+      132,
+      "Absorb"
+    ]
+  ],
+  "min_mm": -0.0,
+  "peak_floor_mm": 638.72,
+  "max_height_m": 1.582
+}

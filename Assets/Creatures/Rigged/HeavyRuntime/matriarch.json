@@ -1,0 +1,19 @@
+{
+  "study": "f9accc7ac1a89410b86344e0106980e50bebb944e2badc6582dcaf29626e1008",
+  "animated": "58fea472b3cd80b152900e0c5529e4f9f7b6cbd55e2c51b07d88be75d36429f2",
+  "clips": {
+    "DockRoar": 290,
+    "Pursuit": 98
+  },
+  "length_cm": 600.0,
+  "tint": [
+    1.0,
+    0.96,
+    0.94
+  ],
+  "correction_mm": [
+    -39.14,
+    12.14
+  ],
+  "floor_error_mm": 0.0001
+}

@@ -1,0 +1,33 @@
+{
+  "clip": "DockRoar",
+  "ticks": 290,
+  "cues": [
+    [
+      0,
+      "Set"
+    ],
+    [
+      60,
+      "Draw breath"
+    ],
+    [
+      123,
+      "Roar"
+    ],
+    [
+      177,
+      "Raise"
+    ],
+    [
+      211,
+      "Strike"
+    ],
+    [
+      234,
+      "Recover"
+    ]
+  ],
+  "min_mm": 0.0,
+  "peak_floor_mm": 0.0,
+  "max_height_m": 3.815
+}

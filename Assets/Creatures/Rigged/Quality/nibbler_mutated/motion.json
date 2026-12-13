@@ -1,0 +1,142 @@
+{
+  "close": {
+    "TurnMutant": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.168,
+        0.319,
+        3.249
+      ],
+      "lowest_point_delta_mm": [
+        -0.041,
+        0.106
+      ]
+    },
+    "Chase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.17,
+        0.363,
+        4.664
+      ],
+      "lowest_point_delta_mm": [
+        -0.062,
+        0.335
+      ]
+    },
+    "Attack": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.186,
+        0.367,
+        3.409
+      ],
+      "lowest_point_delta_mm": [
+        -0.102,
+        0.28
+      ]
+    }
+  },
+  "standard": {
+    "TurnMutant": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "Chase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "Attack": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "mid": {
+    "TurnMutant": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.149,
+        0.265,
+        1.465
+      ],
+      "lowest_point_delta_mm": [
+        -0.041,
+        0.106
+      ]
+    },
+    "Chase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.143,
+        0.299,
+        2.872
+      ],
+      "lowest_point_delta_mm": [
+        -0.062,
+        0.995
+      ]
+    },
+    "Attack": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.153,
+        0.324,
+        2.03
+      ],
+      "lowest_point_delta_mm": [
+        -0.102,
+        2.893
+      ]
+    }
+  },
+  "far": {
+    "TurnMutant": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.134,
+        0.215,
+        0.593
+      ],
+      "lowest_point_delta_mm": [
+        -0.041,
+        0.106
+      ]
+    },
+    "Chase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.115,
+        0.239,
+        0.858
+      ],
+      "lowest_point_delta_mm": [
+        -0.062,
+        7.491
+      ]
+    },
+    "Attack": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.136,
+        0.274,
+        0.824
+      ],
+      "lowest_point_delta_mm": [
+        -0.102,
+        9.717
+      ]
+    }
+  }
+}

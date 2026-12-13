@@ -1,0 +1,115 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "../DreyLoadout.h"
+#include "Components/ActorComponent.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "DreyCrewComponent.generated.h"
+
+class AController;
+class APawn;
+class APlayerController;
+class UAnimSequence;
+class UBlendSpace;
+class UMaterialInterface;
+class USkeletalMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+// Server-only data. Game instances survive the non-seamless flight, controllers do not.
+UCLASS()
+class UDreyCrewManifest : public UGameInstanceSubsystem
+{
+    GENERATED_BODY()
+
+public:
+    void Capture(UWorld& Lobby);
+    int32 Resolve(const APlayerController& Player, EDreyLoadout& OutLoadout);
+
+private:
+    struct FReservation
+    {
+        FString Key;
+        EDreyLoadout Loadout = EDreyLoadout::Lead;
+    };
+    TArray<FReservation> Reservations;
+};
+
+UCLASS()
+class DREY_API UDreyCrewComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UDreyCrewComponent();
+
+    // Cosmetic hooks. The character owns movement and multicasts accepted rolls.
+    void PlayRoll(FVector WorldDirection, float Duration);
+    void PlayPulse();
+    void SetFocused(bool bFocused);
+    FVector GetPulseOrigin() const;
+
+    EDreyLoadout GetLoadout() const { return Loadout; }
+    int32 GetSuitIndex() const { return SuitIndex; }
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    virtual void BeginPlay() override;
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType,
+        FActorComponentTickFunction* ThisTickFunction) override;
+
+private:
+    UFUNCTION()
+    void OnControllerChanged(APawn* Pawn, AController* OldController, AController* NewController);
+
+    UFUNCTION()
+    void ApplySuit();
+
+    UPROPERTY(ReplicatedUsing=ApplySuit)
+    int32 SuitIndex = INDEX_NONE;
+
+    UPROPERTY(ReplicatedUsing=ApplySuit)
+    EDreyLoadout Loadout = EDreyLoadout::Lead;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USkeletalMeshComponent> Mesh;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UBlendSpace> Locomotion;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> Jump;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> Fall;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> Land;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> GlowShape;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> GlowMaterial;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> GearMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> Held;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> Harness;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> PulseGlow;
+
+    FVector Tip = FVector::ZeroVector;
+    int32 RenderedSlot = INDEX_NONE;
+    EDreyLoadout RenderedKit = EDreyLoadout::Lead;
+    FVector RollDirection = FVector::ZeroVector;
+    double RollStarted = 0.0;
+    float RollDuration = 0.f;
+    double PulseStarted = -1.0;
+    float PoseWeight = 0.f;
+    bool bFocusHeld = false;
+    bool bWasFalling = false;
+};

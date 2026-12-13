@@ -1,0 +1,50 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "BlackpineEncounters.generated.h"
+
+class ADreyCharacter;
+class ADreyNibbler;
+class ADreySquirrel;
+class ADreyHeavy;
+class ADreyGameState;
+class APlayerController;
+
+// One non-replicated director per mission. The creatures own their replicated phases.
+UCLASS()
+class DREY_API ABlackpineEncounters : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ABlackpineEncounters();
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+
+private:
+    void UpdateTrails(TConstArrayView<ADreyCharacter*> Crew);
+    void UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
+
+    TWeakObjectPtr<ADreySquirrel> Foragers[4];
+    TWeakObjectPtr<ADreyNibbler> Subjects[2];
+    bool Turned[2] = {};
+    TSet<TWeakObjectPtr<APlayerController>> Witnesses;
+
+    double RegroupUntil = -1;
+    double FirstReset = -1;
+    double MillEnded = -1;
+
+    // One active roster. Later events discard all unused reinforcements.
+    int32 CurrentWave = -1;
+    double WaveStarted = 0;
+    int32 WaveCrew = 0;
+    int32 LastPulse = -1;
+    int32 NextSpecial = 0;
+    int32 Released = 0;
+    bool bRetired = false;
+    TArray<TWeakObjectPtr<ADreyNibbler>> Swarm;
+    TArray<TWeakObjectPtr<ADreyHeavy>> Specials;
+    int32 TotalReleased = 0;
+    int32 PeakNearby = 0;
+};

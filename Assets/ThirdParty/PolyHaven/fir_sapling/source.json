@@ -1,0 +1,65 @@
+{
+  "source": "https://polyhaven.com/a/fir_sapling",
+  "authors": {
+    "Rob Tuytel": "photography",
+    "Rico Cilliers": "modeling"
+  },
+  "license": "https://polyhaven.com/license",
+  "files": {
+    "textures/fir_sapling_branches_nor_gl_2k.jpg": {
+      "size": 3921063,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_branches_nor_gl_2k.jpg",
+      "md5": "71ed83f58a42d1d896de0e58e0ab630d"
+    },
+    "textures/fir_sapling_branches_diff_2k.jpg": {
+      "size": 2839348,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_branches_diff_2k.jpg",
+      "md5": "83c6029f4e7c124c68a6b5269e6d214a"
+    },
+    "textures/fir_sapling_branches_arm_2k.jpg": {
+      "size": 2798227,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_branches_arm_2k.jpg",
+      "md5": "5effd466021fa7300d596e09996b3ef1"
+    },
+    "textures/fir_sapling_twigs_diff_2k.jpg": {
+      "size": 751844,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_twigs_diff_2k.jpg",
+      "md5": "8f4dc0996acb0fa5082e5841407ffde9"
+    },
+    "textures/fir_sapling_twigs_nor_gl_2k.jpg": {
+      "size": 1641253,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_twigs_nor_gl_2k.jpg",
+      "md5": "76329d0fbef7976c898c768b1dff38d1"
+    },
+    "textures/fir_sapling_twigs_arm_2k.jpg": {
+      "size": 921388,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_twigs_arm_2k.jpg",
+      "md5": "5ccdd7aa2c40e20bd7647a66d3306825"
+    },
+    "fir_sapling.bin": {
+      "size": 21677180,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_sapling/fir_sapling.bin",
+      "md5": "b329143a90d95201891afc52daeb9698"
+    },
+    "fir_sapling_2k.gltf": {
+      "size": 10979,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fir_sapling/fir_sapling_2k.gltf",
+      "md5": "7d513103567f55260a28f203db1cd835"
+    },
+    "textures/fir_sapling_branches_nor_dx_2k.jpg": {
+      "size": 3897630,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_branches_nor_dx_2k.jpg",
+      "md5": "109166576f0bf2c5ed1e3024be72a2cf"
+    },
+    "textures/fir_sapling_twigs_alpha_2k.png": {
+      "size": 267841,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling/fir_sapling_twigs_alpha_2k.png",
+      "md5": "811064f646754026bdcdcdcfe5368abb"
+    },
+    "textures/fir_sapling_twigs_nor_dx_2k.jpg": {
+      "size": 1719011,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fir_sapling/fir_sapling_twigs_nor_dx_2k.jpg",
+      "md5": "42d74d05c8f4ffcbb9ca93857170ed1a"
+    }
+  }
+}

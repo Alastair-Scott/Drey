@@ -1,0 +1,128 @@
+{
+  "tool": "built-in imagegen",
+  "purpose": "Reference illustrations for image-to-3D and modelling; not Blender renders",
+  "date": "2026-12-12",
+  "view_convention": "Animal left profile faces image left; animal right profile faces image right",
+  "precision": "Approximate orthographic art references, not exact mesh projections",
+  "images": [
+    {
+      "file": "normal-left.png",
+      "form": "normal",
+      "view": "left",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2476924,
+      "sha256": "47ec0c2fe27ae206bb00b7b054a039362a7deadea9c4e81bd3fa7ef8b175009a",
+      "prompt": "normal-left-prompt.txt",
+      "inputs": [
+        "C:\\Projects\\Random\\xy-game\\Assets\\ConceptReferences\\SquirrelMutationStudy\\01-unmutated.png",
+        "C:\\Projects\\Random\\xy-game\\Assets\\ConceptReferences\\SquirrelMutationStudy\\05-unmutated-turnaround.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "normal-right.png",
+      "form": "normal",
+      "view": "right",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2444881,
+      "sha256": "ccf9136e439f7dc0784114e6cdd4cec72cdf2bdc8dabba9bf9913bce739ee234",
+      "prompt": "normal-right-prompt.txt",
+      "inputs": [
+        "normal-left.png",
+        "C:\\Projects\\Random\\xy-game\\Assets\\ConceptReferences\\SquirrelMutationStudy\\01-unmutated.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "normal-front.png",
+      "form": "normal",
+      "view": "front",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1960922,
+      "sha256": "6876308dda0946a4a73fc1e5a249ca14562b927b1e9de0839a9838572fe5fa44",
+      "prompt": "normal-front-prompt.txt",
+      "inputs": [
+        "normal-left.png",
+        "C:\\Projects\\Random\\xy-game\\Assets\\ConceptReferences\\SquirrelMutationStudy\\01-unmutated.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "normal-back.png",
+      "form": "normal",
+      "view": "back",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1968715,
+      "sha256": "4a34579ab2bdf5f155cc76007e575c0d3eeca0975ad9d3d9bf0549776513ca6c",
+      "prompt": "normal-back-prompt.txt",
+      "inputs": [
+        "C:/Users/Alastair Scott/.codex/generated_images/01a26ae3-bc37-71d0-8f98-4bb2554abaa0/exec-523fb47b-103c-4a8a-8a5b-8d2c040ac3ae.png",
+        "normal-front.png",
+        "normal-left.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "mutant-left.png",
+      "form": "mutant",
+      "view": "left",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2237015,
+      "sha256": "cfc3be2528d666d30e641cf51af0e96bb104e4741d01f95e2de0eb795c77571c",
+      "prompt": "mutant-left-prompt.txt",
+      "inputs": [
+        "Supporting/mutant-threequarter.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "mutant-right.png",
+      "form": "mutant",
+      "view": "right",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2275647,
+      "sha256": "4ed6e51880cb2bb9fc06f21573a72bc3390a97649f9a9689c63da5af53eaa075",
+      "prompt": "mutant-right-prompt.txt",
+      "inputs": [
+        "mutant-left.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "mutant-front.png",
+      "form": "mutant",
+      "view": "front",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1937250,
+      "sha256": "ad1deea5d0c86f6d9b5c51cf8f06d78b680e077aeb536416c160eb98ee55b32a",
+      "prompt": "mutant-front-prompt.txt",
+      "inputs": [
+        "mutant-left.png",
+        "C:\\Projects\\Random\\xy-game\\Assets\\ConceptReferences\\SquirrelMutationStudy\\06-mutated-turnaround.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    },
+    {
+      "file": "mutant-back.png",
+      "form": "mutant",
+      "view": "back",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1942837,
+      "sha256": "8acbdf24a707f74585eb2720c56fe41807d095b41855272161ef48ee8a3d9a95",
+      "prompt": "mutant-back-prompt.txt",
+      "inputs": [
+        "mutant-left.png",
+        "mutant-front.png"
+      ],
+      "visual_review": "Inspected generated output for identity, major anatomy, camera direction, tail silhouette and full framing; minor view differences remain."
+    }
+  ]
+}

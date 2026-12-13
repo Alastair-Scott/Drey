@@ -1,0 +1,39 @@
+{
+  "source": "https://polyhaven.com/a/industrial_microscope",
+  "authors": {
+    "Lukas Walzer": "All"
+  },
+  "license": "https://polyhaven.com/license",
+  "files": {
+    "textures/industrial_microscope_nor_gl_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/industrial_microscope/industrial_microscope_nor_gl_2k.jpg",
+      "md5": "449a0e50705d1c3e35e7eaeeefadf168",
+      "size": 1834135
+    },
+    "textures/industrial_microscope_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/industrial_microscope/industrial_microscope_diff_2k.jpg",
+      "md5": "fa2a17151eee78684020e53f39af1573",
+      "size": 1642950
+    },
+    "textures/industrial_microscope_arm_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/industrial_microscope/industrial_microscope_arm_2k.jpg",
+      "md5": "f897aae19687e1d0684193f1322d44ff",
+      "size": 2672170
+    },
+    "industrial_microscope.bin": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/industrial_microscope/industrial_microscope.bin",
+      "md5": "be2a9782f02eabcc9a02f67dd7c6fd33",
+      "size": 602404
+    },
+    "industrial_microscope_2k.gltf": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/industrial_microscope/industrial_microscope_2k.gltf",
+      "md5": "7969669edc525f0d3b1413a92ccc6399",
+      "size": 4270
+    },
+    "textures/industrial_microscope_nor_dx_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/industrial_microscope/industrial_microscope_nor_dx_2k.jpg",
+      "md5": "6350022c2d981642086ced4940b0cf14",
+      "size": 1810489
+    }
+  }
+}

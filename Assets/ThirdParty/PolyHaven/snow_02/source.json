@@ -1,0 +1,24 @@
+{
+  "source": "https://polyhaven.com/a/snow_02",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "license": "https://polyhaven.com/license",
+  "files": {
+    "textures/snow_02_diff_2k.jpg": {
+      "size": 1314409,
+      "md5": "5541e5601951b071691238ddc70632c0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_diff_2k.jpg"
+    },
+    "textures/snow_02_nor_dx_2k.jpg": {
+      "size": 4858382,
+      "md5": "71ee69f028c6522f7f3e8f8d1e7a4c4d",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_nor_dx_2k.jpg"
+    },
+    "textures/snow_02_arm_2k.jpg": {
+      "size": 390341,
+      "md5": "888201f385b78e06ddd205a352c8ce7d",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_arm_2k.jpg"
+    }
+  }
+}

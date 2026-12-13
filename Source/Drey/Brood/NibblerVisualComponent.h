@@ -1,0 +1,58 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "../DreyNibbler.h"
+#include "NibblerVisualComponent.generated.h"
+
+class UAnimSequence;
+class UMaterialInstanceDynamic;
+class USkeletalMesh;
+class USkeletalMeshComponent;
+
+UCLASS()
+class DREY_API UNibblerVisualComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UNibblerVisualComponent();
+    void UpdatePose(EDreyNibblerPhase Phase, float Elapsed);
+    FVector GetHeadLocation() const;
+
+protected:
+    virtual void BeginPlay() override;
+
+private:
+    USkeletalMeshComponent* CreateSkin(USkeletalMesh* Mesh, FName Name);
+
+    UPROPERTY()
+    TObjectPtr<USkeletalMesh> BaseMesh;
+    UPROPERTY()
+    TObjectPtr<USkeletalMesh> MutantMesh;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> Forage;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> Flee;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> StopWatch;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> TurnBase;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> TurnMutant;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> Chase;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> Attack;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USkeletalMeshComponent> Base;
+    UPROPERTY(Transient)
+    TObjectPtr<USkeletalMeshComponent> Mutant;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> BaseMaterial;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> MutantMaterial;
+
+    float LastRadius = -1.f;
+};

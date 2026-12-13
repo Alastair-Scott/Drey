@@ -1,0 +1,76 @@
+{
+  "source": "Assets/Creatures/GLBs/nibbler_base.glb",
+  "sha256": "1b83b0261eacf4975e510efe179e092f9dbf7e7bf37f63fe247ec19496e33b40",
+  "min": [
+    -0.17924746870994568,
+    -0.32363614439964294,
+    -0.5000608563423157
+  ],
+  "max": [
+    0.1791943609714508,
+    0.3224819004535675,
+    0.5000393390655518
+  ],
+  "vertices": 2600682,
+  "triangles": 4976170,
+  "proxyVertices": 56803,
+  "proxyTriangles": 69896,
+  "error": 0.002012701006606221,
+  "probes_12deg": {
+    "head": {
+      "max_mm": 34.505,
+      "target_median_mm": 19.156,
+      "control_max_mm": 0,
+      "moved_over_1mm": 5098
+    },
+    "jaw": {
+      "max_mm": 6.875,
+      "target_median_mm": 4.018,
+      "control_max_mm": 0,
+      "moved_over_1mm": 899
+    },
+    "tail_01": {
+      "max_mm": 58.703,
+      "target_median_mm": 18.074,
+      "control_max_mm": 0,
+      "moved_over_1mm": 21972
+    },
+    "upper_arm.L": {
+      "max_mm": 49.952,
+      "target_median_mm": 21.048,
+      "control_max_mm": 0,
+      "moved_over_1mm": 1788
+    },
+    "thigh.R": {
+      "max_mm": 45.818,
+      "target_median_mm": 19.714,
+      "control_max_mm": 0,
+      "moved_over_1mm": 1509
+    }
+  },
+  "uniformScale": 0.720074680444239,
+  "sizeMetres": [
+    0.2575164770287293,
+    0.72,
+    0.4643837110791968
+  ],
+  "bones": 29,
+  "weldedVertices": 34422,
+  "exportTriangles": 69303,
+  "baseColorFactor": [
+    0.88,
+    1,
+    0.95
+  ],
+  "metallicFactor": 0.15,
+  "imageHashes": {
+    "color": "7c1bf616f8e1ebdba62397ff863a85f11c357af76424c7a1754dc060c684b060",
+    "orm": "5131af098105e47109639f9d52c0afbec21fef99d9b5a820d24020f3d03f6c5f"
+  },
+  "validation": {
+    "version": "2.0.0-dev.3.10",
+    "numErrors": 0,
+    "numWarnings": 0
+  },
+  "glbSha256": "a54c0cd4cbbf5d603c2f6e418c733b17bc4c3eeb2872f6ac5922ac677eac1798"
+}

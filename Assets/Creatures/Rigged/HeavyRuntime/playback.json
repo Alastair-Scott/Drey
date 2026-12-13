@@ -1,0 +1,74 @@
+{
+  "springheel": {
+    "Vault": {
+      "minimumKneeDropMM": 116.0,
+      "floorMM": [
+        -0.0,
+        638.718
+      ],
+      "endDifferenceMM": 0.0
+    },
+    "Pursuit": {
+      "minimumKneeDropMM": 48.006,
+      "floorMM": [
+        -0.0,
+        0.0
+      ],
+      "endDifferenceMM": 0.0
+    }
+  },
+  "bulwark": {
+    "PlateWarning": {
+      "minimumKneeDropMM": 265.0,
+      "floorMM": [
+        -3.147,
+        0.421
+      ],
+      "endDifferenceMM": 0.0
+    },
+    "Pursuit": {
+      "minimumKneeDropMM": 214.472,
+      "floorMM": [
+        -0.0,
+        0.0
+      ],
+      "endDifferenceMM": 0.0
+    }
+  },
+  "gallnut": {
+    "PouchHeave": {
+      "minimumKneeDropMM": 89.6,
+      "floorMM": [
+        -0.0,
+        -0.0
+      ],
+      "endDifferenceMM": 0.0
+    },
+    "Pursuit": {
+      "minimumKneeDropMM": 41.966,
+      "floorMM": [
+        -0.0,
+        0.0
+      ],
+      "endDifferenceMM": 0.0
+    }
+  },
+  "matriarch": {
+    "DockRoar": {
+      "minimumKneeDropMM": 420.0,
+      "floorMM": [
+        0.0,
+        0.0
+      ],
+      "endDifferenceMM": 0.0
+    },
+    "Pursuit": {
+      "minimumKneeDropMM": 235.267,
+      "floorMM": [
+        -0.001,
+        0.0
+      ],
+      "endDifferenceMM": 0.0
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "clip": "PouchHeave",
+  "ticks": 192,
+  "cues": [
+    [
+      0,
+      "Set"
+    ],
+    [
+      45,
+      "Gurgle"
+    ],
+    [
+      88,
+      "Inhale"
+    ],
+    [
+      112,
+      "Hiss"
+    ],
+    [
+      133,
+      "Recoil"
+    ]
+  ],
+  "min_mm": 0.0,
+  "peak_floor_mm": 0.0,
+  "max_height_m": 0.883
+}

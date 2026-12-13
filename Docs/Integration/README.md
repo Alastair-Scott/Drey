@@ -1,0 +1,74 @@
+# First hosted drop
+
+Press **L** in Orbital to [choose a loadout](Loadouts.md). All four roles can complete the mission. Matches allow duplicate roles.
+
+See [creature sizes](CreatureSizes.md) for the opening Squirrels, trail mutation and all four specials.
+
+Press **Esc** for [Flight Log settings](Settings.md) in Orbital or Blackpine. Controls below describe the defaults.
+
+See [creek and Springheel changes](Creek.md) for the terrain, mouse direction and airborne pounce. See [Blackpine at night](BlackpineNight.md) for the torch, rain and flight log. See [movement and survival](Phase3.md) for sprint, dodge, wave pacing and verification. [The Blackpine mission](Phase2.md) covers the route and interactions. [The first encounter](Phase1.md) records the earlier opening and initial combat tests.
+
+## Ownership and travel
+
+- Master owns shared C++, build rules, config, builds and network tests. Close the editor before building. Use separate logs in Saved and stop game processes before regenerating assets.
+- [Orbital](../Orbital/README.md) owns the lobby map, UI, slot allocation, loadout selection and replicated ready state. The host opens `/Game/Orbital/Maps/L_Orbital?listen` with up to three IP clients. Solo omits `?listen`. Only the host can select Blackpine or launch. Everyone connected must ready up, including the host.
+- After four seconds of descent the server calls `ServerTravel(TEXT("/Game/Blackpine/Maps/L_Blackpine?listen"), true)`. Solo omits `?listen`. Absolute, non-seamless travel recreates controllers and pawns. The server records slots and loadouts before travel and resolves them on possession using a game instance subsystem. Readiness ends at launch. Never call OpenLevel to move the group.
+- World Settings leaves GameMode unset. The `L_Orbital` and `L_Blackpine` map prefixes select `/Script/Drey.OrbitalGameMode` and `/Script/Drey.DreyGameMode` respectively. Review levels keep their existing behaviour.
+- [Blackpine](../Blackpine/README.md) owns four PlayerStarts facing the route at Pod Hollow and all mission geometry, collision and markers. GameModeBase chooses an unoccupied start for each 42 cm radius, 96 cm half-height capsule. [Art](../Assets/) owns crew and creature assets. The third-person character uses the animated crew mesh with role-specific gear and slot highlights.
+
+## Build and play
+
+Run these commands from the project root in PowerShell on Windows with UE 5.9 installed.
+
+```powershell
+$engine = 'C:\Program Files\Epic Games\UE_5.9\Engine'
+$project = (Resolve-Path .\Drey.uproject).Path
+$editor = "$engine\Binaries\Win64\UnrealEditor.exe"
+& "$engine\Build\BatchFiles\Build.bat" DreyEditor Win64 Development "-Project=$project" -WaitMutex
+& $editor $project '/Game/Orbital/Maps/L_Orbital?listen' -game -windowed -ResX=1280 -ResY=720 -log
+# Run once per local client, up to three.
+& $editor $project '127.0.0.1:7777' -game -windowed -ResX=960 -ResY=540 -log
+```
+
+Select Blackpine, ready everyone and launch. Console equivalents are `OrbitalSelect` on the host, `OrbitalReady` on each player, `OrbitalStatus` to check the roster and `OrbitalLaunch` on the host. Walk with WASD, look with the mouse and jump with Space. For a direct traversal test replace the host URL with `/Game/Blackpine/Maps/L_Blackpine`.
+
+## Verification on 12 December 2026
+
+- [x] DreyEditor and Drey Win64 Development compiled. Both levels loaded in editor game mode. CreatureLab remains the editor start. Game launch defaults to solo Orbital.
+- [x] Solo console test in Saved/Integration/solo1/solo.log. Early launch blocked, ready and descent passed, W and Space moved the character 5.64 m and returned to MOVE_Walking. Tested before the final level pass.
+- [x] Local IP, separate UE game processes on this PC. Saved/Integration/local4 confirmed that the fifth player was refused and peer launch attempts left everyone in the bay. Host launch brought all four through descent and back onto port 7777.
+- [x] Saved/Integration/move4 confirmed distinct Pod Hollow starts at Y = -750, -250, 250 and 750 cm. Each player jumped and landed. The server observed all four moving 5.63 to 5.68 m. Clients logged an unrelated editor MCP port 8000 conflict. Game networking used port 7777.
+- [x] Rendered solo launch via Enter, R and Enter from the default game map. See Saved/Integration/View.log, Arrival.png and Trail.png. This early check predates combat, objectives and extraction. Mission route checks are separate.
+- [ ] Stage a Windows Development build. Check the two maps and path-loaded Orbital art. Check the crew, Brood and audio assets. Test a clean Windows machine, review licences and distribute only the staged game.
+- [ ] Verify Steam sessions, friends-only access, invitations and transport on separate machines. Direct IP currently provides no friends-only access control.
+
+## Windows staging
+
+```powershell
+& "$engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -unattended -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$PWD\Saved\Integration\Win64"
+```
+
+Use `Drey.exe /Game/Orbital/Maps/L_Orbital?listen` for the host and `Drey.exe 127.0.0.1:7777` for a local peer. On a trusted LAN, substitute the host's LAN address.
+
+## Creature death effects
+
+The [mission game state](../../Source/Drey/DreyGameState.h) exposes `PlayCreatureDeath(Origin, bHeadshot, bGallnut)`. Nibbler deaths call it once on the server at the world-space head or body location in centimetres. Heavy enemies use the same cue. Gallnut head hits combine the red burst and luminous green goo.
+
+In Blackpine, open the development console on the host or in solo play. Run these commands in different places to separate the stains.
+
+| Command | Result |
+| --- | --- |
+| `Drey.PreviewDeath` | Standard red spray |
+| `Drey.PreviewDeath headshot` | Wide blood explosion with a dense centre |
+| `Drey.PreviewDeath gallnut` | Heavier luminous green droplets and glowing residue |
+| `Drey.PreviewDeath headshot gallnut` | Both bursts, green residue |
+
+An unreliable multicast sends the location and two flags. Clients render independently with pooled Niagara systems. A downward trace adds a randomised decal to static ground within 6.5 m. It fades from 12 to 18 seconds. Particles are cosmetic, with no damage, dismemberment or lasting world state.
+
+[Generator](../../Tools/Effects/build_fluids.py) targets UE 5.9 and uses Epic's included Niagara DirectionalBurstLightweight template and a procedural packed mask. The saved assets in `/Game/Effects/CreatureDeath` are hard referenced. To rebuild, close the editor and use the PowerShell variables above.
+
+```powershell
+& "$engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -run=pythonscript "-script=$PWD\Tools\Effects\build_fluids.py" -nullrhi -unattended -nop4 -nosound
+```
+
+Verified 13 December 2026 with DreyEditor and Drey Win64 Development builds. Solo offscreen captures in `Saved/Integration/Gore/` show the preview effects at Pod Hollow. A separate headless listen host and one loopback client each logged all four cues once in `Saved/Integration/Gore/Network2/`. This checks event delivery. Rendering on a remote PC and performance under large waves remain untested.

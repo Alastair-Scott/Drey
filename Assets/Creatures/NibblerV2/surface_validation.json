@@ -1,0 +1,47 @@
+{
+  "surface_pass_revision": 3,
+  "meshes": {
+    "Base": {
+      "vertices": 219914,
+      "weights_normalized": true,
+      "morphs_finite": true
+    },
+    "Mutant": {
+      "vertices": 289682,
+      "weights_normalized": true,
+      "morphs_finite": true
+    },
+    "Transform": {
+      "vertices": 289682,
+      "weights_normalized": true,
+      "morphs_finite": true
+    }
+  },
+  "groom_endpoints": [
+    {
+      "part": "Body",
+      "normal_error_metres": 0.0,
+      "mutant_error_metres": 0.0,
+      "matched_mutant_strands": 121389
+    },
+    {
+      "part": "Tail",
+      "normal_error_metres": 0.0,
+      "mutant_error_metres": 0.0,
+      "matched_mutant_strands": 95000
+    },
+    {
+      "part": "Ear_L",
+      "normal_error_metres": 0.0,
+      "mutant_error_metres": 0.0,
+      "matched_mutant_strands": 6400
+    },
+    {
+      "part": "Ear_R",
+      "normal_error_metres": 0.0,
+      "mutant_error_metres": 0.0,
+      "matched_mutant_strands": 6400
+    }
+  ],
+  "passed": true
+}

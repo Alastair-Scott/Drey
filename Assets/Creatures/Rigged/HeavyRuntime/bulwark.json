@@ -1,0 +1,19 @@
+{
+  "study": "fbd908b3ca99a2191b1862ef4a971ebc03cc32a475705187a1932529085026ed",
+  "animated": "07f354f8703e1d3a01bd5ef88d5657c6b3956a2f5b5bafd898048379ef98f2fe",
+  "clips": {
+    "PlateWarning": 208,
+    "Pursuit": 74
+  },
+  "length_cm": 265.0,
+  "tint": [
+    0.86,
+    0.95,
+    1.0
+  ],
+  "correction_mm": [
+    -17.74,
+    11.39
+  ],
+  "floor_error_mm": 0.0001
+}

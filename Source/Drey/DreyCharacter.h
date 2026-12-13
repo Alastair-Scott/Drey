@@ -1,0 +1,132 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "DreyLoadout.h"
+#include "DreyCharacter.generated.h"
+
+UCLASS()
+class DREY_API ADreyCharacter : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    ADreyCharacter();
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    virtual void PawnClientRestart() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+    bool IsAlive() const { return Health > 0; }
+    int32 GetHealth() const { return Health; }
+    void Hurt(int32 Damage);
+    bool CanBeHit() const;
+    bool IsDodging() const;
+
+    EDreyLoadout GetLoadout() const;
+    double MedkitRemaining() const;
+    ADreyCharacter* HealTarget() const;
+    double LastHeal = -1;
+    double LastShot = -1;
+    bool bCriticalHit = false;
+    virtual void UnPossessed() override;
+    double LastHit = -1;
+    double LastHurt = -1;
+
+protected:
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+
+private:
+    UPROPERTY(ReplicatedUsing=OnRep_Health)
+    int32 Health = 100;
+
+    UFUNCTION()
+    void OnRep_Health(int32 Previous);
+
+    UPROPERTY(Replicated)
+    double MedkitReadyAt = 0;
+
+    UFUNCTION(Server, Reliable)
+    void ServerMedkit();
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void ShowHeal();
+
+    UFUNCTION(Server, Reliable)
+    void ServerInteract();
+
+    UPROPERTY()
+    TObjectPtr<class USpotLightComponent> Torch;
+
+    UPROPERTY(Replicated)
+    bool bTorchEnabled = true;
+
+    UFUNCTION(Server, Reliable)
+    void ServerToggleTorch();
+
+    void Respawn();
+    void OpenSettings();
+    void Turn(float Value);
+    void LookUp(float Value);
+    float LookSpeed() const;
+    bool bFocused = false;
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void StartSprint();
+    void ReleaseSprint();
+    void StopSprint();
+    void SetSprint(bool bHeld);
+    void Roll();
+    virtual bool CanJumpInternal_Implementation() const override;
+
+    UFUNCTION(Server, Reliable)
+    void ServerSprint(bool bHeld);
+
+    UFUNCTION(Server, Reliable)
+    void ServerRoll(FVector_NetQuantizeNormal Direction);
+
+    UFUNCTION(NetMulticast, Reliable)
+    void BeginRoll(FVector_NetQuantizeNormal Direction);
+
+    void Focus();
+    void ReleaseFocus();
+    void StartFire();
+    void StopFire();
+    void UpdateFire();
+    void Fire(FVector Aim);
+    void UpdateFlash();
+
+    UFUNCTION(Server, Reliable)
+    void ServerTrigger(bool bPressed, FVector_NetQuantizeNormal Aim);
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void ShowShot(const TArray<FVector_NetQuantize>& Ends, uint16 Impacts, uint16 Hits, bool bCritical, bool bAcid);
+
+    UPROPERTY()
+    TObjectPtr<class UDreyCrewComponent> Crew;
+
+    UPROPERTY()
+    TObjectPtr<class UCameraComponent> Camera;
+
+    UPROPERTY()
+    TObjectPtr<class USpringArmComponent> Arm;
+
+    UPROPERTY()
+    TObjectPtr<class UInstancedStaticMeshComponent> Streaks;
+
+    UPROPERTY()
+    TObjectPtr<class UPointLightComponent> FlashLight;
+
+    bool bTriggerHeld = false;
+    int32 BurstLeft = 0;
+    double LastPredictedShot = -1;
+    double TriggerDownAt = 0;
+    float FocusBlend = 0;
+    FTimerHandle FlashTimer;
+    FTimerHandle RespawnTimer;
+    double NextShot = 0;
+    double RollEnds = 0;
+    double NextRoll = 0;
+    double DodgeUntil = 0;
+    double ProtectedUntil = 0;
+};

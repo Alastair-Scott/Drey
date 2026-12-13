@@ -1,0 +1,108 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/HitResult.h"
+#include "GameFramework/Character.h"
+#include "DreyHeavy.generated.h"
+
+class ADreyCharacter;
+class UHeavyVisualComponent;
+
+UENUM()
+enum class EDreyHeavyKind : uint8 { Springheel, Bulwark, Gallnut, Matriarch };
+
+namespace DreySize
+{
+    // Uniform factors relative to the authored floor-pivot rigs.
+    constexpr float HeavyScale(EDreyHeavyKind Kind)
+    {
+        switch (Kind)
+        {
+        case EDreyHeavyKind::Springheel: return 1.10f;
+        case EDreyHeavyKind::Bulwark:    return 1.23f;
+        case EDreyHeavyKind::Gallnut:    return 2.25f;
+        case EDreyHeavyKind::Matriarch:  return 1.75f;
+        }
+        return 1.f;
+    }
+}
+
+USTRUCT()
+struct FDreyHeavyMove
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    double Started = 0;
+
+    UPROPERTY()
+    bool bActing = false;
+
+    UPROPERTY()
+    FVector_NetQuantize Focus = FVector::ZeroVector;
+};
+
+UCLASS()
+class DREY_API ADreyHeavy : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    ADreyHeavy();
+    static ADreyHeavy* Spawn(UWorld* World, FVector Feet, EDreyHeavyKind Kind);
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    FVector HeadLocation() const;
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
+
+    UPROPERTY(ReplicatedUsing=ConfigureBody)
+    EDreyHeavyKind Kind = EDreyHeavyKind::Springheel;
+
+private:
+    UFUNCTION()
+    void ConfigureBody();
+
+    UPROPERTY(Replicated)
+    FDreyHeavyMove Move;
+
+    UPROPERTY()
+    TObjectPtr<UHeavyVisualComponent> Visual;
+
+    UPROPERTY()
+    TObjectPtr<class UStaticMeshComponent> Glob;
+
+    TWeakObjectPtr<ADreyCharacter> Target;
+    double NextAction = 0;
+    double NextPath = 0;
+    bool bLaunched = false;
+    bool bStruck = false;
+    bool bSteer = false;
+    int32 Health = 0;
+
+    FVector SteerGoal = FVector::ZeroVector;
+    double FlankUntil = 0;
+    float FlankSign = 1;
+    FHitResult AcidFloor;
+
+    // Only the authority owns movement sources and charge contacts.
+    FVector ChargeDirection = FVector::ZeroVector;
+    FVector LastChargeLocation = FVector::ZeroVector;
+    uint16 ChargeMotion = 0;
+    bool bChargeBlocked = false;
+    TSet<TWeakObjectPtr<ADreyCharacter>> Touched;
+    TMap<TWeakObjectPtr<ADreyCharacter>, uint16> Carried;
+
+    UFUNCTION()
+    void OnChargeHit(AActor* SelfActor, AActor* OtherActor, FVector NormalImpulse, const FHitResult& Hit);
+
+    uint16 Drive(ACharacter& Body, float Seconds);
+    void Release(ACharacter& Body, uint16 MotionId);
+    bool Charge(float Elapsed);
+    void EndCharge();
+    bool FindAcidTarget(FVector& Aim);
+    void Pursue(double Now);
+    void Act(float Elapsed);
+    void Pounce();
+    void Impact();
+};

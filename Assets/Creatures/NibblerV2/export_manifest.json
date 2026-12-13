@@ -1,0 +1,231 @@
+{
+  "fps": 24,
+  "units": "metres",
+  "meshes": {
+    "Base": {
+      "fbx": "SK_Nibbler_Base.fbx",
+      "vertices": 82082,
+      "materials": [
+        "M_Nibbler_BaseBody",
+        "M_Nibbler_FurCards",
+        "M_Nibbler_Keratin_PBR",
+        "M_Nibbler_CollagenEdge_PBR",
+        "M_Nibbler_BaseMouth",
+        "M_Nibbler_Enamel_PBR",
+        "M_Nibbler_EarAndPads_PBR",
+        "M_Nibbler_NoseAndLids_PBR",
+        "M_Nibbler_ObsidianCornea",
+        "M_Nibbler_AmberIris",
+        "M_Nibbler_OralCavity",
+        "M_Nibbler_TailUndercoat"
+      ]
+    },
+    "Mutant": {
+      "fbx": "SK_Nibbler_Mutant.fbx",
+      "vertices": 151850,
+      "materials": [
+        "M_Nibbler_MutantBody",
+        "M_Nibbler_FurCards",
+        "M_Nibbler_Keratin_PBR",
+        "M_Nibbler_CollagenEdge_PBR",
+        "M_Nibbler_WetTissue_PBR",
+        "M_Nibbler_Enamel_PBR",
+        "M_Nibbler_EarAndPads_PBR",
+        "M_Nibbler_NoseAndLids_PBR",
+        "M_Nibbler_ObsidianCornea",
+        "M_Nibbler_AmberIris",
+        "M_Nibbler_OralCavity",
+        "M_Nibbler_WetTissue_PBR"
+      ]
+    },
+    "Transform": {
+      "fbx": "SK_Nibbler_Transform.fbx",
+      "vertices": 151850,
+      "materials": [
+        "M_Nibbler_MutationSkin_Baked",
+        "M_Nibbler_FurCards",
+        "M_Nibbler_Keratin_PBR",
+        "M_Nibbler_CollagenEdge_PBR",
+        "M_Nibbler_WetTissue_PBR",
+        "M_Nibbler_Enamel_PBR",
+        "M_Nibbler_EarAndPads_PBR",
+        "M_Nibbler_NoseAndLids_PBR",
+        "M_Nibbler_ObsidianCornea",
+        "M_Nibbler_AmberIris",
+        "M_Nibbler_OralCavity",
+        "M_Nibbler_TailUndercoat"
+      ]
+    }
+  },
+  "grooms": {
+    "Base": [
+      {
+        "part": "Body",
+        "abc": "GROOM_Base_Body.abc",
+        "strands": 385628,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Tail",
+        "abc": "GROOM_Base_Tail.abc",
+        "strands": 95000,
+        "points_per_strand": 13
+      },
+      {
+        "part": "Ear_L",
+        "abc": "GROOM_Base_Ear_L.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Ear_R",
+        "abc": "GROOM_Base_Ear_R.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      }
+    ],
+    "Mutant": [
+      {
+        "part": "Body",
+        "abc": "GROOM_Mutant_Body.abc",
+        "strands": 121389,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Tail",
+        "abc": "GROOM_Mutant_Tail.abc",
+        "strands": 95000,
+        "points_per_strand": 13
+      },
+      {
+        "part": "Ear_L",
+        "abc": "GROOM_Mutant_Ear_L.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Ear_R",
+        "abc": "GROOM_Mutant_Ear_R.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      }
+    ],
+    "Transform": [
+      {
+        "part": "Body",
+        "abc": "GROOM_Transform_Body.abc",
+        "strands": 385628,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Tail",
+        "abc": "GROOM_Transform_Tail.abc",
+        "strands": 95000,
+        "points_per_strand": 13
+      },
+      {
+        "part": "Ear_L",
+        "abc": "GROOM_Transform_Ear_L.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      },
+      {
+        "part": "Ear_R",
+        "abc": "GROOM_Transform_Ear_R.abc",
+        "strands": 6400,
+        "points_per_strand": 9
+      }
+    ]
+  },
+  "clips": {
+    "base": [
+      {
+        "name": "Idle",
+        "action": "A_Nibbler_Base_Idle",
+        "start_frame": 1,
+        "end_frame": 97,
+        "fps": 24,
+        "loop": true,
+        "fbx": "A_Nibbler_Base_Idle.fbx"
+      },
+      {
+        "name": "Scamper",
+        "action": "A_Nibbler_Base_Scamper",
+        "start_frame": 1,
+        "end_frame": 25,
+        "fps": 24,
+        "loop": true,
+        "fbx": "A_Nibbler_Base_Scamper.fbx"
+      },
+      {
+        "name": "Sniff",
+        "action": "A_Nibbler_Base_Sniff",
+        "start_frame": 1,
+        "end_frame": 73,
+        "fps": 24,
+        "loop": false,
+        "fbx": "A_Nibbler_Base_Sniff.fbx"
+      },
+      {
+        "name": "Startle",
+        "action": "A_Nibbler_Base_Startle",
+        "start_frame": 1,
+        "end_frame": 37,
+        "fps": 24,
+        "loop": false,
+        "fbx": "A_Nibbler_Base_Startle.fbx"
+      }
+    ],
+    "mutant": [
+      {
+        "name": "Idle",
+        "action": "A_Nibbler_Mutant_Idle",
+        "start_frame": 1,
+        "end_frame": 97,
+        "fps": 24,
+        "loop": true,
+        "fbx": "A_Nibbler_Mutant_Idle.fbx"
+      },
+      {
+        "name": "Bound",
+        "action": "A_Nibbler_Mutant_Bound",
+        "start_frame": 1,
+        "end_frame": 33,
+        "fps": 24,
+        "loop": true,
+        "fbx": "A_Nibbler_Mutant_Bound.fbx"
+      },
+      {
+        "name": "Threaten",
+        "action": "A_Nibbler_Mutant_Threaten",
+        "start_frame": 1,
+        "end_frame": 61,
+        "fps": 24,
+        "loop": false,
+        "fbx": "A_Nibbler_Mutant_Threaten.fbx"
+      },
+      {
+        "name": "Attack",
+        "action": "A_Nibbler_Mutant_Attack",
+        "start_frame": 1,
+        "end_frame": 37,
+        "fps": 24,
+        "loop": false,
+        "fbx": "A_Nibbler_Mutant_Attack.fbx"
+      },
+      {
+        "name": "Death",
+        "action": "A_Nibbler_Mutant_Death",
+        "start_frame": 1,
+        "end_frame": 49,
+        "fps": 24,
+        "loop": false,
+        "fbx": "A_Nibbler_Mutant_Death.fbx"
+      }
+    ]
+  },
+  "transform_frames": [
+    1,
+    73
+  ]
+}

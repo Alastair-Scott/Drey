@@ -1,0 +1,75 @@
+[
+  {
+    "state": "base",
+    "clips": [
+      {
+        "name": "Idle",
+        "loop_error": 0.0,
+        "midpoint_change": 0.03916643001139164,
+        "stance_error_m": 9.943804007052734e-09,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Scamper",
+        "loop_error": 0.0,
+        "midpoint_change": 1.2905433773994446,
+        "stance_error_m": 1.4930236657970956e-08,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Sniff",
+        "loop_error": null,
+        "midpoint_change": 0.09296018630267078,
+        "stance_error_m": 9.943804007052734e-09,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Startle",
+        "loop_error": null,
+        "midpoint_change": 0.40731728821992874,
+        "stance_error_m": 9.943804007052734e-09,
+        "reach_error_m": 0.0
+      }
+    ]
+  },
+  {
+    "state": "mutant",
+    "clips": [
+      {
+        "name": "Idle",
+        "loop_error": 0.0,
+        "midpoint_change": 0.05222547799348831,
+        "stance_error_m": 1.5359765386647212e-08,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Bound",
+        "loop_error": 0.0,
+        "midpoint_change": 1.0626624673604965,
+        "stance_error_m": 5.972094663188382e-08,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Threaten",
+        "loop_error": null,
+        "midpoint_change": 0.12774798274040222,
+        "stance_error_m": 1.5359765386647212e-08,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Attack",
+        "loop_error": null,
+        "midpoint_change": 0.3116081953048706,
+        "stance_error_m": 5.972094663188382e-08,
+        "reach_error_m": 0.0
+      },
+      {
+        "name": "Death",
+        "loop_error": null,
+        "midpoint_change": 0.1449982188642025,
+        "stance_error_m": 0.0,
+        "reach_error_m": 0.0
+      }
+    ]
+  }
+]

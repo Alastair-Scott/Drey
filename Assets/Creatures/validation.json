@@ -1,0 +1,422 @@
+[
+  {
+    "name": "Nibbler",
+    "passed": true,
+    "weighted_vertices": 38082,
+    "bones": 29,
+    "rest_dimensions_metres": [
+      0.32175883650779724,
+      0.7689110040664673,
+      0.7119600772857666
+    ],
+    "fbx_roundtrip_dimensions_metres": [
+      0.32175883650779724,
+      0.7689108848571777,
+      0.7119601368904114
+    ],
+    "fbx_scale_error_metres": 1.1920928955078125e-07,
+    "clips": [
+      {
+        "name": "Idle",
+        "start_frame": 1,
+        "end_frame": 49,
+        "max_midpoint_deformation_metres": 0.05417030400398878,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Run",
+        "start_frame": 1,
+        "end_frame": 25,
+        "max_midpoint_deformation_metres": 0.10449228815794614,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Attack",
+        "start_frame": 1,
+        "end_frame": 29,
+        "max_midpoint_deformation_metres": 0.1574101878240045,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Death",
+        "start_frame": 1,
+        "end_frame": 41,
+        "max_midpoint_deformation_metres": 0.4595960802970086,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Pounce",
+        "start_frame": 1,
+        "end_frame": 33,
+        "max_midpoint_deformation_metres": 0.35414245910053077,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Unfold",
+        "start_frame": 1,
+        "end_frame": 37,
+        "max_midpoint_deformation_metres": 0.12263646802471721,
+        "loop_endpoint_error_metres": null
+      }
+    ],
+    "fbx_animations": [
+      {
+        "name": "Idle",
+        "imported_frame_range": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "name": "Run",
+        "imported_frame_range": [
+          2.0,
+          26.0
+        ]
+      },
+      {
+        "name": "Attack",
+        "imported_frame_range": [
+          2.0,
+          30.0
+        ]
+      },
+      {
+        "name": "Death",
+        "imported_frame_range": [
+          2.0,
+          42.0
+        ]
+      },
+      {
+        "name": "Pounce",
+        "imported_frame_range": [
+          2.0,
+          34.0
+        ]
+      },
+      {
+        "name": "Unfold",
+        "imported_frame_range": [
+          2.0,
+          38.0
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Razorback",
+    "passed": true,
+    "weighted_vertices": 36629,
+    "bones": 29,
+    "rest_dimensions_metres": [
+      1.3604012727737427,
+      2.148340940475464,
+      1.9921717643737793
+    ],
+    "fbx_roundtrip_dimensions_metres": [
+      1.3604012727737427,
+      2.1483407020568848,
+      1.9921715259552002
+    ],
+    "fbx_scale_error_metres": 2.384185791015625e-07,
+    "clips": [
+      {
+        "name": "Idle",
+        "start_frame": 1,
+        "end_frame": 49,
+        "max_midpoint_deformation_metres": 0.14533343244214803,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Run",
+        "start_frame": 1,
+        "end_frame": 25,
+        "max_midpoint_deformation_metres": 0.29142439780062834,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Attack",
+        "start_frame": 1,
+        "end_frame": 29,
+        "max_midpoint_deformation_metres": 0.4621074075689655,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Death",
+        "start_frame": 1,
+        "end_frame": 41,
+        "max_midpoint_deformation_metres": 1.025400272311081,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Pounce",
+        "start_frame": 1,
+        "end_frame": 33,
+        "max_midpoint_deformation_metres": 0.9953392828259499,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Unfold",
+        "start_frame": 1,
+        "end_frame": 37,
+        "max_midpoint_deformation_metres": 0.3479108092145319,
+        "loop_endpoint_error_metres": null
+      }
+    ],
+    "fbx_animations": [
+      {
+        "name": "Idle",
+        "imported_frame_range": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "name": "Run",
+        "imported_frame_range": [
+          2.0,
+          26.0
+        ]
+      },
+      {
+        "name": "Attack",
+        "imported_frame_range": [
+          2.0,
+          30.0
+        ]
+      },
+      {
+        "name": "Death",
+        "imported_frame_range": [
+          2.0,
+          42.0
+        ]
+      },
+      {
+        "name": "Pounce",
+        "imported_frame_range": [
+          2.0,
+          34.0
+        ]
+      },
+      {
+        "name": "Unfold",
+        "imported_frame_range": [
+          2.0,
+          38.0
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Spitter",
+    "passed": true,
+    "weighted_vertices": 35961,
+    "bones": 29,
+    "rest_dimensions_metres": [
+      1.2057132720947266,
+      2.447087049484253,
+      2.2696666717529297
+    ],
+    "fbx_roundtrip_dimensions_metres": [
+      1.2057132720947266,
+      2.447086811065674,
+      2.269666910171509
+    ],
+    "fbx_scale_error_metres": 2.384185791015625e-07,
+    "clips": [
+      {
+        "name": "Idle",
+        "start_frame": 1,
+        "end_frame": 49,
+        "max_midpoint_deformation_metres": 0.17196235971627616,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Run",
+        "start_frame": 1,
+        "end_frame": 25,
+        "max_midpoint_deformation_metres": 0.3266372326434527,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Attack",
+        "start_frame": 1,
+        "end_frame": 29,
+        "max_midpoint_deformation_metres": 0.48580412360121866,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Death",
+        "start_frame": 1,
+        "end_frame": 41,
+        "max_midpoint_deformation_metres": 1.3972485120413336,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Pounce",
+        "start_frame": 1,
+        "end_frame": 33,
+        "max_midpoint_deformation_metres": 1.121940420825002,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Unfold",
+        "start_frame": 1,
+        "end_frame": 37,
+        "max_midpoint_deformation_metres": 0.36815732626668574,
+        "loop_endpoint_error_metres": null
+      }
+    ],
+    "fbx_animations": [
+      {
+        "name": "Idle",
+        "imported_frame_range": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "name": "Run",
+        "imported_frame_range": [
+          2.0,
+          26.0
+        ]
+      },
+      {
+        "name": "Attack",
+        "imported_frame_range": [
+          2.0,
+          30.0
+        ]
+      },
+      {
+        "name": "Death",
+        "imported_frame_range": [
+          2.0,
+          42.0
+        ]
+      },
+      {
+        "name": "Pounce",
+        "imported_frame_range": [
+          2.0,
+          34.0
+        ]
+      },
+      {
+        "name": "Unfold",
+        "imported_frame_range": [
+          2.0,
+          38.0
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Dreadnought",
+    "passed": true,
+    "weighted_vertices": 38849,
+    "bones": 29,
+    "rest_dimensions_metres": [
+      3.4203836917877197,
+      4.267324924468994,
+      3.9786176681518555
+    ],
+    "fbx_roundtrip_dimensions_metres": [
+      3.420383930206299,
+      4.267324447631836,
+      3.9786171913146973
+    ],
+    "fbx_scale_error_metres": 4.76837158203125e-07,
+    "clips": [
+      {
+        "name": "Idle",
+        "start_frame": 1,
+        "end_frame": 49,
+        "max_midpoint_deformation_metres": 0.3086763453286958,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Run",
+        "start_frame": 1,
+        "end_frame": 25,
+        "max_midpoint_deformation_metres": 0.5917440359325169,
+        "loop_endpoint_error_metres": 0.0
+      },
+      {
+        "name": "Attack",
+        "start_frame": 1,
+        "end_frame": 29,
+        "max_midpoint_deformation_metres": 0.8127762748944527,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Death",
+        "start_frame": 1,
+        "end_frame": 41,
+        "max_midpoint_deformation_metres": 2.5809881503758536,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Pounce",
+        "start_frame": 1,
+        "end_frame": 33,
+        "max_midpoint_deformation_metres": 1.9015084801508244,
+        "loop_endpoint_error_metres": null
+      },
+      {
+        "name": "Unfold",
+        "start_frame": 1,
+        "end_frame": 37,
+        "max_midpoint_deformation_metres": 0.6657587088842297,
+        "loop_endpoint_error_metres": null
+      }
+    ],
+    "fbx_animations": [
+      {
+        "name": "Idle",
+        "imported_frame_range": [
+          2.0,
+          50.0
+        ]
+      },
+      {
+        "name": "Run",
+        "imported_frame_range": [
+          2.0,
+          26.0
+        ]
+      },
+      {
+        "name": "Attack",
+        "imported_frame_range": [
+          2.0,
+          30.0
+        ]
+      },
+      {
+        "name": "Death",
+        "imported_frame_range": [
+          2.0,
+          42.0
+        ]
+      },
+      {
+        "name": "Pounce",
+        "imported_frame_range": [
+          2.0,
+          34.0
+        ]
+      },
+      {
+        "name": "Unfold",
+        "imported_frame_range": [
+          2.0,
+          38.0
+        ]
+      }
+    ]
+  }
+]

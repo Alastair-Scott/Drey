@@ -1,0 +1,36 @@
+# Unreal-generated files
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+*.sln
+*.suo
+*.VC.db
+
+# Blender backups and Python caches
+*.blend1
+*.blend2
+__pycache__/
+
+# Generated Blender tool and diagnostics
+/Tools/Creatures/Refined/write_groom.exe
+/Tools/Creatures/**/*.log
+/Tools/Creatures/*.log
+*.pyc
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Optional pre-Blackpine study, archived on the private project-baseline release
+/Assets/Creatures/NibblerV2/**/*.abc
+/Assets/Creatures/NibblerV2/**/*.blend
+/Assets/Creatures/NibblerV2/**/*.fbx
+/Content/NibblerV2/**/*.uasset
+/Content/NibblerV2/**/*.umap
+
+# Per-machine Unreal overrides
+/Config/User*.ini

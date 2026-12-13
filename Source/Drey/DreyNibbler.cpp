@@ -1,0 +1,309 @@
+#include "DreyNibbler.h"
+#include "DreyPlayerState.h"
+
+#include "AIController.h"
+#include "Navigation/PathFollowingComponent.h"
+#include "Audio/DreyAudio.h"
+#include "Brood/NibblerVisualComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "DreyCharacter.h"
+#include "DreyGameState.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Net/UnrealNetwork.h"
+
+using EPhase = EDreyNibblerPhase;
+
+namespace
+{
+    constexpr float BaseRadius = 18.f;
+    constexpr float BaseHalfHeight = 24.f;
+}
+
+ADreyNibbler::ADreyNibbler()
+{
+    bReplicates = true;
+    PrimaryActorTick.bCanEverTick = true;
+    AIControllerClass = AAIController::StaticClass();
+    AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+    bUseControllerRotationYaw = false;
+    GetCapsuleComponent()->InitCapsuleSize(BaseRadius, BaseHalfHeight);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+    GetCharacterMovement()->MaxStepHeight = 16;
+    GetCharacterMovement()->MaxAcceleration = 6000;
+    GetCharacterMovement()->BrakingDecelerationWalking = 6000;
+    GetCharacterMovement()->RotationRate = FRotator(0, 900, 0);
+    Visual = CreateDefaultSubobject<UNibblerVisualComponent>(TEXT("NibblerVisual"));
+}
+
+ADreyNibbler* ADreyNibbler::Spawn(UWorld* World, FVector Feet, bool bMutant)
+{
+    return SpawnAt(World, Feet, StaticClass(), bMutant);
+}
+
+ADreySquirrel* ADreySquirrel::Spawn(UWorld* World, FVector Feet)
+{
+    return Cast<ADreySquirrel>(SpawnAt(World, Feet, StaticClass(), false));
+}
+
+ADreyNibbler* ADreyNibbler::SpawnAt(UWorld* World, FVector Feet, TSubclassOf<ADreyNibbler> Species, bool bMutant)
+{
+    if (!World || World->GetNetMode() == NM_Client)
+    {
+        return nullptr;
+    }
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+    auto* Animal = World->SpawnActor<ADreyNibbler>(Species, Feet + FVector(0, 0, BaseHalfHeight + 2), FRotator(0, 180, 0), Params);
+    if (Animal)
+    {
+        Animal->Enter(bMutant ? EPhase::Chase : EPhase::Forage);
+        Animal->UpdateSize(0);
+    }
+    return Animal;
+}
+
+void ADreyNibbler::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADreyNibbler, State);
+}
+
+bool ADreyNibbler::IsHostile() const
+{
+    return State.Phase == EPhase::Chase || State.Phase == EPhase::Attack;
+}
+
+void ADreyNibbler::Face(const FVector& Point)
+{
+    SetActorRotation(FRotator(0, (Point - GetActorLocation()).Rotation().Yaw, 0));
+}
+
+void ADreyNibbler::FleeTo(FVector Feet)
+{
+    if (HasAuthority() && State.Phase == EPhase::Forage)
+    {
+        Escape = Feet;
+        Face(Feet);
+        Enter(EPhase::Flee);
+    }
+}
+
+void ADreyNibbler::BeginTurn(APawn* Witness)
+{
+    if (HasAuthority() && !IsA<ADreySquirrel>() && State.Phase == EPhase::Forage && IsValid(Witness))
+    {
+        Target = Cast<ADreyCharacter>(Witness);
+        Face(Witness->GetActorLocation());
+        Enter(EPhase::Turn);
+    }
+}
+
+void ADreyNibbler::Enter(EPhase Phase)
+{
+    if (Controller)
+    {
+        Controller->StopMovement();
+    }
+    State.Phase = Phase;
+    State.Started = GetWorld()->GetTimeSeconds();
+    RepathAt = 0;
+    auto* Motion = GetCharacterMovement();
+    Motion->bOrientRotationToMovement = Phase == EPhase::Flee || Phase == EPhase::Chase;
+    Motion->MaxWalkSpeed = Phase == EPhase::Attack ? 850 : Phase == EPhase::Flee ? 475 : 625;
+    if (Phase == EPhase::Attack)
+    {
+        bBit = false;
+        NextBite = State.Started + 1.65;
+        if (Target.IsValid())
+        {
+            Face(Target->GetActorLocation());
+        }
+    }
+    if (Phase == EPhase::Turn || Phase == EPhase::Forage)
+    {
+        Motion->StopMovementImmediately();
+    }
+    ForceNetUpdate();
+    UE_LOG(LogTemp, Verbose, TEXT("%s phase=%s start=%.3f"), *GetName(),
+        *StaticEnum<EPhase>()->GetNameStringByValue(int64(Phase)), State.Started);
+}
+
+void ADreyNibbler::MoveTowards(const FVector& Goal)
+{
+    auto* AI = Cast<AAIController>(Controller);
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (Now >= RepathAt)
+    {
+        RepathAt = Now + 0.4;
+        bSteer = !AI || AI->MoveToLocation(Goal, 12.f, false, true, true, false)
+            != EPathFollowingRequestResult::RequestSuccessful;
+    }
+    if (bSteer || (AI && AI->GetMoveStatus() == EPathFollowingStatus::Idle))
+    {
+        AddMovementInput((Goal - GetActorLocation()).GetSafeNormal2D());
+    }
+}
+
+void ADreyNibbler::FindTarget()
+{
+    double Best = FMath::Square(8500.0);
+    Target.Reset();
+    for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+    {
+        auto* Crew = It->IsValid() ? Cast<ADreyCharacter>(It->Get()->GetPawn()) : nullptr;
+        if (Crew && Crew->IsAlive())
+        {
+            const double Distance = FVector::DistSquared(GetActorLocation(), Crew->GetActorLocation());
+            if (Distance < Best)
+            {
+                Best = Distance;
+                Target = Crew;
+            }
+        }
+    }
+}
+
+void ADreyNibbler::Think(float Elapsed)
+{
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (State.Phase == EPhase::Forage)
+    {
+        return;
+    }
+    if (State.Phase == EPhase::Flee)
+    {
+        if (Elapsed > 3 || FVector::Dist2D(GetActorLocation(), Escape) < 35)
+        {
+            Enter(EPhase::Forage);
+        }
+        else
+        {
+            MoveTowards(Escape);
+        }
+        return;
+    }
+    if (State.Phase == EPhase::Turn)
+    {
+        if (Elapsed >= DreyTurn::Launch)
+        {
+            if (!Target.IsValid() || !Target->IsAlive())
+            {
+                FindTarget();
+            }
+            Enter(Target.IsValid() ? EPhase::Attack : EPhase::Chase);
+        }
+        return;
+    }
+    if (State.Phase == EPhase::Chase)
+    {
+        if (Now >= RepathAt || !Target.IsValid() || !Target->IsAlive())
+        {
+            FindTarget();
+        }
+        if (!Target.IsValid())
+        {
+            if (Controller)
+            {
+                Controller->StopMovement();
+            }
+            return;
+        }
+        const FVector Feet = Target->GetCharacterMovement()->GetActorFeetLocation();
+        if (Now >= NextBite && FVector::Dist(GetActorLocation(), Feet) < 250)
+        {
+            Enter(EPhase::Attack);
+        }
+        else
+        {
+            MoveTowards(Feet);
+        }
+        return;
+    }
+
+    // Commit to the launch direction. A sidestep or jump can avoid contact.
+    if (Elapsed >= DreyTurn::Attack)
+    {
+        Enter(EPhase::Chase);
+        return;
+    }
+    if (Elapsed < 0.48f)
+    {
+        AddMovementInput(GetActorForwardVector());
+    }
+    if (!bBit && Elapsed >= 0.12f && Elapsed < 0.56f && Target.IsValid() && Target->IsAlive())
+    {
+        const FVector Delta = Target->GetCharacterMovement()->GetActorFeetLocation() - GetActorLocation();
+        if (Delta.Size2D() <= 83 && Delta.Z >= -68 && Delta.Z <= 35 &&
+            FVector::DotProduct(GetActorForwardVector(), Delta) >= 0 &&
+            !GetWorld()->LineTraceTestByChannel(GetActorLocation(), Target->GetActorLocation(),
+                ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(Bite), false, this)))
+        {
+            bBit = true;
+            Target->Hurt(20);
+        }
+    }
+}
+
+void ADreyNibbler::UpdateSize(float Elapsed)
+{
+    auto* Capsule = GetCapsuleComponent();
+    const float Scale = DreySize::SmallScale(State.Phase, Elapsed);
+    const float Height = BaseHalfHeight * Scale;
+    const float Rise = Height - Capsule->GetUnscaledCapsuleHalfHeight();
+    if (FMath::IsNearlyZero(Rise)) return;
+
+    // The host keeps the feet planted. Peers get the centre through replicated movement.
+    if (HasAuthority()) AddActorWorldOffset(FVector(0, 0, Rise));
+    Capsule->SetCapsuleSize(BaseRadius * Scale, Height);
+}
+
+void ADreyNibbler::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    const auto* Game = GetWorld()->GetGameState();
+    if (!Game)
+    {
+        return;
+    }
+    const double Now = Game->GetServerWorldTimeSeconds();
+    if (HasAuthority())
+    {
+        Think(Now - State.Started);
+    }
+    const float Elapsed = FMath::Max(0.0, Now - State.Started);
+    UpdateSize(Elapsed);
+    if (GetNetMode() != NM_DedicatedServer)
+    {
+        Visual->UpdatePose(State.Phase, Elapsed);
+        DreyAudio::UpdateNibbler(this, State.Phase, Elapsed);
+    }
+}
+
+FVector ADreyNibbler::HeadLocation() const
+{
+    return Visual->GetHeadLocation();
+}
+
+void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits)
+{
+    if (!HasAuthority() || !IsHostile() || Health <= 0)
+    {
+        return;
+    }
+    Health -= bHeadshot ? 2 : Hits;
+    if (Health <= 0)
+    {
+        if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
+        {
+            ++Stats->Kills;
+        }
+        if (auto* Game = GetWorld()->GetGameState<ADreyGameState>())
+        {
+            Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, false);
+        }
+        Destroy();
+    }
+}
+

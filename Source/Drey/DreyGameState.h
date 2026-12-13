@@ -1,0 +1,150 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameStateBase.h"
+#include "DreyGameState.generated.h"
+
+class ADreyCharacter;
+class UNiagaraSystem;
+
+UENUM()
+enum class EDreyBonus : uint8 { Hidden, Active, Complete };
+
+enum class EDreyGoal : uint8 { RelayA, RelayB, Archive, Beacon, Shuttle, None };
+class UMaterialInterface;
+
+USTRUCT()
+struct FDreyFlightEntry
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    FString Name;
+
+    UPROPERTY()
+    int32 Kills = 0;
+
+    UPROPERTY()
+    int32 Specials = 0;
+
+    UPROPERTY()
+    int32 Damage = 0;
+};
+
+UCLASS()
+class DREY_API ADreyGameState : public AGameStateBase
+{
+    GENERATED_BODY()
+
+public:
+    ADreyGameState();
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+    UPROPERTY(Replicated)
+    uint8 Relays = 0;
+
+    UPROPERTY(Replicated)
+    bool bCoreTaken = false;
+
+    UPROPERTY(Replicated)
+    TObjectPtr<ADreyCharacter> Carrier;
+
+    UPROPERTY(Replicated)
+    FVector_NetQuantize DroppedCore = FVector::ZeroVector;
+
+    UPROPERTY(Replicated)
+    double DockedAt = 0;
+
+    UPROPERTY(Replicated)
+    bool bExtracted = false;
+
+    UPROPERTY(Replicated)
+    bool bFailed = false;
+
+    UPROPERTY(Replicated)
+    EDreyBonus MatriarchBonus = EDreyBonus::Hidden;
+
+    // Freeze the roster at mission end, independent of later disconnects.
+    UPROPERTY(Replicated)
+    TArray<FDreyFlightEntry> FlightLog;
+
+    UPROPERTY(Replicated)
+    int32 MissionSeconds = 0;
+
+    UPROPERTY(Replicated)
+    double ReturnAt = 0;
+
+    UPROPERTY(Replicated)
+    int32 MatriarchHealthAtSpawn = 0;
+
+    void UpdateBonus(EDreyBonus Next);
+    bool Finished() const { return bFailed || bExtracted; }
+    double SecondsLeft() const;
+    EDreyGoal GoalFor(const ADreyCharacter* Player) const;
+    FVector LocationOf(EDreyGoal Goal) const;
+    bool InReach(const ADreyCharacter* Player, EDreyGoal Goal) const;
+    void Interact(ADreyCharacter* Player);
+    void DropCore(ADreyCharacter* Player);
+    void CheckCrew();
+    FVector Checkpoint() const;
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void PlayAcid(FVector_NetQuantize Origin);
+
+    void ShowWound(FVector Position, bool bGoo) const;
+
+    // Call once on the server when a creature dies. Only the cue travels over the network.
+    UFUNCTION(NetMulticast, Unreliable, BlueprintCallable, Category="Drey|Effects")
+    void PlayCreatureDeath(FVector_NetQuantize Origin, bool bHeadshot, bool bGallnut);
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void PlayMillWarning(FVector Origin, double Started);
+
+private:
+    TMap<EDreyGoal, FVector> Markers;
+    void Finish(bool bSuccess);
+    void CreateRecoveryVisuals();
+    void CreateRain();
+    void UpdateRain();
+
+    UPROPERTY()
+    TObjectPtr<class UInstancedStaticMeshComponent> Rain;
+
+    double MissionStarted = 0;
+    double LiftOff = 0;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> Box;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> Cylinder;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> Emissive;
+
+    UPROPERTY()
+    TObjectPtr<USceneComponent> Shuttle;
+
+    UPROPERTY()
+    TObjectPtr<USceneComponent> CoreVisual;
+
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> Lamps;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> Blood;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> Headshot;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> Rupture;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> Gallnut;
+
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> Spatter;
+};

@@ -1,0 +1,16 @@
+{
+  "stage": "rebuilt normal/mutant meshes and mutation keys; groom transfer pending",
+  "meshes": {
+    "SK_Nibbler_Transform": 148499,
+    "SK_Nibbler_Base": 148499,
+    "SK_Nibbler_Mutant": 148499
+  },
+  "rigs": {
+    "RIG_Nibbler_Base": 35,
+    "RIG_Nibbler_Mutant": 35,
+    "RIG_Nibbler_Transform": 1
+  },
+  "uv_layers": [
+    "UVMap"
+  ]
+}

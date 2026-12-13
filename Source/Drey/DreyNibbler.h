@@ -1,0 +1,98 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "DreyNibbler.generated.h"
+
+class ADreyCharacter;
+class UNibblerVisualComponent;
+
+UENUM()
+enum class EDreyNibblerPhase : uint8 { Forage, Flee, Turn, Chase, Attack };
+
+namespace DreyTurn
+{
+    constexpr float Stare = 1.4f;
+    constexpr float Launch = 4.8f;
+    constexpr float Attack = 0.72f;
+}
+
+namespace DreySize
+{
+    constexpr float MutantScale = 1.05f;
+    inline float SmallScale(EDreyNibblerPhase Phase, float Elapsed)
+    {
+        if (Phase == EDreyNibblerPhase::Turn)
+            return FMath::Lerp(1.f, MutantScale, FMath::SmoothStep(DreyTurn::Stare, DreyTurn::Launch, Elapsed));
+        return Phase == EDreyNibblerPhase::Chase || Phase == EDreyNibblerPhase::Attack ? MutantScale : 1.f;
+    }
+}
+
+USTRUCT()
+struct FDreyNibblerState
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    EDreyNibblerPhase Phase = EDreyNibblerPhase::Forage;
+
+    UPROPERTY()
+    double Started = 0;
+};
+
+UCLASS()
+class DREY_API ADreyNibbler : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    ADreyNibbler();
+    static ADreyNibbler* Spawn(UWorld* World, FVector Feet, bool bMutant = false);
+    void BeginTurn(APawn* Witness);
+    bool IsHostile() const;
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
+    FVector HeadLocation() const;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+protected:
+    void FleeTo(FVector Feet);
+    static ADreyNibbler* SpawnAt(UWorld* World, FVector Feet, TSubclassOf<ADreyNibbler> Species, bool bMutant);
+
+private:
+    void UpdateSize(float Elapsed);
+
+    UPROPERTY(Replicated)
+    FDreyNibblerState State;
+
+    UPROPERTY()
+    TObjectPtr<UNibblerVisualComponent> Visual;
+
+    TWeakObjectPtr<ADreyCharacter> Target;
+    FVector Escape = FVector::ZeroVector;
+    double RepathAt = 0;
+    double NextBite = 0;
+    bool bSteer = false;
+    bool bBit = false;
+    int32 Health = 2;
+
+    void Enter(EDreyNibblerPhase Phase);
+    void Think(float Elapsed);
+    void MoveTowards(const FVector& Goal);
+    void Face(const FVector& Point);
+    void FindTarget();
+};
+
+// Permanent wildlife at Pod Hollow shares the base rig, movement and calls.
+UCLASS()
+class DREY_API ADreySquirrel final : public ADreyNibbler
+{
+    GENERATED_BODY()
+
+public:
+    static ADreySquirrel* Spawn(UWorld* World, FVector Feet);
+    using ADreyNibbler::FleeTo;
+
+private:
+    using ADreyNibbler::BeginTurn;
+};

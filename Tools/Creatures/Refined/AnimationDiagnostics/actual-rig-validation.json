@@ -1,0 +1,106 @@
+[
+  {
+    "state": "base",
+    "source": "C:\\Projects\\Random\\xy-game\\Assets\\Creatures\\NibblerV2\\NibblerV2.blend",
+    "rest_solid_min_z": 0.008159499615430832,
+    "clips": [
+      {
+        "name": "Idle",
+        "min_solid_z": 0.0009999815374612808,
+        "min_frame": 14,
+        "max_height": 0.4828328490257263,
+        "loop_endpoint_mesh_error": 0.0,
+        "max_stance_error_m": 1.4930236657970956e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 6.664858037850245
+      },
+      {
+        "name": "Scamper",
+        "min_solid_z": 0.0009999843314290047,
+        "min_frame": 2,
+        "max_height": 0.5106155276298523,
+        "loop_endpoint_mesh_error": 0.0,
+        "max_stance_error_m": 9.900094766853983e-09,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 52.30844368303071
+      },
+      {
+        "name": "Sniff",
+        "min_solid_z": 0.0009999852627515793,
+        "min_frame": 19,
+        "max_height": 0.48281288146972656,
+        "loop_endpoint_mesh_error": null,
+        "max_stance_error_m": 1.4930236657970956e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 7.60800940514651
+      },
+      {
+        "name": "Startle",
+        "min_solid_z": 0.0009999889880418777,
+        "min_frame": 31,
+        "max_height": 0.48887041211128235,
+        "loop_endpoint_mesh_error": null,
+        "max_stance_error_m": 1.4930236657970956e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 42.005632659727155
+      }
+    ]
+  },
+  {
+    "state": "mutant",
+    "source": "C:\\Projects\\Random\\xy-game\\Assets\\Creatures\\NibblerV2\\NibblerV2.blend",
+    "rest_solid_min_z": 0.013733433559536934,
+    "clips": [
+      {
+        "name": "Idle",
+        "min_solid_z": 0.000999986194074154,
+        "min_frame": 1,
+        "max_height": 1.4127182960510254,
+        "loop_endpoint_mesh_error": 0.0,
+        "max_stance_error_m": 2.986047331594191e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 6.664975431726605
+      },
+      {
+        "name": "Bound",
+        "min_solid_z": 0.0009999871253967285,
+        "min_frame": 7,
+        "max_height": 1.4478644132614136,
+        "loop_endpoint_mesh_error": 0.0,
+        "max_stance_error_m": 2.986047331594191e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 35.86671327523305
+      },
+      {
+        "name": "Threaten",
+        "min_solid_z": 0.0009999815374612808,
+        "min_frame": 17,
+        "max_height": 1.4252063035964966,
+        "loop_endpoint_mesh_error": null,
+        "max_stance_error_m": 3.337203127736024e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 3.0856310188807017
+      },
+      {
+        "name": "Attack",
+        "min_solid_z": 0.0009999815374612808,
+        "min_frame": 10,
+        "max_height": 1.4528284072875977,
+        "loop_endpoint_mesh_error": null,
+        "max_stance_error_m": 3.337203127736024e-08,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 26.024250171799185
+      },
+      {
+        "name": "Death",
+        "min_solid_z": 0.0009999871253967285,
+        "min_frame": 17,
+        "max_height": 1.4084752798080444,
+        "loop_endpoint_mesh_error": null,
+        "max_stance_error_m": 0.0,
+        "max_reach_error_m": 0.0,
+        "max_bone_rotation_per_frame_degrees": 25.52470891892467
+      }
+    ]
+  }
+]

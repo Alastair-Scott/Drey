@@ -1,0 +1,40 @@
+Ã¯Â»Â¿# Drey
+
+Four-player co-op for friends on Windows, Unreal Engine 5.9. Start with one player hosting and a single playable Blackpine mission. The reference board is `mockups/Blackpine-v1/Studio.html` and full-resolution art is in `mockups/Blackpine-v1/Art/`. These are design targets. Check the actual project before assuming features exist.
+
+## T3 thread directory
+
+All threads use this same project root. The link suffix is the full thread ID. When starting a new thread at Alastair's request, record its ID and scope here. Reuse the existing owner for follow-up work when possible.
+
+- [Drey 00 Ã‚Â· Master \& integration](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:0)
+  - ID `thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:0`
+  - Shared gameplay and integration. Owns this file, root docs, `Config/`, `Drey.uproject`, build rules, shared C++ and `Docs/Integration/`. Owns `Content/Effects/CreatureDeath/` and `Tools/Effects/` for Niagara gore and decals. Coordinate editor builds, map travel and network testing.
+- [Drey 01 Ã‚Â· Blackpine mission](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:1)
+  - ID `thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:1`
+  - Mission layout and encounters. Owns `Content/Blackpine/`, `Source/Drey/Blackpine/`, `Tools/Blackpine/` and `Docs/Blackpine/`. Target map `/Game/Blackpine/Maps/L_Blackpine`.
+- [Drey 02 Ã‚Â· Orbital lobby](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:2)
+  - ID `thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:2`
+  - Lobby and ready flow. Owns `Content/Orbital/`, `Source/Drey/Orbital/`, `Tools/Orbital/` and `Docs/Orbital/`. Target map `/Game/Orbital/Maps/L_Orbital`.
+- [Drey 03 Ã‚Â· Models \& asset packs](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:3)
+  - ID `thread:mcp:d2075afa-a264-4d01-9a7a-14b29cb1035b:drey-blackpine-20261212-group01:3`
+  - Creature rigs, material correction, scale, player art and free pack research. Owns `Source/Drey/Brood/`, `Assets/Creatures/Rigged/`, `Assets/Characters/`, `Tools/Creatures/GLBs/`, `Content/Brood/`, `Content/RecoveryCrew/` and `Docs/Assets/`. Also owns `Assets/ThirdParty/PolyHaven/`, `Tools/Assets/` and `Content/ThirdParty/PolyHaven/` for the approved CC0 imports.
+
+- [Drey 04 Ã‚Â· Music \& sound design](t3-thread://v2/eb05f149-1701-4f25-85ed-fb19c33543bb/mcp:launch:a5c9e12aede2051a5dcf3466573d3e5a94f76f665bbb6ee8d0161f3d3ac84b88)
+  - ID `mcp:launch:a5c9e12aede2051a5dcf3466573d3e5a94f76f665bbb6ee8d0161f3d3ac84b88`
+  - Music and sound design. Owns `Assets/Audio/`, `Content/Audio/`, `Source/Drey/Audio/`, `Tools/Audio/` and `Docs/Audio/`. Covers adaptive score, ambience, creatures, player and environment sounds, Orbital UI and descent. Track source licences and attribution.
+
+## Working together
+
+- Work in your own paths. Coordinate shared changes with the master. Use distinct output and log paths under `Saved/`. Avoid concurrent builds or competing writes to the same Unreal packages. No Git history here at setup, so keep source assets intact and preserve the existing review levels.
+- Each owner should leave a short status and handoff in their docs folder covering what actually works, how to test it, and remaining integration needs. Use T3 thread reads for current progress.
+- Lobby direction proposed for the first pass combines the galaxy table (A) with the ready bay (C). Use the reference crew colours and silhouettes. Mission selection, friends, ready status, launch, pod descent, then the four spawn points at Pod Hollow. No class should be mandatory. The host controls travel. Keep local testing possible without Steam. Distinguish mocked controls from working invitations.
+- In Orbital, L opens Lead, Scout, Heavy and Medic loadouts. Keep role and pod separate. Roles can repeat, the pod determines highlights, and switching roles clears ready. Medic uses Q by default. See `Docs/Integration/Loadouts.md` for combat and test results.
+- Mutants, Springheels, Gallnuts and Bulwarks use the grey coats. Preserve the originals in `Assets/Creatures/Rigged/Coats/`. Nibblers rush, Springheels flank and leap, Gallnuts leave short-lived acid pools at range, and Bulwarks charge in a straight line.
+- Blackpine runs west to east. The cache ridge and foggy creek rejoin at Spillway Mill. Reset both power relays, cross to Station 09, collect the archive core and reach Freight Pad. Survive a proposed 90-second extraction with the Matriarch. Aim for 12Ã¢â‚¬â€œ15 minutes. See the annotated route in the board.
+- Four Squirrels forage and flee at Pod Hollow. They use the original base model at its authored size and never mutate. A separate Nibbler stops, watches, visibly mutates and attacks on either approach to the mill. Keep the Matriarch at least 6 m tall. See `Docs/Integration/CreatureSizes.md` for runtime sizes. For the first pass, hold the stare for 1.4 seconds, then stretch the transformation over 3.4 seconds before the lunge at 4.8 seconds. Keep the forest almost music-free so the mutation is audible. Spillway Mill introduces the first wave. Mutated Nibblers then swarm alongside heavier enemies. Mission owns placement, pacing and waves, the model owner handles animation and the transition, audio owns cues, and master owns shared behaviour, combat and replication.
+- Keep Blackpine moonlit, misty and dark. Use white suit torches on F, rain and warm amber or red reflections for wayfinding. Preserve the selected flight log on both outcomes, with per-player kills and special kills. Reveal Matriarch damage only once she appears. Return to Orbital after 18 seconds. See `Docs/Integration/BlackpineNight.md`.
+- Phase 2 uses E for either relay, taking or retrieving the core, docking and boarding. The Matriarch is an optional squad bonus. Keep it hidden until she spawns, credit the whole squad on her death and allow boarding after 90 seconds whether she survives or dies.
+- Creature deaths use a burst of blood. Headshots produce a larger explosion of blood and Gallnuts spill luminous green goo. Combine both on a Gallnut headshot. Keep the visuals local to each player and send only the death cue from the server.
+- Original inputs in `Assets/Creatures/GLBs/` are read-only. Work from derivatives. All six have around five million triangles each. Check scale and orientation before rigging, scale uniformly, retain embedded UVs and textures, and use measured deformation tests. Skip cosmetic cleanup and real fur. The two Nibbler meshes have different topology. Keep old procedural studies separate. Use `Assets/ConceptReferences/NibblerMultiView-v1/` and `Assets/ConceptReferences/BroodMultiView-v1/` for colour and anatomy.
+- Prioritise free, realistic assets suitable for a packaged UE5 game shared with friends. Record the source, current cost, licence, attribution, version and any acquisition steps. Keep third-party source assets separate from distributable game builds. No purchases.
+

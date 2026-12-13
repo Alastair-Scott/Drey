@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "stage": "rigged procedural prototypes",
+  "units": "metres",
+  "fps": 24,
+  "creatures": [
+    {
+      "id": "nibbler",
+      "display_name": "Nibbler",
+      "role": "Small infiltrator",
+      "source_blend": "Nibbler/Nibbler.blend",
+      "mesh_fbx": "Nibbler/SK_Nibbler.fbx",
+      "preview_png": "Nibbler/Preview.png",
+      "attack_preview_png": "Nibbler/AttackPreview.png",
+      "dimensions_metres": [
+        0.32175883650779724,
+        0.7689110040664673,
+        0.7119600772857666
+      ],
+      "animations": [
+        {
+          "name": "A_Nibbler_Idle",
+          "fbx": "Nibbler/Animations/A_Nibbler_Idle.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 49,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Nibbler_Run",
+          "fbx": "Nibbler/Animations/A_Nibbler_Run.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 25,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Nibbler_Attack",
+          "fbx": "Nibbler/Animations/A_Nibbler_Attack.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 29,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Nibbler_Death",
+          "fbx": "Nibbler/Animations/A_Nibbler_Death.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 41,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Nibbler_Pounce",
+          "fbx": "Nibbler/Animations/A_Nibbler_Pounce.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 33,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Nibbler_Unfold",
+          "fbx": "Nibbler/Animations/A_Nibbler_Unfold.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 37,
+          "loop": false,
+          "root_motion": false
+        }
+      ]
+    },
+    {
+      "id": "razorback",
+      "display_name": "Razorback",
+      "role": "Medium melee runner",
+      "source_blend": "Razorback/Razorback.blend",
+      "mesh_fbx": "Razorback/SK_Razorback.fbx",
+      "preview_png": "Razorback/Preview.png",
+      "attack_preview_png": "Razorback/AttackPreview.png",
+      "dimensions_metres": [
+        1.3604012727737427,
+        2.148340940475464,
+        1.9921717643737793
+      ],
+      "animations": [
+        {
+          "name": "A_Razorback_Idle",
+          "fbx": "Razorback/Animations/A_Razorback_Idle.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 49,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Razorback_Run",
+          "fbx": "Razorback/Animations/A_Razorback_Run.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 25,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Razorback_Attack",
+          "fbx": "Razorback/Animations/A_Razorback_Attack.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 29,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Razorback_Death",
+          "fbx": "Razorback/Animations/A_Razorback_Death.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 41,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Razorback_Pounce",
+          "fbx": "Razorback/Animations/A_Razorback_Pounce.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 33,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Razorback_Unfold",
+          "fbx": "Razorback/Animations/A_Razorback_Unfold.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 37,
+          "loop": false,
+          "root_motion": false
+        }
+      ]
+    },
+    {
+      "id": "spitter",
+      "display_name": "Spitter",
+      "role": "Medium ranged attacker",
+      "source_blend": "Spitter/Spitter.blend",
+      "mesh_fbx": "Spitter/SK_Spitter.fbx",
+      "preview_png": "Spitter/Preview.png",
+      "attack_preview_png": "Spitter/AttackPreview.png",
+      "dimensions_metres": [
+        1.2057132720947266,
+        2.447087049484253,
+        2.2696666717529297
+      ],
+      "animations": [
+        {
+          "name": "A_Spitter_Idle",
+          "fbx": "Spitter/Animations/A_Spitter_Idle.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 49,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Spitter_Run",
+          "fbx": "Spitter/Animations/A_Spitter_Run.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 25,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Spitter_Attack",
+          "fbx": "Spitter/Animations/A_Spitter_Attack.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 29,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Spitter_Death",
+          "fbx": "Spitter/Animations/A_Spitter_Death.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 41,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Spitter_Pounce",
+          "fbx": "Spitter/Animations/A_Spitter_Pounce.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 33,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Spitter_Unfold",
+          "fbx": "Spitter/Animations/A_Spitter_Unfold.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 37,
+          "loop": false,
+          "root_motion": false
+        }
+      ]
+    },
+    {
+      "id": "dreadnought",
+      "display_name": "Dreadnought",
+      "role": "Large armoured bruiser",
+      "source_blend": "Dreadnought/Dreadnought.blend",
+      "mesh_fbx": "Dreadnought/SK_Dreadnought.fbx",
+      "preview_png": "Dreadnought/Preview.png",
+      "attack_preview_png": "Dreadnought/AttackPreview.png",
+      "dimensions_metres": [
+        3.4203836917877197,
+        4.267324924468994,
+        3.9786176681518555
+      ],
+      "animations": [
+        {
+          "name": "A_Dreadnought_Idle",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Idle.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 49,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Dreadnought_Run",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Run.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 25,
+          "loop": true,
+          "root_motion": false
+        },
+        {
+          "name": "A_Dreadnought_Attack",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Attack.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 29,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Dreadnought_Death",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Death.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 41,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Dreadnought_Pounce",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Pounce.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 33,
+          "loop": false,
+          "root_motion": false
+        },
+        {
+          "name": "A_Dreadnought_Unfold",
+          "fbx": "Dreadnought/Animations/A_Dreadnought_Unfold.fbx",
+          "fps": 24,
+          "start_frame": 1,
+          "end_frame": 37,
+          "loop": false,
+          "root_motion": false
+        }
+      ]
+    }
+  ]
+}

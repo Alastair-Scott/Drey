@@ -1,0 +1,48 @@
+{
+  "generator": "built-in image generation",
+  "purpose": "3D modelling references",
+  "images": [
+    {
+      "file": "01-unmutated.png",
+      "title": "Normal cat-sized squirrel",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "01-unmutated-prompt.txt"
+    },
+    {
+      "file": "02-onset.png",
+      "title": "Early mutation onset",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "02-onset-prompt.txt"
+    },
+    {
+      "file": "03-emergence.png",
+      "title": "Mid-mutation with emerging scythes",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "03-emergence-prompt.txt"
+    },
+    {
+      "file": "04-mutated.png",
+      "title": "Fully mutated squirrel predator",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "04-mutated-prompt.txt"
+    },
+    {
+      "file": "05-unmutated-turnaround.png",
+      "title": "Normal form: side, front and rear study",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "05-unmutated-turnaround-prompt.txt"
+    },
+    {
+      "file": "06-mutated-turnaround.png",
+      "title": "Mutated form: side, front and rear study",
+      "width": 1536,
+      "height": 1024,
+      "prompt_file": "06-mutated-turnaround-prompt.txt"
+    }
+  ]
+}

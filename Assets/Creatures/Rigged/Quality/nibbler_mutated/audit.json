@@ -1,0 +1,197 @@
+{
+  "source_sha256": "513be8625703a89d054f14d29d742177f1fd8f91c62bbd1e18ad6277559bd3a7",
+  "source_triangles": 5000000,
+  "source_vertices": 2549124,
+  "source_attributes": [
+    "POSITION",
+    "TEXCOORD_0"
+  ],
+  "donor_sha256": "3c6d403e4befc1d8b83ff169fff995d09519df186c6d36f9f00ba3a37757b747",
+  "installed": {
+    "Triangles": "89904",
+    "Vertices": "59513",
+    "Bones": "37",
+    "MaxBoneInfluences": "4",
+    "NaniteEnabled": "False",
+    "LODs": "1",
+    "LODSettings": "None",
+    "Materials": "-1,'/Game/Brood/Mutant/M_Mutant.M_Mutant'>",
+    "bRecomputeNormals": false,
+    "bRecomputeTangents": true,
+    "bUseMikkTSpace": true,
+    "bComputeWeightedNormals": false,
+    "Color": {
+      "Dimensions": "8192x8192",
+      "CompressionSettings": "TC_Default",
+      "Format": "DXT1",
+      "MaxTextureSize": "2048",
+      "LODGroup": "TEXTUREGROUP_World",
+      "SRGB": "True",
+      "NeverStream": "False"
+    },
+    "ORM": {
+      "Dimensions": "8192x8192",
+      "CompressionSettings": "TC_Masks",
+      "Format": "DXT1",
+      "MaxTextureSize": "2048",
+      "LODGroup": "TEXTUREGROUP_World",
+      "SRGB": "False",
+      "NeverStream": "False"
+    },
+    "verifiedPackages": 9
+  },
+  "material": {
+    "name": "M_nibbler_mutated",
+    "pbrMetallicRoughness": {
+      "baseColorFactor": [
+        0.88,
+        0.96,
+        1,
+        1
+      ],
+      "baseColorTexture": {
+        "index": 0
+      },
+      "metallicRoughnessTexture": {
+        "index": 1
+      },
+      "metallicFactor": 0.15,
+      "roughnessFactor": 1
+    }
+  },
+  "samples": 90000,
+  "face_samples": 11634,
+  "color": {
+    "sha256": "7770ce6a81fe9f7280e9efc82c2cc82f8e04a388ec30dab57a608f5a59cb91ae",
+    "size": [
+      8192,
+      8192
+    ],
+    "rgb_p05_p50_p95": [
+      [
+        31.0,
+        8.0,
+        10.0
+      ],
+      [
+        108.0,
+        43.0,
+        27.0
+      ],
+      [
+        166.0,
+        101.0,
+        87.0
+      ]
+    ],
+    "4096_face_mean_abs_rgb": 0.979,
+    "2048_face_mean_abs_rgb": 2.02
+  },
+  "orm": {
+    "sha256": "bfb77486ab338d19dbaf564cb147d95088f58440776ee215dbfd579563efddb4",
+    "size": [
+      8192,
+      8192
+    ],
+    "rgb_p05_p50_p95": [
+      [
+        252.0,
+        158.0,
+        0.0
+      ],
+      [
+        255.0,
+        201.0,
+        7.0
+      ],
+      [
+        255.0,
+        220.0,
+        36.0
+      ]
+    ],
+    "4096_surface_mean_abs_GB": [
+      0.397,
+      0.361
+    ],
+    "2048_surface_mean_abs_GB": [
+      0.785,
+      0.656
+    ]
+  },
+  "current": {
+    "sha256": "3c6d403e4befc1d8b83ff169fff995d09519df186c6d36f9f00ba3a37757b747",
+    "triangles": 89904,
+    "vertices": 54215,
+    "worst_normal_length_error": 1.1920928955078125e-07,
+    "surface_p95_mm": 0.5203,
+    "surface_p99_mm": 0.7006,
+    "head_p95_mm": 0.5217,
+    "normal_median_deg": 22.1915,
+    "head_normal_median_deg": 19.7273,
+    "outline_p95_mm": 1.0043,
+    "outline_p99_mm": 2.6679,
+    "outline_missing_columns": 0,
+    "max_influences": 4
+  },
+  "close": {
+    "sha256": "72d0894794fd6c29dc666df1418de4352132aba5525ae6e7454706298e780410",
+    "triangles": 194933,
+    "vertices": 108719,
+    "worst_normal_length_error": 1.1920928955078125e-07,
+    "surface_p95_mm": 0.3743,
+    "surface_p99_mm": 0.5293,
+    "head_p95_mm": 0.3083,
+    "normal_median_deg": 8.9396,
+    "head_normal_median_deg": 5.9798,
+    "outline_p95_mm": 0.535,
+    "outline_p99_mm": 1.5695,
+    "outline_missing_columns": 0,
+    "max_influences": 4
+  },
+  "standard": {
+    "sha256": "a4a870f2d1b792c1fe60eecc7d06fa3fab749b064a15ac0856102eae90374f7a",
+    "triangles": 89904,
+    "vertices": 54215,
+    "worst_normal_length_error": 1.1920928955078125e-07,
+    "surface_p95_mm": 0.5203,
+    "surface_p99_mm": 0.7006,
+    "head_p95_mm": 0.5217,
+    "normal_median_deg": 20.7504,
+    "head_normal_median_deg": 17.8689,
+    "outline_p95_mm": 1.0043,
+    "outline_p99_mm": 2.6679,
+    "outline_missing_columns": 0,
+    "max_influences": 4
+  },
+  "mid": {
+    "sha256": "dcdb018cac0ca4f2301c4d58c27c58f6a14b367b992d3cb1128f8862a45c808a",
+    "triangles": 28371,
+    "vertices": 19191,
+    "worst_normal_length_error": 1.1920928955078125e-07,
+    "surface_p95_mm": 1.3324,
+    "surface_p99_mm": 1.8841,
+    "head_p95_mm": 1.3424,
+    "normal_median_deg": 28.6321,
+    "head_normal_median_deg": 25.0398,
+    "outline_p95_mm": 3.1618,
+    "outline_p99_mm": 11.1499,
+    "outline_missing_columns": 0,
+    "max_influences": 4
+  },
+  "far": {
+    "sha256": "36d29b5c15691cb82c1c307cfd5feae72d98425b88b69bfa0c655a8b66c35922",
+    "triangles": 7350,
+    "vertices": 5783,
+    "worst_normal_length_error": 1.1920928955078125e-07,
+    "surface_p95_mm": 3.8554,
+    "surface_p99_mm": 6.2546,
+    "head_p95_mm": 3.709,
+    "normal_median_deg": 37.2959,
+    "head_normal_median_deg": 33.0736,
+    "outline_p95_mm": 10.0397,
+    "outline_p99_mm": 42.8788,
+    "outline_missing_columns": 0,
+    "max_influences": 4
+  }
+}

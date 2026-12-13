@@ -1,0 +1,19 @@
+{
+  "study": "e76a371e97722228a0e673f761d7e3e101ba8478a8b1f2671d8a47f278d6c778",
+  "animated": "6ab99f0385c04d49f647f5b5c4f7c15ac19b8758943052993ad92b14533d1692",
+  "clips": {
+    "PouchHeave": 192,
+    "Pursuit": 44
+  },
+  "length_cm": 128.0,
+  "tint": [
+    0.87,
+    1.0,
+    0.98
+  ],
+  "correction_mm": [
+    -1.76,
+    1.69
+  ],
+  "floor_error_mm": 0.0
+}

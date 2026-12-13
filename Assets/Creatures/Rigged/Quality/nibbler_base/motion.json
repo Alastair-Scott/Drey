@@ -1,0 +1,186 @@
+{
+  "close": {
+    "Forage": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.526,
+        1.088,
+        11.886
+      ],
+      "lowest_point_delta_mm": [
+        0.118,
+        0.201
+      ]
+    },
+    "Flee": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.338,
+        0.739,
+        4.352
+      ],
+      "lowest_point_delta_mm": [
+        -0.051,
+        1.093
+      ]
+    },
+    "StopWatch": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.451,
+        0.937,
+        10.906
+      ],
+      "lowest_point_delta_mm": [
+        -0.03,
+        0.144
+      ]
+    },
+    "TurnBase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.331,
+        0.561,
+        4.291
+      ],
+      "lowest_point_delta_mm": [
+        -0.032,
+        0.143
+      ]
+    }
+  },
+  "standard": {
+    "Forage": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "Flee": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "StopWatch": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "TurnBase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lowest_point_delta_mm": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "mid": {
+    "Forage": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.323,
+        0.651,
+        5.257
+      ],
+      "lowest_point_delta_mm": [
+        0.118,
+        0.269
+      ]
+    },
+    "Flee": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.196,
+        0.463,
+        2.661
+      ],
+      "lowest_point_delta_mm": [
+        -0.051,
+        4.402
+      ]
+    },
+    "StopWatch": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.264,
+        0.563,
+        4.719
+      ],
+      "lowest_point_delta_mm": [
+        -0.03,
+        0.267
+      ]
+    },
+    "TurnBase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.212,
+        0.442,
+        1.998
+      ],
+      "lowest_point_delta_mm": [
+        -0.032,
+        0.27
+      ]
+    }
+  },
+  "far": {
+    "Forage": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.254,
+        0.449,
+        5.257
+      ],
+      "lowest_point_delta_mm": [
+        0.118,
+        0.269
+      ]
+    },
+    "Flee": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.136,
+        0.321,
+        2.155
+      ],
+      "lowest_point_delta_mm": [
+        -0.051,
+        4.402
+      ]
+    },
+    "StopWatch": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.206,
+        0.367,
+        4.719
+      ],
+      "lowest_point_delta_mm": [
+        -0.03,
+        0.267
+      ]
+    },
+    "TurnBase": {
+      "worst_displacement_delta_mm_p95_p99_max": [
+        0.134,
+        0.313,
+        1.998
+      ],
+      "lowest_point_delta_mm": [
+        -0.032,
+        0.27
+      ]
+    }
+  }
+}
