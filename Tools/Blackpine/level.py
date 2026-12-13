@@ -29,7 +29,7 @@ def import_mesh(name, source=OUT, dest=DEST+'/Meshes', visual=False):
               normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
               vertex_color_import_option=ue.VertexColorImportOption.REPLACE)
     if visual:
-        set_props(data,build_nanite=name!='SM_Runs')
+        set_props(data,build_nanite=name not in ('SM_Runs','SM_TrailFurniture'))
     task = ue.AssetImportTask()
     set_props(task, filename=str(source / (name+'.fbx')), destination_path=dest,
               destination_name=name, automated=True, replace_existing=True, replace_existing_settings=True, save=False,

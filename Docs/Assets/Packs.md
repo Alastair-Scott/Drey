@@ -1,6 +1,8 @@
 ﻿# Blackpine and Orbital asset handoff
 
-Alastair approved £0 Fab licences including eligible Personal tiers. All 16 [Fab listings](Shortlist.md) are in My Library as of 13 December 2026. No paid tiers or purchases. The six Poly Haven sets are CC0. See the shortlist for publishers, links and highest advertised versions. Search the [mesh inventory](Meshes.csv) for exact package paths, bounds, material slot counts, LOD0 triangles for static meshes and skeletons for characters.
+See the [woodland additions](Forest.md) for six more CC0 sets, 31 additional packages, precise mesh bounds and terrain texture paths. The inventory below covers the original batch.
+
+Alastair approved £0 Fab licences including eligible Personal tiers. All 16 [Fab listings](Shortlist.md) are in My Library as of 13 December 2026. No paid tiers or purchases. The original six Poly Haven sets are CC0. See the shortlist for publishers, links and highest advertised versions. Search the [mesh inventory](Meshes.csv) for exact package paths, bounds, material slot counts, LOD0 triangles for static meshes and skeletons for characters.
 
 ## Ready in Drey
 

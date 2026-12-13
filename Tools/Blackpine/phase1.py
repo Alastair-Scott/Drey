@@ -19,8 +19,10 @@ if phase >= 3:
     night = runpy.run_path(str(Path(__file__).with_name('night.py')))
 if phase >= 4:
     moon = runpy.run_path(str(root/'Tools/Blackpine/moon.py'))
-if phase == 5:
+if phase >= 5:
     wilds = runpy.run_path(str(root/'Tools/Blackpine/wilds.py'))
+if phase == 6:
+    thicket = runpy.run_path(str(root/'Tools/Blackpine/thicket.py'), init_globals={'wilds':wilds})
 trim = os.environ['DREY_BLACKPINE_ACTION'] == 'Trim'
 apply = os.environ['DREY_BLACKPINE_ACTION'] != 'Verify'
 plan = json.loads((root/'Docs/Blackpine/encounters.json').read_text())
@@ -209,7 +211,7 @@ def verify():
     for a,pos in zip(sorted(starts,key=lambda a:a.get_actor_location().y),scene['starts']):
         assert (a.get_actor_location()-at(*pos)).length()<1
     report = {'paths':{}, 'sightlines':0, 'phaseActors':sum(a.actor_has_tag(tag) for a in all_actors)}
-    assert report['phaseActors'] > (70 if phase == 4 else 100)
+    assert report['phaseActors'] > {4:70,6:20}.get(phase,100)
 
     def path(name,start,end):
         route = nav.find_path_to_location_synchronously(world,at(*start),at(*end))
@@ -244,8 +246,10 @@ def verify():
         extension['verify'](world, starts, plan, scene, path, report)
     if phase >= 3:
         night['verify'](all_actors,report)
-    if phase == 5:
-        wilds['verify'](all_actors,report)
+    if phase >= 5:
+        wilds['verify'](all_actors,report,'M_Wheelways' if phase==6 else 'M_ForestFloor')
+    if phase == 6:
+        thicket['verify'](all_actors,report)
     if phase >= 4:
         report['moon'] = moon['trim'](all_actors,False)
     ue.log(f'PHASE{phase} '+str(report))
@@ -272,7 +276,9 @@ def tick(_):
             old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(tag)]
             if old:
                 assert actors.destroy_actors(old)
-            if phase == 5:
+            if phase == 6:
+                thicket['dress'](actors,spawn,asset)
+            elif phase == 5:
                 wilds['dress'](actors,spawn,asset)
             elif phase == 4:
                 moon['dress'](actors,spawn,detail,scene,asset,plan,at,night['props'])
@@ -331,6 +337,8 @@ if phase >= 3:
     views = night['views']
 if phase == 5:
     views = wilds['views']
+if phase == 6:
+    views = thicket['views']
 modified = False
 task = camera = None
 start = time.monotonic()

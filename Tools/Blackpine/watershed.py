@@ -80,12 +80,13 @@ def record(x,y,z,r):
     original(x,y,z,r)
 
 
-v.export = clear
-original = v.boulder
-v.boulder = record
-v.terrain()
-v.pine_tree()
-v.scatter()
+if __name__ == '__main__':
+    v.export = clear
+    original = v.boulder
+    v.boulder = record
+    v.terrain()
+    v.pine_tree()
+    v.scatter()
 
 
 def sat(x):
@@ -141,7 +142,7 @@ for step in range(3):
             grid[x,y] = .4*z+.15*(old[x-2,y]+old[x+2,y]+old[x,y-2]+old[x,y+2])
 
 
-def terrain():
+def terrain(sample_only=False):
     verts,faces,colors = [],[],[]
     for y in ys:
         for x in xs:
@@ -154,18 +155,21 @@ def terrain():
             if 30<x<234 and abs(y-stream(x)[0])<3.1:
                 z = bank(x,y,z)
                 verge *= .24
+            surface[x,y] = z
+            if sample_only:
+                continue
             # R is gravel, G moss, B exposed strata. Break up the path edges.
             gravel = 1-verge
             basalt = cliff*verge
             gain = .83+.14*n+.13*noise.noise((x*.074,y*.074,.6))
             colors.append((gravel*gain,(verge-basalt)*gain,basalt*gain,1))
-            surface[x,y] = z
             i = len(verts)
             verts.append((x,y,z))
             if x!=xs[0] and y!=ys[0]:
                 j = i-len(xs)
                 faces.extend([(j-1,j,i),(j-1,i,i-1)])
-    emit('SM_Watershed',verts,faces,colors)
+    if not sample_only:
+        emit('SM_Watershed',verts,faces,colors)
 
 
 def water():
@@ -292,8 +296,9 @@ def geology():
     print('Original boulders',len(rocks),'Starter rocks',len(placements))
 
 
-terrain()
-geology()
-print("Stone wakes",len(wakes))
-water()
-(out/'wilds.json').write_text(json.dumps(dict(names=['SM_Watershed','SM_Runs','SM_Talus'],rocks=placements,wakes=len(wakes))))
+if __name__ == '__main__':
+    terrain()
+    geology()
+    print("Stone wakes",len(wakes))
+    water()
+    (out/'wilds.json').write_text(json.dumps(dict(names=['SM_Watershed','SM_Runs','SM_Talus'],rocks=placements,wakes=len(wakes))))

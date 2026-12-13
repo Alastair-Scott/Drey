@@ -8,6 +8,14 @@ Press **Esc** for [Flight Log settings](Settings.md) in Orbital or Blackpine. Co
 
 See [creek and Springheel changes](Creek.md) for the terrain, mouse direction and airborne pounce. See [Blackpine at night](BlackpineNight.md) for the torch, rain and flight log. See [movement and survival](Phase3.md) for sprint, dodge, wave pacing and verification. [The Blackpine mission](Phase2.md) covers the route and interactions. [The first encounter](Phase1.md) records the earlier opening and initial combat tests.
 
+## Pod Hollow forest check, 13 December 2026
+
+See [woodland placement and regeneration](../Blackpine/Overgrowth.md) and [forest assets](../Assets/Forest.md). Compare the [original clearing](../../Saved/Integration/Overgrowth/Before/Hollow.png) with the [new clearing](../../Saved/Integration/Overgrowth/After/Hollow.png). Captures and profiles under Saved are local.
+
+A UE 5.9 listen host and three local clients joined Blackpine directly. The host and one client rendered, with two headless clients. Scripted positions triggered all four escapes and split the crew between the [ridge](../../Saved/Integration/Overgrowth/Local4/RidgeApproach.png) and [creek](../../Saved/Integration/Overgrowth/Local4/Client284.png). Both turns reached Attack about 4.82 seconds after starting. The host quit first, so clients logged connection loss at shutdown. All four processes exited successfully.
+
+At matched 1280 x 720 offscreen solo views on an RX 7900 XTX, median GPU time rose from 4.46 to 7.39 ms facing the fork, 3.49 to 5.78 ms at the ridge and 3.87 to 5.60 ms at the creek. These short fixed-step samples include the new lighting and ground material. They do not predict packaged frame rates or swarm performance.
+
 ## Ownership and travel
 
 - Master owns shared C++, build rules, config, builds and network tests. Close the editor before building. Use separate logs in Saved and stop game processes before regenerating assets.

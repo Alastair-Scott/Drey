@@ -27,10 +27,10 @@ views = [
 
 
 class Graph:
-    def __init__(self,name):
-        path=dest+'/'+name
+    def __init__(self,name,folder=dest):
+        path=folder+'/'+name
         self.m = (ue.load_asset(path) if assets.does_asset_exist(path) else
-                  level['tools'].create_asset(name,dest,ue.Material,ue.MaterialFactoryNew()))
+                  level['tools'].create_asset(name,folder,ue.Material,ue.MaterialFactoryNew()))
         mat.delete_all_material_expressions(self.m)
 
     def node(self,kind,x,y,**options):
@@ -65,7 +65,8 @@ class Graph:
         assert mat.connect_material_property(value,'',getattr(ue.MaterialProperty,'MP_'+key)),key
 
     def save(self):
-        mat.recompile_material(self.m)
+        errors=mat.recompile_material(self.m)
+        assert not errors,list(errors)
         assert assets.save_loaded_asset(self.m,only_if_is_dirty=False)
         return self.m
 
@@ -100,8 +101,8 @@ def water():
     return g.save()
 
 
-def geology(mode):
-    g=Graph('M_'+mode)
+def geology(mode,overlay=None,folder=dest):
+    g=Graph('M_Wheelways' if overlay else 'M_'+mode,folder)
     props(g.m,tangent_space_normal=False,used_with_nanite=True)
     p=g.node('WorldPosition',-2450,-150)
     mask=g.node('VertexColor',-2450,150)
@@ -140,6 +141,8 @@ def geology(mode):
             R=rock,L=moss,N=normal,V=veins,M=mask)
         n=g.code(-610,-465,3,'Chipped stone','return normalize(N+R*.98);',N=normal,R=relief)
         r=g.code(-570,235,1,'Wet rock','return clamp(.23+.35*V.r+.21*R.r,.2,.69);',V=veins,R=rock)
+    if overlay:
+        color,n,r = overlay(g,p,mask,color,n,r)
     g.feed('BASE_COLOR',color)
     g.feed('NORMAL',n)
     g.feed('ROUGHNESS',r)
@@ -203,12 +206,12 @@ def dress(actors,spawn,asset):
         c.set_attenuation_radius(r*100)
 
 
-def verify(actors,report):
+def verify(actors,report,floor='M_ForestFloor'):
     labels={a.get_actor_label():a for a in actors}
     for name in ('Valley','Outcrops','River'):
         assert not labels[name].static_mesh_component.get_editor_property('visible')
     visual={}
-    for key,material in zip(manifest['names'],['M_ForestFloor','M_BlackpineCurrent','M_Schist']):
+    for key,material in zip(manifest['names'],[floor,'M_BlackpineCurrent','M_Schist']):
         c=labels[key[3:]].static_mesh_component
         assert c.get_collision_enabled()==ue.CollisionEnabled.NO_COLLISION, (key,c.get_collision_profile_name())
         if key!='SM_Runs':

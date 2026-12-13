@@ -1,0 +1,229 @@
+{
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Fern_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Fern_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Fern_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Fern_Alpha": {
+    "kind": "Texture2D",
+    "role": "Alpha"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/M_Fern": {
+    "kind": "Material",
+    "textures": [
+      "T_Fern_ARM",
+      "T_Fern_Alpha",
+      "T_Fern_Color",
+      "T_Fern_Normal"
+    ],
+    "masked": true,
+    "two_sided": true
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Grass_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Grass_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Grass_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/M_Grass": {
+    "kind": "Material",
+    "textures": [
+      "T_Grass_ARM",
+      "T_Grass_Color",
+      "T_Grass_Normal"
+    ],
+    "masked": false,
+    "two_sided": true
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Shrub_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Shrub_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Shrub_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Shrub_Alpha": {
+    "kind": "Texture2D",
+    "role": "Alpha"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/M_Shrub": {
+    "kind": "Material",
+    "textures": [
+      "T_Shrub_ARM",
+      "T_Shrub_Alpha",
+      "T_Shrub_Color",
+      "T_Shrub_Normal"
+    ],
+    "masked": true,
+    "two_sided": true
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Log_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Log_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Log_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/M_Log": {
+    "kind": "Material",
+    "textures": [
+      "T_Log_ARM",
+      "T_Log_Color",
+      "T_Log_Normal"
+    ],
+    "masked": false,
+    "two_sided": false
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Mud_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Mud_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Mud_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Litter_Color": {
+    "kind": "Texture2D",
+    "role": "Color"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Litter_Normal": {
+    "kind": "Texture2D",
+    "role": "Normal"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/Textures/T_Litter_ARM": {
+    "kind": "Texture2D",
+    "role": "ARM"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Fern_A": {
+    "kind": "StaticMesh",
+    "cm": [
+      96.92,
+      86.93,
+      47.05
+    ],
+    "z_min": -3.36,
+    "triangles": [
+      460,
+      189
+    ],
+    "screen": 0.095,
+    "material": "M_Fern"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Fern_B": {
+    "kind": "StaticMesh",
+    "cm": [
+      90.54,
+      78.02,
+      40.35
+    ],
+    "z_min": -3.37,
+    "triangles": [
+      392,
+      165
+    ],
+    "screen": 0.095,
+    "material": "M_Fern"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Grass_A": {
+    "kind": "StaticMesh",
+    "cm": [
+      56.28,
+      57.11,
+      37.79
+    ],
+    "z_min": -1.4,
+    "triangles": [
+      378,
+      108
+    ],
+    "screen": 0.085,
+    "material": "M_Grass"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Grass_B": {
+    "kind": "StaticMesh",
+    "cm": [
+      54.42,
+      56.26,
+      44.09
+    ],
+    "z_min": -1.4,
+    "triangles": [
+      322,
+      90
+    ],
+    "screen": 0.085,
+    "material": "M_Grass"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Log_A": {
+    "kind": "StaticMesh",
+    "cm": [
+      305.02,
+      27.63,
+      28.7
+    ],
+    "z_min": 0.0,
+    "triangles": [
+      2788,
+      527
+    ],
+    "screen": 0.145,
+    "material": "M_Log"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Shrub_A": {
+    "kind": "StaticMesh",
+    "cm": [
+      119.68,
+      115.19,
+      104.81
+    ],
+    "z_min": -0.99,
+    "triangles": [
+      2034,
+      864
+    ],
+    "screen": 0.12,
+    "material": "M_Shrub"
+  },
+  "/Game/ThirdParty/PolyHaven/Forest/SM_Shrub_B": {
+    "kind": "StaticMesh",
+    "cm": [
+      114.14,
+      139.04,
+      92.65
+    ],
+    "z_min": -1.99,
+    "triangles": [
+      1854,
+      786
+    ],
+    "screen": 0.12,
+    "material": "M_Shrub"
+  }
+}

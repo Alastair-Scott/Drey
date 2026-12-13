@@ -2,7 +2,7 @@
 param(
     [ValidateSet('Apply','Verify','Trim')]
     [string]$Action = 'Verify',
-    [ValidateSet(1,2,3,4,5)]
+    [ValidateSet(1,2,3,4,5,6)]
     [int]$Phase = 1,
     [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9'
 )
@@ -16,10 +16,13 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $log = Join-Path $out "$Action-$stamp.log"
 $backup = Join-Path $out "L_Blackpine-$stamp.umap"
 if ($Action -ne 'Verify') {
-    if ($Phase -eq 5) {
-        $wilds = Join-Path $root 'Content\Blackpine\Wilds'
-        $copy = Join-Path $out "Wilds-$stamp"
-        Copy-Item -LiteralPath $wilds -Destination $copy -Recurse
+    if ($Phase -ge 5) {
+        $folder = if ($Phase -eq 6) { 'Thicket' } else { 'Wilds' }
+        $wilds = Join-Path $root "Content\Blackpine\$folder"
+        $copy = Join-Path $out "$folder-$stamp"
+        if (Test-Path -LiteralPath $wilds) {
+            Copy-Item -LiteralPath $wilds -Destination $copy -Recurse
+        }
     }
     Copy-Item -LiteralPath $map -Destination $backup
     if ((Get-FileHash -LiteralPath $backup).Hash -ne (Get-FileHash -LiteralPath $map).Hash) { throw 'Map backup failed' }
@@ -27,12 +30,12 @@ if ($Action -ne 'Verify') {
 $env:DREY_BLACKPINE_ACTION = $Action
 $env:DREY_BLACKPINE_PHASE = $Phase
 try {
-    & "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Drey.uproject" -unattended -NoSplash -NoSound -NoP4 -NoLiveCoding -NoAutoSave -NoSaveConfig -Windowed -ResX=1152 -ResY=648 "-abslog=$log" "-ExecutePythonScript=$PSScriptRoot\phase1.py"
+    & "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Drey.uproject" -unattended -NoSplash -NoSound -NoCrashDialog -ForceLogFlush -NoP4 -NoLiveCoding -NoAutoSave -NoSaveConfig -Windowed -ResX=1152 -ResY=648 "-abslog=$log" "-ExecutePythonScript=$PSScriptRoot\phase1.py"
     if ($LASTEXITCODE -or !(Select-String -Quiet -LiteralPath $log -Pattern "BLACKPINE_PHASE${Phase}_OK")) {
         if ($Action -ne 'Verify' -and (!(Test-Path -LiteralPath $map) -or (Get-FileHash -LiteralPath $backup).Hash -ne (Get-FileHash -LiteralPath $map).Hash)) {
             Copy-Item -LiteralPath $backup -Destination $map -Force
         }
-        if ($Action -ne 'Verify' -and $Phase -eq 5) {
+        if ($Action -ne 'Verify' -and $Phase -ge 5 -and (Test-Path -LiteralPath $copy)) {
             Get-ChildItem -LiteralPath $copy -File | Copy-Item -Destination $wilds -Force
         }
         throw "Check $log" 

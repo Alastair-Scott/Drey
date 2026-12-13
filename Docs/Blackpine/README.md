@@ -2,6 +2,10 @@
 
 Open `/Game/Blackpine/Maps/L_Blackpine` in UE 5.9. Keep the level GameMode unset. The shared prefix selects DreyGameMode.
 
+## Opening forest, 13 December 2026
+
+The [overgrowth pass](Overgrowth.md) surrounds the pods and both western approaches with spruce, grass, ferns and deadfall. It adds muddy tracks with broken reflections and smaller signs. The saved map passed a separate UE 5.9 reload with all 42 paths and 60 reveal sightlines intact. See the [test results and handoff](Overgrowth.md#saved-and-checked-on-13-december-2026) for screenshots, backups, limits and reproduction steps.
+
 ## Squirrels and creature sizes, 13 December 2026
 
 The four Hollow foragers now spawn as `ADreySquirrel`. The occupied-trail turns and waves still spawn `ADreyNibbler`. The director tests cover at 53 cm for a mutant, 100 cm for Springheel and 200 cm for Gallnut or Bulwark. The [offline size checks and gameplay handoff](Encounters.md#creature-scale-and-clearance) cover the changed capsules, Station thresholds and pad entry. All Unreal evidence below predates this resize. The mission pass changed no map packages and ran no builds or Unreal sessions.
