@@ -139,5 +139,5 @@ def nibblers():
         put(leap, .043, snarl(.08,.62,2.21-.13*i), .86)
         put(leap, .01, fade(noise(.49, 140, 1450),.17,.31), .3)
         put(leap, .17, speed(source('leaves01'), 1.05), .4)
-        cue('Nibbler', f'Pounce_0{i}', np.tanh(1.6*leap))
+        cue('Nibbler', f'Pounce_0{i}', np.tanh(1.6*leap), preview=True)
     cue('Nibbler', 'TurnCracks', fracture())

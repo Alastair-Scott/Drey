@@ -8,9 +8,8 @@ import os
 root = Path(__file__).resolve().parents[2]
 stage = root/'Saved/PackImport'
 pack_type = os.environ.get('DREY_IMPORT','PolyHaven')
-prefix = {'Sawmill':'QX_', 'FactoryProps':'FY_', 'PolyHaven':'PH_'}[pack_type]
+prefix = {'Sawmill':'QX_', 'PolyHaven':'PH_'}[pack_type]
 fab = pack_type != 'PolyHaven'
-props = pack_type == 'FactoryProps'
 if fab:
     stage = stage/pack_type
 source = stage if fab else root/'Assets/ThirdParty/PolyHaven'
@@ -55,14 +54,13 @@ def surface(pack, key):
     edit.delete_all_material_expressions(mat)
 
     def sample(suffix, y, compression, sampler):
-        base = key.removesuffix('_Blend')
-        src, = files.glob(base+'_'+suffix+('.*' if props else '_2k.*'))
-        name='T_'+prefix+base+'_'+suffix
+        src, = files.glob(key+'_'+suffix+'_2k.*')
+        name='T_'+prefix+key+'_'+suffix
         texpath=folder+'/Textures/'+name
         tex=assets.load_asset(texpath) if assets.does_asset_exist(texpath) else load_file(
             src,folder+'/Textures',name,ue.TextureFactory())
         tex.set_editor_property('compression_settings',compression)
-        tex.set_editor_property('srgb', suffix in ('diff','emission'))
+        tex.set_editor_property('srgb', suffix=='diff')
         if suffix=='nor_gl':
             tex.set_editor_property('flip_green_channel',True)
         save(tex)
@@ -78,22 +76,10 @@ def surface(pack, key):
     arm = sample('arm',-130,tc.TC_MASKS,sm.SAMPLERTYPE_MASKS)
     normal = sample('nor_gl' if fab else 'nor_dx',160,tc.TC_NORMALMAP,sm.SAMPLERTYPE_NORMAL)
     assert edit.connect_material_property(color,'RGB',prop.MP_BASE_COLOR)
-    if not props:
-        assert edit.connect_material_property(arm,'R',prop.MP_AMBIENT_OCCLUSION)
+    assert edit.connect_material_property(arm,'R',prop.MP_AMBIENT_OCCLUSION)
     assert edit.connect_material_property(arm,'G',prop.MP_ROUGHNESS)
     assert edit.connect_material_property(arm,'B',prop.MP_METALLIC)
     assert edit.connect_material_property(normal,'RGB',prop.MP_NORMAL)
-    if key.endswith('_Blend'):
-        mat.set_editor_property('blend_mode',ue.BlendMode.BLEND_TRANSLUCENT)
-        mat.set_editor_property('translucency_lighting_mode',ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-        mat.set_editor_property('two_sided',True)
-        assert edit.connect_material_property(color,'A',prop.MP_OPACITY)
-    if key=='Structure_CeilHighBayEnamel_dirty':
-        emission=sample('emission',450,tc.TC_DEFAULT,sm.SAMPLERTYPE_COLOR)
-        multiply=edit.create_material_expression(mat,ue.MaterialExpressionMultiply,-160,450)
-        multiply.set_editor_property('const_b',2.5)
-        assert edit.connect_material_expressions(emission,'RGB',multiply,'A')
-        assert edit.connect_material_property(multiply,'',prop.MP_EMISSIVE_COLOR)
     if key=='LogWall':
         mat.set_editor_property('two_sided',True)
     if 'twig' in key:
@@ -114,8 +100,6 @@ def mesh(name, entry):
         options.set_editor_property(k,v)
     data=options.get_editor_property('static_mesh_import_data')
     normals=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS
-    if name=='SM_QX_WoodBeam_01':
-        normals=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
     for k,v in dict(combine_meshes=True,convert_scene=True,convert_scene_unit=True,
                     generate_lightmap_u_vs=False,auto_generate_collision=False,
                     remove_degenerates=True,normal_import_method=normals).items():

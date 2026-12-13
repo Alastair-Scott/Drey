@@ -174,16 +174,6 @@ def voices():
         put(x, at, wet(.25, rng.uniform(.78, 1.77), rng.uniform(12.25, 13.38)), rng.uniform(.06, .19))
     finish('AcidPool', fade(x, .001, .35))
 
-    x = buf(2.26)
-    put(x, 0, growl(.42, 'Grumble'), .85)
-    put(x, .04, roar(.34, .79, .71, True), .84)
-    put(x, .63, roar(.074, 1.60, .53), 1.06)
-    put(x, .63, roar(3.31, 1.55, .51), .86)
-    put(x, .71, cut('Shriek.wav', .01, 1.43, .36, 155, 3700, .18, .43), .38)
-    put(x, 1.51, weight(.73, 48, .18), .74)
-    put(x, 1.54, metal(.70, .52), .51)
-    finish('QueenRoar', fade(x, .003, .23), 2.05)
-
 
 if __name__ == '__main__':
     for role in ('Lead', 'Scout', 'Heavy', 'Medic'):

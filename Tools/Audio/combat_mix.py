@@ -15,7 +15,7 @@ roles = {name: float(g) for name, g in re.findall(r'Prefix = TEXT\("(\w+)"\);\s+
 stages = {name: (float(start), float(gain)) for start, name, gain in
           re.findall(r'At\(([\d.]+)f, TEXT\("(\w+)"\), ([\d.]+)f, (?:Reveal|Nearby|Yard)', cpp)}
 assert set(roles) == {'Lead', 'Scout', 'Heavy', 'Medic'}
-assert len(samples) == 28 and len(samples['AcidPool']) == frames(6)
+assert len(samples) == 27 and len(samples['AcidPool']) == frames(6)
 for role in [*roles, 'Bite']:
     assert len({samples[f'{role}_0{i}'].tobytes() for i in (1, 2, 3)}) == 3
 assert {name: at for name, (at, _) in stages.items() if not name.startswith('Queen')} == {
@@ -47,7 +47,7 @@ def fire(dst, t, role, count, pan=0., gain=1., warnings=()):
 
 
 def audition():
-    reel = buf(27, True)
+    reel = buf(26, True)
     fire(reel, .25, 'Lead', 9)
     fire(reel, 1.93, 'Scout', 3)
     fire(reel, 4.31, 'Heavy', 15)
@@ -62,7 +62,6 @@ def audition():
     put(reel, 16.62, samples['BulwarkStop'], .66, .43)
     sequence(reel, 17.57, ['GallnutCall', 'GallnutCast'], -.45)
     put(reel, 19.36, samples['AcidPool'], .59, .24)
-    put(reel, 22.6, samples['QueenRoar'], .76, .18)  # Historical combat palette.
     write(OUT / 'Combat.wav', .81*peak(reel))
     # All four roles, tightly clustered, other players beyond the near-field boundary.
     squad = buf(10.5, True)

@@ -72,7 +72,7 @@ def score():
             channel += .39*signal.fftconvolve(channel,tail/np.linalg.norm(tail))[:len(channel)]
         cycle = layer[:frames(20)].copy()
         put(cycle, 0, layer[frames(20):])
-        cue('Score', title+'_Loop', cycle, -26)
+        cue('Score', title+'_Loop', cycle, -26, preview=title in ('Combat', 'Extraction'))
 
     # Each fader is independent, so a late witness can still hear the quiet turn.
     t = time(60)

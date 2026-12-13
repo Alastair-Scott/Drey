@@ -1,6 +1,6 @@
 # Orbital lobby
 
-`/Game/Orbital/Maps/L_Orbital` uses `/Script/Drey.OrbitalGameMode` via the L_Orbital map prefix. Leave World Settings unset. The level has a login start and renders the interface at play time. Opening the level in edit mode shows an empty scene. Integration now starts the game on Orbital and keeps the editor on CreatureLab.
+`/Game/Orbital/Maps/L_Orbital` uses `/Script/Drey.OrbitalGameMode` via the L_Orbital map prefix. Leave World Settings unset. The level has a login start and renders the interface at play time. Opening the level in edit mode shows an empty scene. Both the game and the editor start in Orbital.
 
 For a private Windows [Steam playtest](Steam.md), run Drey with Steam open. Press F for Friends, H to host, I to invite and X in Friends to leave.
 

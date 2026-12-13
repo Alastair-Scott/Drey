@@ -12,43 +12,36 @@ registry = ue.AssetRegistryHelpers.get_asset_registry()
 registry.scan_paths_synchronous(['/Game','/Fab','/ACLPlugin'],force_rescan=True)
 assets = {str(a.package_name):str(a.asset_class_path.asset_name) for a in registry.get_assets_by_path('/Game',recursive=True)}
 (stage/'fab-inventory.json').write_text(json.dumps(assets,indent=2))
-def select(path, kind):
-    if batch=='FactoryEnvironmentCollect' and path.startswith('/Game/Meshes/'):
-        return kind=='StaticMesh' and path.split('/')[-1].removeprefix('SM_').startswith((
-            'Boiler_', 'CableBox_', 'Column_', 'Concrete', 'ControlTowerStairs', 'Crane', 'Door_A_',
-            'ElectricMotor', 'ElectricalPanel_', 'ElectricalSupply_Switchboard', 'FactoryFloor', 'FloorDrainage',
-            'Gate', 'HeavyArch', 'HeavyPlatform', 'IndustrialPlatform', 'Ladder', 'Lamp', 'LargeRoof',
-            'LargeInnerWall', 'LargeWindow', 'MetalBeam', 'MetalFarm_', 'MetalFrame_', 'MetalWall',
-            'Pallet0', 'Pillar', 'Platform', 'RoofFrame', 'Sign0', 'Sign1', 'Sign2', 'Sign3', 'Stair_',
-            'WallPart_', 'WireSet', 'RedButton', 'GreenButton', 'YellowButton'))
-    if path.startswith('/Game/Megaplant_Library/'):
-        # Try only complete trees. An unmounted PVE parent material disqualifies the entire assembly.
-        return kind in ('StaticMesh','SkeletalMesh') and path.split('/')[-1].startswith('Tree_')
-    if path.startswith('/Game/DerelictCorridor/Assets/'):
-        return kind=='StaticMesh' and path.split('/')[-1].startswith((
-            'SM_Bracket_', 'SM_Cables_', 'SM_WallFan_', 'SM_Light_', 'SM_Lightbulbs_', 'SM_CeilingVent_',
-            'SM_Vent_', 'SM_WallVent_', 'SM_Switch_', 'SM_Ind_Ware_Light_Bulkhead_',
-            'SM_Urb_Street_ElectricalBox_', 'SM_Urb_Road_Cabinet_', 'SM_Ind_Ware_Storage_Cabinet_',
-            'SM_Ind_Ware_Storage_Shelf_', 'SM_Urb_Street_Hatch_', 'SM_Collapsed_Floor_', 'SM_Ceiling_'))
-    if path.startswith('/Game/PN_interactiveSpruceForest/Meshes/'):
-        # These vendor variants refer to missing Pivot Painter textures.
-        return kind=='StaticMesh' and '/small/' not in path and not path.endswith('/spruce_full_03')
-    if path.startswith(('/Game/Laboratory/StaticMeshes/','/Game/Sci_fi_hallway/Models/')):
-        return kind=='StaticMesh'
-    if path.startswith('/Game/SciFI_Lite_Assets/'):
-        return kind in ('StaticMesh','MaterialInstanceConstant')
-    if path.startswith(('/Game/SciFiSoldier02/','/Game/SciFiSoldier03/')):
-        return '/Demo/' not in path and kind in ('SkeletalMesh','PhysicsAsset','MaterialInstanceConstant')
-    if path.startswith('/Game/RetroFuturisticSoldier/'):
-        if batch!='Crew' or '/Attack/' in path or path.endswith('MM_WallJump'):
+
+# Start only from the pieces placed in Blackpine or loaded by the crew.
+# Pull materials, skeletons and blend-space clips through the registry below.
+def select(path):
+    name = path.rsplit('/', 1)[-1]
+    if batch == 'FactoryEnvironmentCollect':
+        return path.startswith('/Game/Meshes/') and name in {
+            'SM_Crane01', 'SM_Boiler_01', 'SM_ElectricalPanel_01', 'SM_Pallet01'}
+    if batch == 'DerelictCorridorMegascans':
+        if not path.startswith('/Game/DerelictCorridor/Assets/Fab/Megascans/'):
             return False
-        return '/DemoAssets/Materials/MI_Soldier_' in path or kind in ('SkeletalMesh','PhysicsAsset','AnimSequence','BlendSpace')
-    if path.startswith('/Game/SciFiCharacter/'):
-        return kind in ('SkeletalMesh','PhysicsAsset','MaterialInstanceConstant','AnimSequence','BlendSpace','AimOffsetBlendSpace')
+        return name in {'SM_Ind_Ware_Light_Bulkhead_Metal_Caged_01_A',
+                        'SM_Ind_Ware_Light_Bulkhead_Metal_Caged_01_B'} or (
+            name.startswith(('T_Ind_Floor_Concrete_16_', 'T_Ind_Sheet_Metal_Corroded_27_',
+                             'T_Ind_Unf_Floor_Concrete_Dirty_02_')) and name.endswith(('_B','_N')))
+    if batch == 'Crew':
+        return path.startswith('/Game/RetroFuturisticSoldier/') and name in {
+            'SKM_Soldier_Manny', 'BS_Idle_Walk_Run', 'MM_Fall_Loop', 'MM_Jump', 'MM_Land', 'MI_Soldier_10'}
+    if path.startswith('/Game/PN_interactiveSpruceForest/'):
+        return name in {'spruce_full_01_low', 'spruce_full_02_low', 'spruce_full_03_low',
+                        'spruce_half_01_low', 'spruce_half_02_low', 'Moss_A'}
+    if path.startswith('/Game/Laboratory/StaticMeshes/'):
+        return name in {'SM_Ventilation', 'SM_control_panel', 'SM_laptop', 'SM_sensor', 'SM_switch', 'SM_wires'}
+    if path.startswith('/Game/SciFI_Lite_Assets/'):
+        return name in {'SM_Containers_01', 'SM_Fence_01', 'SM_GasTankHolder_01', 'SM_Pipe_Straight_3m_02',
+                        'SM_Satelite_02', 'SM_Satelite_03', 'T_DirtGrungeMask_01'}
     return False
 
 options = ue.AssetRegistryDependencyOptions(include_hard_package_references=True,include_soft_package_references=True)
-todo = [k for k,v in assets.items() if select(k,v)]
+todo = [k for k in assets if select(k)]
 # Avoid pulling in editor-only content and incomplete examples from vendor projects.
 external = set()
 def closure(seed):
@@ -99,8 +92,6 @@ for path,kind in sorted(picked.items()):
         else:
             info['triangles']=obj.get_num_triangles(0)
             slots=obj.get_editor_property('static_materials')
-        if path.endswith('/SM_cell'):
-            ue.log('Cell slots '+str([(str(s.material_slot_name),str(s.get_editor_property('imported_material_slot_name'))) for s in slots]))
         info['materials']=[s.material_interface.get_path_name() if s.material_interface else None for s in slots]
     checked[path]=info
 (stage/'fab-verified.json').write_text(json.dumps(checked,indent=2))

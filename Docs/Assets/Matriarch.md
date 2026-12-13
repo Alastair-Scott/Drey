@@ -1,6 +1,6 @@
 # Matriarch movement and launch handoff
 
-Installed 13 December 2026. [HeavyVisualComponent](../../Source/Drey/Brood/HeavyVisualComponent.cpp) selects five new sequences on the existing 31-joint skeleton. Her small front paws fold up against her body, the long arms stay free and the two hind feet carry the walk. Only the Matriarch skin weights changed. Vertex positions, indices, UVs, normals, section count, screen thresholds, skeleton, physics asset, material and textures are preserved. The previous Pursuit and DockRoar packages remain available.
+Installed 13 December 2026. [HeavyVisualComponent](../../Source/Drey/Brood/HeavyVisualComponent.cpp) selects five new sequences on the existing 31-joint skeleton. Her small front paws fold up against her body, the long arms stay free and the two hind feet carry the walk. Only the Matriarch skin weights changed. Vertex positions, indices, UVs, normals, section count, screen thresholds, skeleton, physics asset, material and textures are preserved. The retired Pursuit and DockRoar packages are in Git history at `777c06a`. Their source animations still feed the rigging tools.
 
 ## Playback
 

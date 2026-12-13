@@ -4,4 +4,4 @@ Production quality digitally rendered physical materials, atmospheric depth, exp
 Inputs
 Assets/ConceptReferences/BroodMultiView-v1/Matriarch/front.png
 mockups/Blackpine-v1/Art/crew.png
-mockups/c-last-extraction.jpg
+777c06a:mockups/c-last-extraction.jpg (historical reference)

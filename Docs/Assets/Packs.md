@@ -4,7 +4,13 @@ See the [woodland additions](Forest.md) for six more CC0 sets, 31 additional pac
 
 Alastair approved £0 Fab licences including eligible Personal tiers. All 16 [Fab listings](Shortlist.md) are in My Library as of 13 December 2026. No paid tiers or purchases. The original six Poly Haven sets are CC0. See the shortlist for publishers, links and highest advertised versions. Search the [mesh inventory](Meshes.csv) for exact package paths, bounds, material slot counts, LOD0 triangles for static meshes and skeletons for characters.
 
-## Ready in Drey
+## Current installation
+
+The [mesh inventory](Meshes.csv) lists 41 installed meshes across the environment and crew imports, including the [forest](Forest.md) and [trail fixtures](Remnants.md). The 315 packages in these batches passed a hash check and an isolated UE 5.9 reload after [cleanup](../Integration/Cleanup.md). This inventory excludes the creature rigs, gameplay effects, role gear and procedural Blackpine geometry.
+
+## Original selection and evaluation
+
+This historical survey records what was evaluated and its licensing. Some entries and variants were removed from the checkout. Use the inventory above for current paths.
 
 Installed art from 14 Fab listings and all six Poly Haven sets. The selection totals 1,749 Unreal packages, 5.49 GB on disk, including 429 static meshes, four skeletal meshes, 83 animation sequences and one blend space. The two remaining Fab listings are staged separately.
 
@@ -28,7 +34,7 @@ Use the Content Browser at the indicated /Game paths. Native UE folders retain t
 | /Game/SciFiSoldier02/Meshes and /Game/SciFiSoldier03/Meshes | SK_SciFiSoldier02 is 183.58 cm tall and SK_SciFiSoldier03 is 183.06 cm tall. | RAISOR 4096 5.2 Personal. Separate UE4 skeleton assets, physics, five and six sets of material instances respectively. No demo assets. |
 | /Game/SciFiCharacter/Meshes | SK_SciFiCharacter, 185 cm tall, UE4_Mannequin_Skeleton, physics, three material regions | RAISOR 4096 5.2 Personal. The delivered pack has 62 AnimSequence assets despite the catalogue description. Check poses, retargeting and weapon-free locomotion separately. |
 
-No Drey map, build rule, plugin setting, player pawn or gameplay change. These are reusable assets. They have not been placed, playtested or cooked for Windows. Check collision, physics and LODs before placement. Verify the final maps in the packaged game.
+The initial sample evaluation preceded placement and Windows packaging.
 
 ## Staged separately
 
@@ -38,36 +44,33 @@ Quixel Norway Spruce and Baltic Pine both downloaded to DreyFabStage under Megap
 
 - Fab Standard, no attribution required. Keep source packages and working projects private. Distribute only as part of the packaged game under the [Fab licence](https://www.fab.com/eula). The laboratory and three RAISOR models use the free Personal option. All others offered Free directly. The AssetsFactory GLB archive also includes its Asset License v2.0, which permits use in finished games, requests no mandatory credit and forbids distributing easily extractable assets. Keep raw sources private and protect cooked content in distribution.
 - Poly Haven [CC0](https://polyhaven.com/license). Rob Tuytel and Rico Cilliers made the conifers, Rob Tuytel the snow, Jorge Camacho the pipes and Lukas Walzer the microscope. Each folder under [Assets/ThirdParty/PolyHaven](../../Assets/ThirdParty/PolyHaven/) includes source.json with provenance, source links and verified hashes.
-- Epic Launcher discovered the content-only DreyFabStage under Documents/Unreal Projects. In Unreal Engine Library refresh the Fab Library, use Add to Project, Show all projects, choose DreyFabStage, and pick the closest supported version via the red version number. Create separate projects for full samples. For the three Quixel sawmill sets select original GLTF, Medium and Download only.
+- Epic Launcher discovered the content-only DreyFabStage under Documents/Unreal Projects. In Unreal Engine Library refresh the Fab Library, use Add to Project, Show all projects, choose DreyFabStage, and pick the closest supported version via the red version number. Create separate projects for full samples. For the log wall and metal beam select original GLTF, Medium and Download only.
 - [Tools/Assets](../../Tools/Assets/) uses the isolated 5.9 Python commandlet. The installer checks destination conflicts and SHA-256 before and after copying. Inspect the verified manifests, omitted dependencies and commandlet log for each batch before installing. Use fresh scratch projects when changing import options. The intermediate files, logs and machine-specific manifests are under Saved/PackImport.
 
 From the project root, in PowerShell with Python 3.12, Blender 5.2, Node 24, meshoptimizer 1.3 and UE 5.9 installed, the CC0 rebuild is
 
 ~~~powershell
 npm.cmd install --prefix Saved/Brood meshoptimizer@1.3.0
-node Tools/Assets/prepare.mjs fir_tree_01 fir_sapling pine_tree_01 modular_industrial_pipes_01 industrial_microscope
+node Tools/Assets/prepare.mjs fir_tree_01 fir_sapling pine_tree_01
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b -t 4 --factory-startup --python-exit-code 1 --python Tools/Assets/export.py
 ./Tools/Assets/stage.ps1 -Project Sprigs
 ./Tools/Assets/stage.ps1 -Project Sprigs -Script verify
 ~~~
 
-The 77 saved CC0 packages passed an independent reload, bounding-box and material-slot checks, colour space, mask and two-sided checks. The importer uses diffuse sRGB, packed linear AO/roughness/metallic and DirectX normals. The 18 meshes retain the source proportions. The mesh reducer bakes texture transforms and removes duplicate two-sided foliage faces and slivers.
+The exporter selects three saplings and the first fir and pine. The importer also builds the snow surface used by the level. The mesh reducer bakes texture transforms and removes duplicate two-sided foliage faces and slivers.
 
-For the Quixel pieces and AssetsFactory props, choose the original glTF medium sets and Free Factory Props Sample GLB respectively in Epic Launcher. The scripts use the default FabLibrary VaultCache. Run in PowerShell from the project root.
+For the Quixel log wall and metal beam, use the default FabLibrary VaultCache. Run in PowerShell from the project root.
 
 ~~~powershell
-$blender = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe'
-& $blender -b -t 4 --factory-startup --python-exit-code 1 --python Tools/Assets/sawmill.py
-& $blender -b -t 4 --factory-startup --python-exit-code 1 --python Tools/Assets/props.py
-foreach ($pack in 'Sawmill','FactoryProps') {
-    $env:DREY_IMPORT = $pack
+$env:DREY_IMPORT = 'Sawmill'
+try {
+    & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b -t 4 --factory-startup --python-exit-code 1 --python Tools/Assets/sawmill.py
     ./Tools/Assets/stage.ps1 -Project QuixelBeam
     ./Tools/Assets/stage.ps1 -Project QuixelBeam -Script verify
+} finally {
+    Remove-Item Env:DREY_IMPORT
 }
-Remove-Item Env:DREY_IMPORT
 ~~~
-
-The Blender imports use UE normal conversion by flipping the green channel of the glTF maps. The sawmill maps contain ambient occlusion, roughness and metallic. The workshop maps supply only roughness and metallic. The importer keeps the five glass or clear plastic slots separate and multiplies the lamp emission by the source factor of 2.5.
 
 For native packs run ./Tools/Assets/stage.ps1 -Project DreyFabStage -Script fab. For individual sample projects use ./Tools/Assets/sample.ps1 -Project DerelictCorridorMegascans or FactoryEnvironmentCollect. The selection starts at art assets, follows hard and soft package dependencies and skips incomplete selections and examples. The checks load meshes, measure bounds, list material slots and inspect skeleton references. The tool reads these assets without resaving them.
 
@@ -82,12 +85,11 @@ if ($LASTEXITCODE -ge 8) { throw 'Crew copy failed' }
 ./Tools/Assets/stage.ps1 -Project Crew -Script fab
 ~~~
 
-After reviewing each successful batch, install the selection. Rebuilding UE imports may change package bytes. The installer stops on any mismatch instead of overwriting work.
+After reviewing each successful batch, install the selection from fresh staging manifests. Older manifests contain the full sample catalog. The inventory script uses the local installation receipts, so only regenerate the checked-in inventory with all batches available. Use an empty Selection project when rechecking a smaller set. Rebuilding UE imports may change package bytes. The installer stops on any mismatch instead of overwriting work.
 
 ~~~powershell
 python Tools/Assets/install.py "$stage/Sprigs/Content" verified
 python Tools/Assets/install.py "$stage/QuixelBeam/Content" Sawmill/verified
-python Tools/Assets/install.py "$stage/QuixelBeam/Content" FactoryProps/verified
 python Tools/Assets/install.py "$stage/DerelictCorridorMegascans/Content" DerelictCorridorMegascans/fab-verified
 python Tools/Assets/install.py "$stage/FactoryEnvironmentCollect/Content" FactoryEnvironmentCollect/fab-verified
 python Tools/Assets/install.py "$stage/Crew/Content" Crew/fab-verified

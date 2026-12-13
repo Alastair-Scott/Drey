@@ -44,20 +44,20 @@ def brood():
     put(spring,.083,cry(.64,883,[.46,.53,.92,1.24,1.46,1.62],.51),.69)
     put(spring,.19,snarl(3.46,.63,1.73))
     put(spring,.32,fade(noise(.62,350,4200),.16,.43),.19)
-    cue('Brood','Springheel_Vault',spring)
+    cue('Brood','Springheel_Vault',spring, preview=True)
     spit = buf(1.12)
     put(spit,0,speed(source('slime_04'),.74))
     put(spit,.09,snarl(.22,.6,1.85,True),.68)
     put(spit,.46,speed(source('splash_03'),1.7),.97)
     put(spit,.49,fade(noise(.55,2100,8300),.013,.47),.27)
-    cue('Brood','Gallnut_Spit',spit)
+    cue('Brood','Gallnut_Spit',spit, preview=True)
     plates = buf(1.68)
     for at, f in [(0,138),(.22,183),(.59,116)]:
         put(plates,at,metal(f,.16),.65)
         put(plates,at,drum(50),.62)
         put(plates,at,speed(source('wood03'), .52),.8)
     put(plates,.31,snarl(1.65,1.29,.72),2)
-    cue('Brood','Bulwark_Brace',plates)
+    cue('Brood','Bulwark_Brace',plates, preview=True)
     queen = buf(3.92)
     put(queen,0,speed(bank['PineCreak'],.78),.49)
     put(queen,.12,speed(bank['TurnCracks'],.5),.58)
@@ -65,7 +65,7 @@ def brood():
     put(queen,.61,snarl(3.39,2.13,.45),1.25)
     put(queen,.73,cry(2.92,164,[.51,1.13,1,1.57,1.42,.95,.78,.52],1.05),.62)
     put(queen,.63,drum(47),.72)
-    cue('Brood','Matriarch_Breach',np.tanh(queen))
+    cue('Brood','Matriarch_Breach',np.tanh(queen), preview=True)
 
 
 def orbit():
@@ -140,7 +140,7 @@ def effects():
     pulse = ring(.24,169,.072,4.1) + .42*ring(.24,638,.033,-.57)
     pulse += .46*noise(.24,550,7300)*np.exp(-t/.018)
     pulse += .87*ring(.24,80,.061,1.33)
-    cue('Effects','Pulse',np.tanh(pulse))
+    cue('Effects','Pulse',np.tanh(pulse), preview=True)
 
     blood = buf(.63)
     put(blood,0,drum(84),.72)

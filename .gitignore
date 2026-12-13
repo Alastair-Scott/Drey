@@ -14,8 +14,7 @@
 *.blend2
 __pycache__/
 
-# Generated Blender tool and diagnostics
-/Tools/Creatures/Refined/write_groom.exe
+# Tool diagnostics
 /Tools/Creatures/**/*.log
 /Tools/Creatures/*.log
 *.pyc
@@ -25,13 +24,6 @@ __pycache__/
 *.pem
 *.key
 *.pfx
-
-# Optional pre-Blackpine study, archived on the private project-baseline release
-/Assets/Creatures/NibblerV2/**/*.abc
-/Assets/Creatures/NibblerV2/**/*.blend
-/Assets/Creatures/NibblerV2/**/*.fbx
-/Content/NibblerV2/**/*.uasset
-/Content/NibblerV2/**/*.umap
 
 # Per-machine Unreal overrides
 /Config/User*.ini

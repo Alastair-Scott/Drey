@@ -26,7 +26,7 @@ Use case: stylized-concept. Create one original, sophisticated, photorealistic w
 Production quality digitally rendered physical materials, atmospheric depth, expressive silhouette and deliberate composition, high-end realistic video game art. Crisp and tactile, believable scale. Full bleed image. NO text, graphics, letters, numerals, labels, UI, HUD, logos, watermarks, frames or letterbox. No recognizable franchise imagery.
 
 Inputs
-mockups/a-heavy-contact.jpg
+777c06a:mockups/a-heavy-contact.jpg (historical reference)
 
 
 ## descent
@@ -56,7 +56,7 @@ Production quality digitally rendered physical materials, atmospheric depth, exp
 Inputs
 mockups/Blackpine-v1/Art/crew.png
 Assets/ConceptReferences/BroodMultiView-v1/Springheel/left.png
-mockups/a-heavy-contact.jpg
+777c06a:mockups/a-heavy-contact.jpg (historical reference)
 
 
 ## orbit
@@ -76,7 +76,7 @@ Production quality digitally rendered physical materials, atmospheric depth, exp
 Inputs
 Assets/ConceptReferences/BroodMultiView-v1/Matriarch/front.png
 mockups/Blackpine-v1/Art/crew.png
-mockups/c-last-extraction.jpg
+777c06a:mockups/c-last-extraction.jpg (historical reference)
 
 
 ## terrain

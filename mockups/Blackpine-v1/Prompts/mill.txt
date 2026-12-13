@@ -4,4 +4,4 @@ Production quality digitally rendered physical materials, atmospheric depth, exp
 Inputs
 mockups/Blackpine-v1/Art/crew.png
 Assets/ConceptReferences/BroodMultiView-v1/Springheel/left.png
-mockups/a-heavy-contact.jpg
+777c06a:mockups/a-heavy-contact.jpg (historical reference)

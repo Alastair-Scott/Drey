@@ -1,5 +1,7 @@
 # Blackpine audio
 
+The current build uses 77 SoundWaves, including 27 combat cues and five dedicated Matriarch cues. The original auditions below document earlier mixes. The renderer sends preview-only cues to `Saved/Audio/Preview` so the importer sees only playable sounds. See [cleanup verification](../Integration/Cleanup.md).
+
 ## Matriarch attacks
 
 [Listen to the 30-second audition](../../Saved/Audio/Matriarch.wav). Swipe, Brood and Charge start at 0.30, 2.63 and 6.15 s. They repeat with four roles, bites and the two finale arrangements at 10 and 20 s. The last pass has two releases and a blocked charge. This is an offline mix at close range with approximate panning.
@@ -34,7 +36,7 @@ Each local player gets a random A or B mix for each cue at map load. Players may
 
 - `PlayShot` takes one event per pulse, including all three Lead pulses. Each role has three recorded variations. Lead has a sharp crack, Scout has the longest open-air tail, Heavy layers a metal impact under its accelerating cadence, and Medic has a short dry snap. The reflections are baked into the mono cues, including indoors. Nearby reports share six voices and drop to 42% during special warnings and 25% during the first turn.
 - Only the shooter supplies hit flags. A wet impact confirms damage and a second, deeper break signals criticals. Two voices are reserved for feedback. Rapid ordinary hits space out by at least 105 ms. `PlayHeal` plays a latch, pressure hiss and soft confirmation at the patient. Role changes are silent in Orbital.
-- The [28 waves](../../Assets/Audio/Waves/Combat) rendered byte-identically on repeat. [Offline checks](../../Saved/Audio/CombatCheck.txt) measured Springheel, Bulwark and Gallnut at +11.42, +6.08 and +4.99 dB respectively over the squad in the 750-3600 Hz band. The highest estimated 4x peak among the sources and two combat previews was -1.83 dBFS. The squad test assumes three other players beyond 2.15 m and warning ducking throughout. It simulates the Heavy speeding up over 0.65 s.
+- The original 28 waves in the [combat batch](../../Assets/Audio/Waves/Combat) rendered byte-identically on repeat. [Offline checks](../../Saved/Audio/CombatCheck.txt) measured Springheel, Bulwark and Gallnut at +11.42, +6.08 and +4.99 dB respectively over the squad in the 750-3600 Hz band. The highest estimated 4x peak among the sources and two combat previews was -1.83 dBFS. The squad test assumes three other players beyond 2.15 m and warning ducking throughout. It simulates the Heavy speeding up over 0.65 s.
 - UE 5.9 [imported](../../Saved/Audio/CombatStage/Audio-Import-20261213-140856-18448.log) and [reloaded](../../Saved/Audio/CombatStage/Audio-Check-20261213-140914-23424.log) all 28 waves in isolation with zero errors and warnings. Duration, mono playback, non-looping flags and quality 85 matched. The [installed packages](../../Content/Audio/Combat) matched the [staging hashes](../../Saved/Audio/CombatStage/StagedHashes.csv). Both commandlets used -nosound.
 
 ### Blackpine recording check

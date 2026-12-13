@@ -26,7 +26,7 @@ Both UE 5.9 Win64 Development targets passed, [editor](../../Saved/Integration/R
 
 The [final solo run](../../Saved/Integration/Remnants/Final/solo.log) loaded all five pairs without a Nanite material warning. Each lamp reached 18% of its placed intensity and returned to full power. Compare the [fallen ridge light](../../Saved/Integration/Remnants/Final/Ridge151On.png) with its [dip](../../Saved/Integration/Remnants/Final/Ridge151Dim.png), or the [creek lamp](../../Saved/Integration/Remnants/Final/Creek189On.png) with its [recovery](../../Saved/Integration/Remnants/Final/Creek189After.png).
 
-A [listen host](../../Saved/Integration/Remnants/CoOp/host.log) and [client](../../Saved/Integration/Remnants/CoOp/peer.log) on one PC recorded the same five clock offsets and full dimming ranges. Both exited without errors. Dips can differ briefly as the client clock settles. The final run sampled every third frame at a 20 fps cap. The first samples below 70% on each machine were within 0.23 seconds of each other. Packaging and remote play remain untested.
+A [listen host](../../Saved/Integration/Remnants/CoOp/host.log) and [client](../../Saved/Integration/Remnants/CoOp/peer.log) on one PC recorded the same five clock offsets and full dimming ranges. Both exited without errors. Dips can differ briefly as the client clock settles. The final run sampled every third frame at a 20 fps cap. The first samples below 70% on each machine were within 0.23 seconds of each other. This lighting pass used local editor sessions. See the [later packaged checks](Cleanup.md).
 
 The old post probes cleared all 83 sites. In a separate [player capsule test](../../Saved/Integration/Remnants/Clearance/solo.log), 82 teleports succeeded including one above the existing supply crate. The capsule shifted 9 cm by the cache and 29 cm at the creek verge. One former guide post at (219.15, 29.88, -3.14) m overlaps an old rock and rejected the teleport. The fence and lamp props have collision disabled, so walking off the road can put a fence between the camera and player.
 
@@ -47,7 +47,7 @@ See [Steam setup and checks](../Orbital/Steam.md). The Friends panel uses a four
 - Master owns shared C++, build rules, config, builds and network tests. Close the editor before building. Use separate logs in Saved and stop game processes before regenerating assets.
 - [Orbital](../Orbital/README.md) owns the lobby map, UI, slot allocation, loadout selection and replicated ready state. For direct IP the host opens `/Game/Orbital/Maps/L_Orbital?listen` with up to three IP clients. Solo omits `?listen`. Only the host can select Blackpine or launch. Everyone connected must ready up, including the host.
 - After four seconds of descent the server calls `ServerTravel(TEXT("/Game/Blackpine/Maps/L_Blackpine?listen?SeamlessTravel"), true)`. Solo omits both options. Networked travel keeps the listener across maps and recreates controllers and pawns. The server records slots and loadouts before travel and resolves them on possession using a game instance subsystem. Readiness ends at launch. Never call OpenLevel to move the group.
-- World Settings leaves GameMode unset. The `L_Orbital` and `L_Blackpine` map prefixes select `/Script/Drey.OrbitalGameMode` and `/Script/Drey.DreyGameMode` respectively. Review levels keep their existing behaviour.
+- World Settings leaves GameMode unset. The `L_Orbital` and `L_Blackpine` map prefixes select `/Script/Drey.OrbitalGameMode` and `/Script/Drey.DreyGameMode` respectively.
 - [Blackpine](../Blackpine/README.md) owns four PlayerStarts facing the route at Pod Hollow and all mission geometry, collision and markers. GameModeBase chooses an unoccupied start for each 42 cm radius, 96 cm half-height capsule. [Art](../Assets/) owns crew and creature assets. The third-person character uses the animated crew mesh with role-specific gear and slot highlights.
 
 ## Build and play
@@ -68,7 +68,7 @@ Select Blackpine, ready everyone and launch. Console equivalents are `OrbitalSel
 
 ## Verification on 12 December 2026
 
-- [x] DreyEditor and Drey Win64 Development compiled. Both levels loaded in editor game mode. CreatureLab remains the editor start. Game launch defaults to solo Orbital.
+- [x] DreyEditor and Drey Win64 Development compiled. Both levels loaded in editor game mode. Both editor and game now start on Orbital. See the [asset cleanup and build checks](Cleanup.md).
 - [x] Solo console test in Saved/Integration/solo1/solo.log. Early launch blocked, ready and descent passed, W and Space moved the character 5.64 m and returned to MOVE_Walking. Tested before the final level pass.
 - [x] Local IP, separate UE game processes on this PC. Saved/Integration/local4 confirmed that the fifth player was refused and peer launch attempts left everyone in the bay. Host launch brought all four through descent and back onto port 7777.
 - [x] Saved/Integration/move4 confirmed distinct Pod Hollow starts at Y = -750, -250, 250 and 750 cm. Each player jumped and landed. The server observed all four moving 5.63 to 5.68 m. Clients logged an unrelated editor MCP port 8000 conflict. Game networking used port 7777.

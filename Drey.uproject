@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.9",
   "Category": "Games",
-  "Description": "Drey co-op prototype and creature review project",
+  "Description": "Drey four-player co-op in Orbital and Blackpine",
   "Modules": [
     {
       "Name": "Drey",
@@ -25,18 +25,6 @@
     },
     {
       "Name": "EditorScriptingUtilities",
-      "Enabled": true
-    },
-    {
-      "Name": "HairStrands",
-      "Enabled": true
-    },
-    {
-      "Name": "AlembicHairImporter",
-      "Enabled": true
-    },
-    {
-      "Name": "AlembicImporter",
       "Enabled": true
     }
   ]

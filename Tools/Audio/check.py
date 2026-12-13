@@ -37,7 +37,8 @@ for path in files + [OUT / (name + ".wav") for name in demos]:
         mono = x.mean(axis=1)
         for name, offset in [('TurnCracks', CRACK), ('TurnRattle', RATTLE),
                              ('TurnBreath', BREATH), ('Pounce_01', LAUNCH)]:
-            _, cue = wavfile.read(ASSETS / 'Waves' / 'Nibbler' / (name + '.wav'))
+            folder = OUT / 'Preview' if name == 'Pounce_01' else ASSETS / 'Waves'
+            _, cue = wavfile.read(folder / 'Nibbler' / (name + '.wav'))
             start = np.argmax(signal.correlate(mono, cue.astype(float), mode='valid'))
             if start != frames(WATCH + offset):
                 raise ValueError(f"{name} out of sync in {path} at {start/SR:.4f}s")

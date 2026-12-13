@@ -103,11 +103,13 @@ def write(path, x):
     wavfile.write(path, SR, np.rint(x * 32767).astype('<i2'))
 
 
-def cue(group, name, x, db=None):
+def cue(group, name, x, db=None, *, preview=False):
     if not name.endswith('_Loop'):
         x = band(fade(x, .0004, .018), 28, 17000)
     y = peak(x) * .63 if db is None else level(x, db)
-    write(ASSETS / 'Waves' / group / (name + '.wav'), y)
+    # Auditions retain the original timing and random sequence without adding game assets.
+    folder = OUT / 'Preview' if preview else ASSETS / 'Waves'
+    write(folder / group / (name + '.wav'), y)
     bank[name] = y
 
 
