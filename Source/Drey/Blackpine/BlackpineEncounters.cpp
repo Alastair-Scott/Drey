@@ -4,6 +4,7 @@
 #include "../DreyNibbler.h"
 #include "../DreyHeavy.h"
 #include "Engine/World.h"
+#include "NavigationSystem.h"
 #include "GameFramework/PlayerController.h"
 
 namespace
@@ -100,6 +101,21 @@ namespace
     };
     static_assert(UE_ARRAY_COUNT(Waves) == LastWave + 1);
 
+    using FBlackpineCrew = TArray<ADreyCharacter*, TInlineAllocator<4>>;
+
+    void LivingCrew(UWorld* World, FBlackpineCrew& Crew)
+    {
+        for (auto It = World->GetPlayerControllerIterator(); It; ++It)
+        {
+            APlayerController* PC = It->Get();
+            ADreyCharacter* Player = PC ? Cast<ADreyCharacter>(PC->GetPawn()) : nullptr;
+            if (IsValid(Player) && Player->IsAlive())
+            {
+                Crew.Add(Player);
+            }
+        }
+    }
+
     bool CrewNear(TConstArrayView<ADreyCharacter*> Crew, const FVector& Point, double Radius = 800)
     {
         return Crew.ContainsByPredicate([&](ADreyCharacter* Player)
@@ -193,16 +209,8 @@ void ABlackpineEncounters::Tick(float DeltaSeconds)
         return;
     }
 
-    TArray<ADreyCharacter*, TInlineAllocator<4>> Crew;
-    for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-    {
-        APlayerController* PC = It->Get();
-        ADreyCharacter* Player = PC ? Cast<ADreyCharacter>(PC->GetPawn()) : nullptr;
-        if (IsValid(Player) && Player->IsAlive())
-        {
-            Crew.Add(Player);
-        }
-    }
+    FBlackpineCrew Crew;
+    LivingCrew(GetWorld(), Crew);
     if (Crew.IsEmpty())
     {
         return;
@@ -277,6 +285,139 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
             break;
         }
     }
+}
+
+// Both the pulse and the mouth use the same live count, including animals still in the air.
+int32 ABlackpineEncounters::SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const
+{
+    Nearby = 0;
+    int32 Live = 0;
+    for (const auto& Ref : Swarm)
+    {
+        if (const ADreyNibbler* Animal = Ref.Get())
+        {
+            ++Live;
+            Nearby += CrewNear(Crew, Animal->GetActorLocation(), 9000) ? 1 : 0;
+        }
+    }
+    for (const auto& Ref : Subjects)
+    {
+        if (Ref.IsValid() && Ref->IsHostile() && CrewNear(Crew, Ref->GetActorLocation(), 9000))
+        {
+            ++Nearby;
+        }
+    }
+    const int32 Strength = FMath::Min(WaveCrew, Crew.Num());
+    return Strength > 0 ? FMath::Min(Waves[CurrentWave].Cap[Strength - 1] - Nearby, 44 - Live) : 0;
+}
+
+int32 ABlackpineEncounters::BroodCapacity() const
+{
+    const ADreyGameState* State = GetWorld()->GetGameState<ADreyGameState>();
+    if (GetNetMode() == NM_Client || CurrentWave < BreachWave || !State || State->Finished() ||
+        State->DockedAt <= 0 || State->SecondsLeft() <= 0 || State->MatriarchBonus != EDreyBonus::Active)
+    {
+        return 0;
+    }
+    FBlackpineCrew Crew;
+    LivingCrew(GetWorld(), Crew);
+    int32 Nearby = 0;
+    return FMath::Clamp(SwarmRoom(Crew, Nearby), 0, FMath::Min(WaveCrew, Crew.Num()) + 1);
+}
+
+bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector Aim, int32 Index, int32 Count)
+{
+    if (Count < 1 || Count > 5 || Index < 0 || Index >= Count || !IsValid(&Queen) ||
+        Queen.GetWorld() != GetWorld() || Queen.Kind != EKind::Matriarch ||
+        Queen.GetQueenAction() != EDreyQueenAction::Brood || BroodCapacity() == 0)
+    {
+        return false;
+    }
+
+    UWorld* World = GetWorld();
+    auto* Nav = UNavigationSystemV1::GetCurrent(World);
+    const double Gravity = -World->GetGravityZ();
+    const FVector Origin = Queen.GetActorLocation();
+    const FVector Forward = (Aim - Origin).GetSafeNormal2D();
+    if (!Nav || Gravity <= 0 || Forward.IsNearlyZero())
+    {
+        return false;
+    }
+
+    FBlackpineCrew Crew;
+    LivingCrew(World, Crew);
+    const FVector Side(-Forward.Y, Forward.X, 0);
+    const double Range = FVector::Dist2D(Aim, Origin);
+    const double Lane = Index - .5 * (Count - 1);
+    const double Spread = FMath::Clamp(Range * .13, 165., 265.);
+    const double Minimum = FMath::Max(410., FVector::DotProduct(Mouth - Origin, Forward) + 75.);
+    const double Reach = FMath::Min(2400., Range - 235. - FMath::Abs(Lane) * 32.);
+    const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
+    const FCollisionShape Body = FCollisionShape::MakeCapsule(19.f, 26.f);
+
+    // Try a few positions in this animal's lane. Never snap the launch out of a blocked mouth.
+    for (const FVector2D Offset : {FVector2D(0,0), FVector2D(-155,0), FVector2D(90,0),
+                                   FVector2D(-80,82), FVector2D(-80,-82), FVector2D(-375,0)})
+    {
+        const double Along = FMath::Max(Minimum, Reach + Offset.X);
+        FVector Point = Origin + Forward * Along + Side * (Lane * Spread + Offset.Y);
+        Point.Z = Aim.Z;
+        FHitResult Floor;
+        FNavLocation Projected;
+        if (!World->LineTraceSingleByObjectType(Floor, Point + FVector(0,0,110), Point - FVector(0,0,260), Terrain) ||
+            Floor.ImpactNormal.Z < .74 || CrewNear(Crew, Floor.ImpactPoint, 115) ||
+            !Nav->ProjectPointToNavigation(Floor.ImpactPoint, Projected, FVector(65,65,80)) ||
+            FVector::DistSquared(Projected.Location, Floor.ImpactPoint) > 70. * 70.)
+        {
+            continue;
+        }
+
+        const FVector Landing = Floor.ImpactPoint + FVector(0,0,32);
+        const double Drop = Mouth.Z - Landing.Z;
+        if (Drop <= 0 || World->OverlapBlockingTestByChannel(Landing, FQuat::Identity, ECC_Pawn, Body))
+        {
+            continue;
+        }
+
+        // Solve for flight time at the measured mouth height. Stagger the apex across the fan.
+        const double Lift = 255. + 43. * FMath::Abs(Lane);
+        const double Duration = (Lift + FMath::Sqrt(Lift * Lift + 2. * Gravity * Drop)) / Gravity;
+        FVector Velocity = (Landing - Mouth) / Duration;
+        Velocity.Z = Lift;
+        FVector From = Mouth;
+        bool bBlocked = false;
+        for (int32 Step = 1; Step <= 10; ++Step)
+        {
+            const double T = Duration * Step / 10.;
+            const FVector To = Mouth + Velocity * T - FVector(0,0,.5 * Gravity * T * T);
+            if (World->SweepTestByObjectType(From, To, FQuat::Identity, Terrain, Body))
+            {
+                bBlocked = true;
+                break;
+            }
+            From = To;
+        }
+        if (bBlocked)
+        {
+            continue;
+        }
+
+        if (ADreyNibbler* Animal = ADreyNibbler::LaunchBrood(World, Mouth, Velocity))
+        {
+            Swarm.Add(Animal);
+            ++TotalReleased;
+            int32 Nearby = 0;
+            SwarmRoom(Crew, Nearby);
+            PeakNearby = FMath::Max(PeakNearby, Nearby);
+            UE_LOG(LogTemp, Display, TEXT("Blackpine: brood launch %s %d/%d mouth=%s landing=%s flight=%.3f nearby=%d total=%d t=%.3f"),
+                *Animal->GetName(), Index + 1, Count, *Mouth.ToString(), *Floor.ImpactPoint.ToString(),
+                Duration, Nearby, TotalReleased, World->GetTimeSeconds());
+            return true;
+        }
+        break;
+    }
+    UE_LOG(LogTemp, Verbose, TEXT("Blackpine: no safe brood arc %d/%d"), Index + 1, Count);
+    return false;
 }
 
 void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now)
@@ -428,7 +569,7 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
                 break;
             }
         }
-        if (ADreyHeavy* Enemy = ADreyHeavy::Spawn(GetWorld(), Feet, Order.Kind))
+        if (ADreyHeavy* Enemy = ADreyHeavy::Spawn(*this, Feet, Order.Kind))
         {
             if (!bBoss)
             {
@@ -441,21 +582,13 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     }
 
     int32 Nearby = 0;
-    for (const TWeakObjectPtr<ADreyNibbler>& Ref : Swarm)
-    {
-        Nearby += CrewNear(Crew, Ref->GetActorLocation(), 9000) ? 1 : 0;
-    }
-    for (const TWeakObjectPtr<ADreyNibbler>& Ref : Subjects)
-    {
-        if (Ref.IsValid() && Ref->IsHostile() && CrewNear(Crew, Ref->GetActorLocation(), 9000))
-        {
-            ++Nearby;
-        }
-    }
+    // Hold 2 grows by only 1..4 slots at breach. Leave one more for a complete first volley.
+    const int32 Reserve = CurrentWave == SecondHold ? 1 :
+        (CurrentWave >= BreachWave && State.MatriarchBonus == EDreyBonus::Active ? Strength + 1 : 0);
+    const int32 Slots = SwarmRoom(Crew, Nearby) - Reserve;
 
     // Meter the roster across its window. A stalled crew can recover only one small group per tick.
     const int32 Due = ((Pulse + 1) * Budget + Wave.Pulses - 1) / Wave.Pulses;
-    const int32 Slots = FMath::Min(Cap - Nearby, 44 - Swarm.Num());
     const int32 Limit = FMath::Min3(Due - Released, Slots, Strength + 1);
     int32 Added = 0;
     if (Limit > 0)

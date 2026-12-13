@@ -13,6 +13,7 @@ class USoundAttenuation;
 class USoundClass;
 class USoundConcurrency;
 class USoundWave;
+enum class EDreyQueenAction : uint8;
 
 UCLASS()
 class UDreyAudioWorld final : public UTickableWorldSubsystem
@@ -55,6 +56,7 @@ private:
     struct FHeavyVoice
     {
         TWeakObjectPtr<UAudioComponent> Call;
+        EDreyQueenAction QueenAction{};
         bool bActing = false;
         int32 NextCue = 0;
         float LastElapsed = 0.f;

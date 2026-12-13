@@ -22,7 +22,12 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
 
+    // The queen owns the warning clock. Each scheduled index requests one real mutant.
+    int32 BroodCapacity() const;
+    bool SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector Aim, int32 Index, int32 Count);
+
 private:
+    int32 SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const;
     void UpdateTrails(TConstArrayView<ADreyCharacter*> Crew);
     void UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
 

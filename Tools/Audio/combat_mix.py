@@ -18,9 +18,9 @@ assert set(roles) == {'Lead', 'Scout', 'Heavy', 'Medic'}
 assert len(samples) == 28 and len(samples['AcidPool']) == frames(6)
 for role in [*roles, 'Bite']:
     assert len({samples[f'{role}_0{i}'].tobytes() for i in (1, 2, 3)}) == 3
-assert {name: at for name, (at, _) in stages.items()} == {
+assert {name: at for name, (at, _) in stages.items() if not name.startswith('Queen')} == {
     'SpringCry': 0, 'SpringFlight': .85, 'SpringLand': 1.61, 'BulwarkCall': 0,
-    'BulwarkRush': 1.61, 'GallnutCall': 0, 'GallnutCast': 1.12, 'QueenRoar': .60}
+    'BulwarkRush': 1.61, 'GallnutCall': 0, 'GallnutCast': 1.12}
 
 
 def db(x):
@@ -33,10 +33,11 @@ def sequence(dst, at, names, pan):
         put(dst, at+delay, samples[name], gain, pan)
 
 
-def fire(dst, t, role, count, pan=0., gain=1.):
+def fire(dst, t, role, count, pan=0., gain=1., warnings=()):
     elapsed = 0.
     for i in range(count):
-        put(dst, t+elapsed, samples[f'{role}_0{i%3+1}'], roles[role]*gain, pan)
+        duck = .42 if any(start <= t+elapsed < end for start, end in warnings) else 1.
+        put(dst, t+elapsed, samples[f'{role}_0{i%3+1}'], roles[role]*gain*duck, pan)
         if role == 'Heavy':
             elapsed += .145 - .06*min(elapsed/.65, 1.)
         elif role == 'Lead':
@@ -61,7 +62,7 @@ def audition():
     put(reel, 16.62, samples['BulwarkStop'], .66, .43)
     sequence(reel, 17.57, ['GallnutCall', 'GallnutCast'], -.45)
     put(reel, 19.36, samples['AcidPool'], .59, .24)
-    sequence(reel, 22., ['QueenRoar'], .18)
+    put(reel, 22.6, samples['QueenRoar'], .76, .18)  # Historical combat palette.
     write(OUT / 'Combat.wav', .81*peak(reel))
     # All four roles, tightly clustered, other players beyond the near-field boundary.
     squad = buf(10.5, True)

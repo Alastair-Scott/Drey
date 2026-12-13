@@ -38,6 +38,9 @@ struct FDreyNibblerState
 
     UPROPERTY()
     double Started = 0;
+
+    UPROPERTY()
+    bool bBroodAirborne = false;
 };
 
 UCLASS()
@@ -50,6 +53,9 @@ public:
     static ADreyNibbler* Spawn(UWorld* World, FVector Feet, bool bMutant = false);
     void BeginTurn(APawn* Witness);
     bool IsHostile() const;
+    bool IsBroodAirborne() const { return State.bBroodAirborne; }
+    static ADreyNibbler* LaunchBrood(UWorld* World, FVector Mouth, FVector Velocity);
+    virtual void Landed(const FHitResult& Hit) override;
     void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
     FVector HeadLocation() const;
     virtual void Tick(float DeltaSeconds) override;
@@ -62,8 +68,11 @@ protected:
 private:
     void UpdateSize(float Elapsed);
 
-    UPROPERTY(Replicated)
+    UPROPERTY(ReplicatedUsing=OnRep_State)
     FDreyNibblerState State;
+
+    UFUNCTION()
+    void OnRep_State(const FDreyNibblerState& Previous);
 
     UPROPERTY()
     TObjectPtr<UNibblerVisualComponent> Visual;

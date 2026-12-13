@@ -64,10 +64,64 @@ ADreyNibbler* ADreyNibbler::SpawnAt(UWorld* World, FVector Feet, TSubclassOf<ADr
     return Animal;
 }
 
+ADreyNibbler* ADreyNibbler::LaunchBrood(UWorld* World, FVector Mouth, FVector Velocity)
+{
+    if (!World || World->GetNetMode() == NM_Client)
+    {
+        return nullptr;
+    }
+
+    // A mouth can overlap the queen. Ignore bodies in flight, keep real floor and wall sweeps.
+    const FTransform Pose(FRotator(0, Velocity.Rotation().Yaw, 0), Mouth);
+    auto* Animal = World->SpawnActorDeferred<ADreyNibbler>(StaticClass(), Pose, nullptr, nullptr,
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    if (!Animal)
+    {
+        return nullptr;
+    }
+    auto* Capsule = Animal->GetCapsuleComponent();
+    Capsule->SetCapsuleSize(BaseRadius * DreySize::MutantScale, BaseHalfHeight * DreySize::MutantScale);
+    Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+    Animal->State.bBroodAirborne = true;
+    Animal->FinishSpawning(Pose);
+    if (!IsValid(Animal))
+    {
+        return nullptr;
+    }
+
+    Animal->Enter(EPhase::Chase);
+    Animal->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+    Animal->LaunchCharacter(Velocity, true, true);
+    return Animal;
+}
+
+void ADreyNibbler::Landed(const FHitResult& Hit)
+{
+    Super::Landed(Hit);
+    if (HasAuthority() && State.bBroodAirborne)
+    {
+        State.bBroodAirborne = false;
+        GetCharacterMovement()->StopMovementImmediately();
+        GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+        Enter(EPhase::Chase);
+        NextBite = State.Started + .35;
+        UE_LOG(LogTemp, Display, TEXT("Blackpine: brood landed %s at %s t=%.3f"), *GetName(),
+            *Hit.ImpactPoint.ToString(), State.Started);
+    }
+}
+
 void ADreyNibbler::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADreyNibbler, State);
+}
+
+void ADreyNibbler::OnRep_State(const FDreyNibblerState& Previous)
+{
+    if (State.bBroodAirborne != Previous.bBroodAirborne)
+    {
+        GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, State.bBroodAirborne ? ECR_Ignore : ECR_Block);
+    }
 }
 
 bool ADreyNibbler::IsHostile() const
@@ -270,13 +324,31 @@ void ADreyNibbler::Tick(float DeltaSeconds)
     const double Now = Game->GetServerWorldTimeSeconds();
     if (HasAuthority())
     {
-        Think(Now - State.Started);
+        if (!State.bBroodAirborne)
+        {
+            Think(Now - State.Started);
+        }
+        else if (Now - State.Started > 4.0)
+        {
+            // Only a lost flight (for example, falling out of the world) can expire this way.
+            UE_LOG(LogTemp, Warning, TEXT("Blackpine: brood flight expired %s"), *GetName());
+            Destroy();
+            return;
+        }
     }
     const float Elapsed = FMath::Max(0.0, Now - State.Started);
     UpdateSize(Elapsed);
     if (GetNetMode() != NM_DedicatedServer)
     {
-        Visual->UpdatePose(State.Phase, Elapsed);
+        // Borrow just the airborne part of the lunge. Keep the actual phase out of Attack.
+        if (State.bBroodAirborne)
+        {
+            Visual->UpdatePose(EPhase::Attack, .18f + .24f * FMath::Clamp(Elapsed / 1.4f, 0.f, 1.f));
+        }
+        else
+        {
+            Visual->UpdatePose(State.Phase, Elapsed);
+        }
         DreyAudio::UpdateNibbler(this, State.Phase, Elapsed);
     }
 }

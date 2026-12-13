@@ -36,10 +36,20 @@ public:
     UHeavyVisualComponent();
     void UpdatePose(EDreyHeavyKind Kind, bool bActing, float Elapsed);
     FVector GetHeadLocation() const;
+    FVector GetMouthLocation() const;
 
 private:
     UPROPERTY()
     TMap<EDreyHeavyKind, FDreyHeavyArt> Art;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> QueenIdle;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> QueenBrood;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> QueenCharge;
 
     UPROPERTY(Transient)
     TObjectPtr<USkeletalMeshComponent> Skin;

@@ -8,6 +8,10 @@ Music generated with [Suno](https://suno.com/) by Alastair Scott on the free tie
 
 The private [source archive](../../Assets/Audio/Suno.zip) holds the six unmodified stereo Opus M4A downloads. Its SHA-256 is `ee86fb78666a8a1a1146c6459a1ac102566f6a9465309bcf9255c0d0ebdc62ab`. The duplicate MP3 encodings are unnecessary. The original name maps to A and the (1) download maps to B. Orbital lobby maps to Orbital, Blackpine combat to Blackpine and Extraction and Matriarch to Matriarch. [Preparation](../../Tools/Audio/music.py) trims the combat openings, balances levels and fades loop boundaries. Keep the archive and WAVs out of the package. Only cook the [SoundWaves](../../Content/Audio/Music).
 
+## Matriarch attacks
+
+13 December 2026, version 1. The [five attack cues](../../Assets/Audio/Waves/Matriarch) reuse CC0 recordings listed below, with original bass and air layers. [Edit source](../../Tools/Audio/queen.py) uses Steel and gravel for claw scrapes, breaks, wood and leaves for weight and contact, Wet and slime for mouth sounds, and Growl, Snarl, Grumble, Shriek and both monster recordings for the throat. No new downloads or fees. The CC0 recordings permit editing and distribution with the packaged game without required attribution. The cooked cues contain no music. Keep the [audition](../../Tools/Audio/queen_mix.py) with the private project as it includes both personal-use finale arrangements.
+
 ## Combat recordings
 
 13 December 2026, version 2. The [28 combat waves](../../Assets/Audio/Waves/Combat) combine field recordings with original low-frequency accents and filtered air. All the third-party inputs below are marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) on their source pages. They cost £0 and permit edits and distribution in the packaged game without attribution. No subscription, Epidemic Sound recording or separate download by players is required.

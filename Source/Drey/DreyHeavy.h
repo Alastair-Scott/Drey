@@ -6,10 +6,25 @@
 #include "DreyHeavy.generated.h"
 
 class ADreyCharacter;
+class ABlackpineEncounters;
 class UHeavyVisualComponent;
 
 UENUM()
 enum class EDreyHeavyKind : uint8 { Springheel, Bulwark, Gallnut, Matriarch };
+
+UENUM()
+enum class EDreyQueenAction : uint8 { None, Swipe, Brood, Charge };
+
+namespace DreyQueen
+{
+    constexpr float SwipeHit = 1.05f;
+    constexpr float SwipeEnd = 1.90f;
+    constexpr float BroodStart = 1.60f;
+    constexpr float BroodInterval = .18f;
+    constexpr float BroodEnd = 3.10f;
+    constexpr float ChargeStart = 1.50f;
+    constexpr float ChargeEnd = 3.00f;
+}
 
 namespace DreySize
 {
@@ -39,6 +54,9 @@ struct FDreyHeavyMove
     bool bActing = false;
 
     UPROPERTY()
+    EDreyQueenAction QueenAction = EDreyQueenAction::None;
+
+    UPROPERTY()
     FVector_NetQuantize Focus = FVector::ZeroVector;
 };
 
@@ -49,11 +67,12 @@ class DREY_API ADreyHeavy : public ACharacter
 
 public:
     ADreyHeavy();
-    static ADreyHeavy* Spawn(UWorld* World, FVector Feet, EDreyHeavyKind Kind);
+    static ADreyHeavy* Spawn(ABlackpineEncounters& Director, FVector Feet, EDreyHeavyKind Kind);
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     FVector HeadLocation() const;
+    EDreyQueenAction GetQueenAction() const { return Move.QueenAction; }
     void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
 
     UPROPERTY(ReplicatedUsing=ConfigureBody)
@@ -80,6 +99,12 @@ private:
     bool bSteer = false;
     int32 Health = 0;
 
+    TWeakObjectPtr<ABlackpineEncounters> Encounters;
+    double NextBrood = 0;
+    double NextRush = 0;
+    int32 BroodCount = 0;
+    int32 BroodIndex = 0;
+
     FVector SteerGoal = FVector::ZeroVector;
     double FlankUntil = 0;
     float FlankSign = 1;
@@ -99,6 +124,8 @@ private:
     uint16 Drive(ACharacter& Body, float Seconds);
     void Release(ACharacter& Body, uint16 MotionId);
     bool Charge(float Elapsed);
+    EDreyQueenAction SelectTarget(double Now);
+    void ReleaseBrood(float Elapsed);
     void EndCharge();
     bool FindAcidTarget(FVector& Aim);
     void Pursue(double Now);

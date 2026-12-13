@@ -245,8 +245,11 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         for (const TCHAR* Name : {TEXT("Hit"), TEXT("Critical"), TEXT("Medkit"),
                                   TEXT("SpringCry"), TEXT("SpringFlight"), TEXT("SpringLand"),
                                   TEXT("BulwarkCall"), TEXT("BulwarkRush"), TEXT("BulwarkStop"),
-                                  TEXT("GallnutCall"), TEXT("GallnutCast"), TEXT("AcidPool"), TEXT("QueenRoar")})
+                                  TEXT("GallnutCall"), TEXT("GallnutCast"), TEXT("AcidPool")})
             Load(TEXT("Combat"), Name);
+        for (const TCHAR* Name : {TEXT("QueenSwipe"), TEXT("QueenBrood"), TEXT("QueenCharge"),
+                                  TEXT("QueenHalt"), TEXT("BroodLaunch")})
+            Load(TEXT("Matriarch"), Name);
         CombatTrack = PickMusic(TEXT("BlackpineA_Loop"), TEXT("BlackpineB_Loop"));
         ExtractionTrack = PickMusic(TEXT("MatriarchA_Loop"), TEXT("MatriarchB_Loop"));
         for (const TCHAR* Name : {TEXT("Explore_Loop"), TEXT("Tension_Loop")})
@@ -668,6 +671,17 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
         return Audio;
     };
 
+    // The director can release fewer than five. Each airborne Chase owns its own pop.
+    if (Subject->IsBroodAirborne())
+    {
+        if (!Voice.bLaunched && Now >= QuietUntil)
+        {
+            Voice.bLaunched = true;
+            Voice.Call = Speak(TEXT("BroodLaunch"), .43f, Elapsed, true);
+        }
+        return;
+    }
+
     if (Phase == PhaseType::Turn)
     {
         // Leave the envelope on this listener, never on the shared world state.
@@ -815,42 +829,37 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
 
     FHeavyVoice& Voice = Heavies.FindOrAdd(Subject);
     const bool bQueen = Kind == EDreyHeavyKind::Matriarch;
+    const EDreyQueenAction QueenAction = bQueen && bActing ? Subject->GetQueenAction() : EDreyQueenAction::None;
     const FVector Position = Subject->GetActorLocation();
     const double Distance = FVector::Dist(PC->GetPawn()->GetActorLocation(), Position);
     const double Now = GetWorld()->GetTimeSeconds();
     const bool bAudible = Distance <= (bQueen ? 6000 : 4200) && Now >= QuietUntil;
-    // Use the replicated stop, since a wall can cut the charge short.
-    if (Kind == EDreyHeavyKind::Bulwark && Voice.bActing && !bActing)
+    // A charge can end at a wall. Elapsed then measures time since the stop.
+    if (Voice.bActing && !bActing && (bQueen || Kind == EDreyHeavyKind::Bulwark))
     {
         if (Voice.Call.IsValid()) Voice.Call->FadeOut(.045f, 0.f);
-        // A target can also disappear during the windup, before the rush ever starts.
-        USoundWave* Stop = Wave(TEXT("BulwarkStop"));
-        if (bAudible && Voice.NextCue == 2 && Stop && Elapsed < Stop->GetDuration())
-            Voice.Call = PlayAt(Effects, Stop, Position, .66f, 1.f, Elapsed, Nearby, HeavyCalls);
+        const bool bRushed = bQueen ? Voice.QueenAction == EDreyQueenAction::Charge &&
+            Voice.LastElapsed >= DreyQueen::ChargeStart : Voice.NextCue == 2;
+        if (bRushed && bAudible)
+        {
+            const auto* Game = GetWorld()->GetGameState<ADreyGameState>();
+            USoundWave* Stop = Wave(bQueen ? TEXT("QueenHalt") : TEXT("BulwarkStop"));
+            if (Game && !Game->Finished() && Stop && Elapsed < Stop->GetDuration())
+                Voice.Call = PlayAt(Effects, Stop, Position, bQueen ? .70f : .66f, 1.f, Elapsed,
+                    bQueen ? Yard.Get() : Nearby.Get(), bQueen ? nullptr : HeavyCalls.Get());
+        }
     }
 
     // A late observer may miss the intervening pursuit. Ignore small server clock corrections.
-    if (!bActing || !Voice.bActing || Elapsed + .75f < Voice.LastElapsed)
+    if (!bActing || !Voice.bActing || Voice.QueenAction != QueenAction || Elapsed + .75f < Voice.LastElapsed)
         Voice.NextCue = 0;
+    Voice.QueenAction = QueenAction;
     Voice.bActing = bActing;
     Voice.LastElapsed = Elapsed;
     if (!bAudible) return;
     ThreatUntil = Now + 2.5;
     if (bActing || Distance < 2000) CombatUntil = Now + 2.25;
     if (!bActing) return;
-
-    // Refresh through the actual attack so an interrupted rush releases the mix promptly.
-    const float Strike = bQueen ? 2.11f : Kind == EDreyHeavyKind::Springheel ? 1.61f :
-        Kind == EDreyHeavyKind::Gallnut ? 1.79f : 3.11f;
-    if (Distance <= 2200 && (!bQueen || Elapsed >= .50f) && Elapsed <= Strike)
-    {
-        if (Now >= WarningUntil)
-        {
-            for (auto& Pair : Voices)
-                if (Pair.Value.Call.IsValid()) Pair.Value.Call->AdjustVolume(.065f, .35f);
-        }
-        WarningUntil = FMath::Max(WarningUntil, Now + .15);
-    }
 
     // Each stage has one mono source. Skip expired stages and seek on late replication.
     int32 Index = 0;
@@ -869,24 +878,56 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
             *Subject->GetName(), *Name.ToString(), Start, Elapsed, Seek, Voice.Call.IsValid());
     };
 
+    float Strike = 0.f;
     switch (Kind)
     {
         case EDreyHeavyKind::Springheel:
+            Strike = 1.61f;
             At(0.f, TEXT("SpringCry"), .74f, Reveal); // Second yelp at +.215 in the wave.
             At(.85f, TEXT("SpringFlight"), .68f, Nearby);
             At(1.61f, TEXT("SpringLand"), .75f, Nearby, false);
             break;
         case EDreyHeavyKind::Bulwark:
+            Strike = 3.11f;
             At(0.f, TEXT("BulwarkCall"), .76f, Reveal);
             At(1.61f, TEXT("BulwarkRush"), .62f, Nearby);
             break;
         case EDreyHeavyKind::Gallnut:
+            Strike = 1.79f;
             At(0.f, TEXT("GallnutCall"), .72f, Reveal);
             At(1.12f, TEXT("GallnutCast"), .66f, Reveal);
             break; // PlayAcid supplies the landing point at +1.79.
         case EDreyHeavyKind::Matriarch:
-            At(.60f, TEXT("QueenRoar"), .76f, Yard);
+            // Each wave carries the full action so its impact stays locked to the warning.
+            switch (QueenAction)
+            {
+                case EDreyQueenAction::Swipe:
+                    Strike = DreyQueen::SwipeHit;
+                    At(0.f, TEXT("QueenSwipe"), .79f, Yard);
+                    break;
+                case EDreyQueenAction::Brood:
+                    Strike = DreyQueen::BroodStart + 4 * DreyQueen::BroodInterval;
+                    At(0.f, TEXT("QueenBrood"), .76f, Yard);
+                    break;
+                case EDreyQueenAction::Charge:
+                    Strike = DreyQueen::ChargeEnd;
+                    At(0.f, TEXT("QueenCharge"), .81f, Yard);
+                    break;
+                case EDreyQueenAction::None:
+                    return;
+            }
             break;
+    }
+
+    // Refresh during the action so an interrupted charge releases the mix promptly.
+    if (Distance <= (bQueen ? 3000 : 2200) && Elapsed <= Strike)
+    {
+        if (Now >= WarningUntil)
+        {
+            for (auto& Pair : Voices)
+                if (Pair.Value.Call.IsValid()) Pair.Value.Call->AdjustVolume(.065f, .35f);
+        }
+        WarningUntil = FMath::Max(WarningUntil, Now + .15);
     }
 }
 

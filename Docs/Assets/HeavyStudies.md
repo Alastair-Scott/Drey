@@ -1,5 +1,7 @@
 ﻿# Brood | Heavy creatures
 
+For the current boss, see [Matriarch movement and launch handoff](Matriarch.md). The Phase 2 Matriarch numbers below describe the previous pursuit and roar.
+
 ## Phase 2 playback
 
 [HeavyVisualComponent](../../Source/Drey/Brood/HeavyVisualComponent.cpp) creates one collision-free skeletal component on the character. The skin uses the current capsule half-height for the ground offset. A -90 degree yaw maps UE mesh +Y onto actor +X. UpdatePose uses elapsed server phase time for both looping pursuit and clamped actions. GetHeadLocation reads the animated head in world centimetres on the host and clients. It returns the actor centre before the first visual pose or on a dedicated server.

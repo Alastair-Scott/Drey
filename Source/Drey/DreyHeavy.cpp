@@ -7,6 +7,7 @@
 #include "AIController.h"
 #include "Audio/DreyAudio.h"
 #include "Brood/HeavyVisualComponent.h"
+#include "Blackpine/BlackpineEncounters.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DreyCharacter.h"
@@ -19,6 +20,8 @@
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
+
+using EQueen = EDreyQueenAction;
 
 namespace
 {
@@ -52,7 +55,7 @@ namespace
             { 34, 41, 440,  7, 1000, LandingTime, SpringheelWarning + 1.74f, 1.0f, 185, 20 },
             { 65, 78, 200, 18,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 40 },
             { 24, 43, 250,  6, 1800, 1.79f, 1.92f, 1.6f, 200, 20 },
-            {140,187, 310, 55,  520, 2.11f, 2.90f, 1.0f, 600, 40 }
+            {140,187, 310, 55,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 40 }
         };
         return Profiles[static_cast<uint8>(Kind)];
     }
@@ -109,8 +112,9 @@ void ADreyHeavy::ConfigureBody()
     }
 }
 
-ADreyHeavy* ADreyHeavy::Spawn(UWorld* World, FVector Feet, EDreyHeavyKind Species)
+ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDreyHeavyKind Species)
 {
+    UWorld* World = Director.GetWorld();
     if (!World || World->GetNetMode() == NM_Client)
     {
         return nullptr;
@@ -144,6 +148,7 @@ ADreyHeavy* ADreyHeavy::Spawn(UWorld* World, FVector Feet, EDreyHeavyKind Specie
     }
     if (Species == EDreyHeavyKind::Matriarch)
     {
+        Enemy->Encounters = &Director;
         if (auto* Game = World->GetGameState<ADreyGameState>())
         {
             Enemy->Health += 20 * FMath::Max(0, World->GetNumPlayerControllers() - 1);
@@ -155,27 +160,77 @@ ADreyHeavy* ADreyHeavy::Spawn(UWorld* World, FVector Feet, EDreyHeavyKind Specie
     return Enemy;
 }
 
+// Keep the nearest target for pursuit. When a ranged attack is due, look past
+// the closest player so one person at her feet cannot suppress every warning.
+EQueen ADreyHeavy::SelectTarget(double Now)
+{
+    const bool bChoosing = Kind == EDreyHeavyKind::Matriarch && Now >= NextAction &&
+        GetCharacterMovement()->IsMovingOnGround();
+    const auto* Director = Encounters.Get();
+    BroodCount = bChoosing && Now >= NextBrood && Director ? Director->BroodCapacity() : 0;
+    Target.Reset();
+    double Nearest = FMath::Square(9000.0);
+    const FVector Feet = GetCharacterMovement()->GetActorFeetLocation();
+    ADreyCharacter* Best = nullptr;
+    EQueen Choice = EQueen::None;
+    double BestRange = 0;
+    for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+    {
+        auto* Player = It->IsValid() ? Cast<ADreyCharacter>(It->Get()->GetPawn()) : nullptr;
+        if (!Player || !Player->IsAlive())
+        {
+            continue;
+        }
+        const double Distance = FVector::DistSquared(Player->GetActorLocation(), GetActorLocation());
+        if (Distance < Nearest)
+        {
+            Nearest = Distance;
+            Target = Player;
+        }
+        if (!bChoosing)
+        {
+            continue;
+        }
+        const FVector Delta = Player->GetCharacterMovement()->GetActorFeetLocation() - Feet;
+        const double Range = Delta.Size2D();
+        EQueen Attack = EQueen::None;
+        if (BroodCount > 0 && Range >= 700 && Range <= 2600)
+        {
+            Attack = EQueen::Brood;
+        }
+        else if (Now >= NextRush && Range >= 750 && Range <= 1800 && FMath::Abs(Delta.Z) < 125)
+        {
+            Attack = EQueen::Charge;
+        }
+        else if (Range <= Profile(Kind).Reach && FMath::Abs(Delta.Z) < 200)
+        {
+            Attack = EQueen::Swipe;
+        }
+        const bool bPreferPrevious = Best && (Choice == Attack ? Range >= BestRange : Attack == EQueen::Swipe);
+        if (Attack == EQueen::None || bPreferPrevious ||
+            GetWorld()->LineTraceTestByObjectType(GetActorLocation(), Player->GetActorLocation(),
+                FCollisionObjectQueryParams(ECC_WorldStatic)))
+        {
+            continue;
+        }
+        Choice = Attack;
+        Best = Player;
+        BestRange = Range;
+    }
+    if (Best)
+    {
+        Target = Best;
+    }
+    return Choice;
+}
+
 void ADreyHeavy::Pursue(double Now)
 {
     const auto& Body = Profile(Kind);
     if (Now >= NextPath)
     {
         NextPath = Now + .4;
-        double Best = FMath::Square(9000.0);
-        Target.Reset();
-        for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-        {
-            auto* Player = It->IsValid() ? Cast<ADreyCharacter>(It->Get()->GetPawn()) : nullptr;
-            if (Player && Player->IsAlive())
-            {
-                const double Distance = FVector::DistSquared(Player->GetActorLocation(), GetActorLocation());
-                if (Distance < Best)
-                {
-                    Best = Distance;
-                    Target = Player;
-                }
-            }
-        }
+        const EQueen QueenAction = SelectTarget(Now);
         auto* AI = Cast<AAIController>(Controller);
         bSteer = false;
         if (!Target.IsValid())
@@ -187,6 +242,7 @@ void ADreyHeavy::Pursue(double Now)
             return;
         }
 
+        const bool bQueen = Kind == EDreyHeavyKind::Matriarch;
         const FVector Feet = Target->GetCharacterMovement()->GetActorFeetLocation();
         const FVector Delta = Feet - GetCharacterMovement()->GetActorFeetLocation();
         const double Range = Delta.Size2D();
@@ -196,7 +252,8 @@ void ADreyHeavy::Pursue(double Now)
         const bool bRam = Kind == EDreyHeavyKind::Bulwark;
         const bool bCanLeap = !bSpring || (GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Delta.Z) < 200);
         const bool bInRange = Range <= Body.Reach;
-        const bool bClear = bInRange && !GetWorld()->LineTraceTestByChannel(GetActorLocation(),
+        const bool bClear = bQueen ? QueenAction != EQueen::None :
+            bInRange && !GetWorld()->LineTraceTestByChannel(GetActorLocation(),
             Target->GetActorLocation(), ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(HeavySight), false, this));
 
         // Give a Springheel a bounded lateral approach, even if it spawns within pounce range.
@@ -220,6 +277,7 @@ void ADreyHeavy::Pursue(double Now)
             SetActorRotation(FRotator(0, Delta.Rotation().Yaw, 0));
             Move.Started = Now;
             Move.bActing = true;
+            Move.QueenAction = QueenAction;
             Move.Focus = Aim;
             bLaunched = false;
             bStruck = false;
@@ -227,8 +285,25 @@ void ADreyHeavy::Pursue(double Now)
             {
                 NextAction = Now + FMath::FRandRange(10.f, 15.f);
             }
-            UE_LOG(LogTemp, Verbose, TEXT("%s warning %s focus=%s t=%.3f"),
-                *UEnum::GetValueAsString(Kind), *GetName(), *Aim.ToString(), Now);
+            if (bQueen)
+            {
+                if (QueenAction == EQueen::Brood)
+                {
+                    BroodIndex = 0;
+                    NextBrood = Now + 13.0;
+                }
+                else if (QueenAction == EQueen::Charge)
+                {
+                    NextRush = Now + 10.0;
+                }
+                UE_LOG(LogTemp, Verbose, TEXT("Matriarch warning %s target=%s range=%.0f t=%.3f"),
+                    *UEnum::GetValueAsString(QueenAction), *Target->GetName(), Range, Now);
+            }
+            else
+            {
+                UE_LOG(LogTemp, Verbose, TEXT("%s warning %s focus=%s t=%.3f"),
+                    *UEnum::GetValueAsString(Kind), *GetName(), *Aim.ToString(), Now);
+            }
             ForceNetUpdate();
             return;
         }
@@ -245,6 +320,16 @@ void ADreyHeavy::Pursue(double Now)
                 SetActorRotation(FRotator(0, Delta.Rotation().Yaw, 0));
                 return;
             }
+        }
+
+        // Keep the shoulder wind-up in view instead of walking into a player during recovery.
+        if (bQueen && Range <= Body.Reach && Now < NextAction)
+        {
+            if (AI)
+            {
+                AI->StopMovement();
+            }
+            return;
         }
 
         SteerGoal = Feet;
@@ -278,7 +363,8 @@ void ADreyHeavy::Pursue(double Now)
                 return;
             }
         }
-        bSteer = !AI || AI->MoveToLocation(SteerGoal, 30, true, true, true, false) == EPathFollowingRequestResult::Failed;
+        const float StandOff = bQueen ? 205.f : 30.f; // Added to the capsule radius.
+        bSteer = !AI || AI->MoveToLocation(SteerGoal, StandOff, true, true, true, false) == EPathFollowingRequestResult::Failed;
     }
     if (bSteer && Target.IsValid())
     {
@@ -318,7 +404,8 @@ void ADreyHeavy::OnChargeHit(AActor* SelfActor, AActor* OtherActor, FVector Norm
         FVector::DotProduct(ChargeDirection, Hit.ImpactNormal) < -.1)
     {
         bChargeBlocked = true;
-        UE_LOG(LogTemp, Verbose, TEXT("Bulwark blocked %s by %s at %s"), *GetNameSafe(SelfActor),
+        UE_LOG(LogTemp, Verbose, TEXT("%s blocked %s by %s at %s"),
+            *UEnum::GetValueAsString(Kind), *GetNameSafe(SelfActor),
             *GetNameSafe(OtherActor), *Hit.ImpactPoint.ToString());
     }
 }
@@ -351,10 +438,11 @@ bool ADreyHeavy::Charge(float Elapsed)
     {
         return false;
     }
-    const float Remaining = ChargeEnd - Elapsed;
+    const bool bQueen = Move.QueenAction == EQueen::Charge;
+    const float Remaining = (bQueen ? DreyQueen::ChargeEnd : ChargeEnd) - Elapsed;
     if (!bLaunched)
     {
-        if (Elapsed < ChargeStart)
+        if (Elapsed < (bQueen ? DreyQueen::ChargeStart : ChargeStart))
         {
             return true;
         }
@@ -368,7 +456,8 @@ bool ADreyHeavy::Charge(float Elapsed)
         LastChargeLocation = GetActorLocation();
         GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
         ChargeMotion = Drive(*this, Remaining);
-        UE_LOG(LogTemp, Verbose, TEXT("Bulwark charge %s direction=%s elapsed=%.3f"),
+        UE_LOG(LogTemp, Verbose, TEXT("%s charge %s direction=%s elapsed=%.3f"),
+            *UEnum::GetValueAsString(Kind),
             *GetName(), *ChargeDirection.ToString(), Elapsed);
     }
 
@@ -388,7 +477,10 @@ bool ADreyHeavy::Charge(float Elapsed)
     TArray<FHitResult> Contacts;
     const FVector Here = GetActorLocation();
     const auto* Capsule = GetCapsuleComponent();
-    GetWorld()->SweepMultiByObjectType(Contacts, LastChargeLocation, Here, FQuat::Identity,
+    // Her lowered shoulders and forearms lead the body. Extend along the locked
+    // heading only, preserving the lateral dodge window and testing cover from the body.
+    const FVector Front = bQueen ? Here + ChargeDirection * 155. : Here;
+    GetWorld()->SweepMultiByObjectType(Contacts, LastChargeLocation, Front, FQuat::Identity,
         FCollisionObjectQueryParams(ECC_Pawn),
         FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius() + 18.f, Capsule->GetScaledCapsuleHalfHeight() + 18.f),
         FCollisionQueryParams(SCENE_QUERY_STAT(BulwarkCharge), false, this));
@@ -397,7 +489,7 @@ bool ADreyHeavy::Charge(float Elapsed)
         auto* Player = Cast<ADreyCharacter>(Hit.GetActor());
         if (!Player || Touched.Contains(Player) ||
             FVector::DotProduct(Player->GetActorLocation() - LastChargeLocation, ChargeDirection) < 0 ||
-            GetWorld()->LineTraceTestByObjectType(Hit.Location, Player->GetActorLocation(), FCollisionObjectQueryParams(ECC_WorldStatic)))
+            GetWorld()->LineTraceTestByObjectType(bQueen ? Here : Hit.Location, Player->GetActorLocation(), FCollisionObjectQueryParams(ECC_WorldStatic)))
         {
             continue;
         }
@@ -408,11 +500,18 @@ bool ADreyHeavy::Charge(float Elapsed)
             continue;
         }
         Player->Hurt(Profile(Kind).Damage);
+        UE_LOG(LogTemp, Verbose, TEXT("%s contact %s player=%s elapsed=%.3f"),
+            *UEnum::GetValueAsString(Kind), *GetName(), *Player->GetName(), Elapsed);
+        // The Matriarch stops at the first solid hit. Only a Bulwark carries players.
+        if (bQueen)
+        {
+            bChargeBlocked = true;
+            break;
+        }
         if (Player->IsAlive() && Remaining > 0 && !bChargeBlocked)
         {
             Carried.Add(Player, Drive(*Player, Remaining));
         }
-        UE_LOG(LogTemp, Verbose, TEXT("Bulwark contact %s player=%s elapsed=%.3f"), *GetName(), *Player->GetName(), Elapsed);
     }
     LastChargeLocation = Here;
     return !bChargeBlocked && Remaining > 0 && Target.IsValid() && Target->IsAlive() &&
@@ -421,7 +520,7 @@ bool ADreyHeavy::Charge(float Elapsed)
 
 void ADreyHeavy::EndCharge()
 {
-    if (Kind != EDreyHeavyKind::Bulwark || !bLaunched)
+    if (!bLaunched || (Kind != EDreyHeavyKind::Bulwark && Move.QueenAction != EQueen::Charge))
     {
         return;
     }
@@ -436,7 +535,8 @@ void ADreyHeavy::EndCharge()
             Release(*Player, Pair.Value);
         }
     }
-    UE_LOG(LogTemp, Verbose, TEXT("Bulwark stop %s blocked=%d elapsed=%.3f"),
+    UE_LOG(LogTemp, Verbose, TEXT("%s stop %s blocked=%d elapsed=%.3f"),
+        *UEnum::GetValueAsString(Kind),
         *GetName(), bChargeBlocked, GetWorld()->GetTimeSeconds() - Move.Started);
     Carried.Reset();
     Touched.Reset();
@@ -463,17 +563,41 @@ void ADreyHeavy::Pounce()
         *GetName(), *GetActorLocation().ToString(), *LaunchVelocity.ToString(), GetWorld()->GetTimeSeconds());
 }
 
+void ADreyHeavy::ReleaseBrood(float Elapsed)
+{
+    auto* Director = Encounters.Get();
+    if (!Director)
+    {
+        return;
+    }
+    // Consume each slot once even if a landing is blocked or a frame spans two launches.
+    while (BroodIndex < BroodCount && Elapsed >= DreyQueen::BroodStart + BroodIndex * DreyQueen::BroodInterval)
+    {
+        Director->SpitNibbler(*this, Visual->GetMouthLocation(), Move.Focus, BroodIndex, BroodCount);
+        ++BroodIndex;
+    }
+}
+
 void ADreyHeavy::Act(float Elapsed)
 {
     const auto& Body = Profile(Kind);
     const bool bSpringheel = Kind == EDreyHeavyKind::Springheel;
-    if (Kind == EDreyHeavyKind::Bulwark)
+    const bool bCharging = Kind == EDreyHeavyKind::Bulwark || Move.QueenAction == EQueen::Charge;
+    if (bCharging)
     {
         if (Charge(Elapsed))
         {
             return;
         }
         EndCharge();
+    }
+    else if (Move.QueenAction == EQueen::Brood)
+    {
+        ReleaseBrood(Elapsed);
+        if (Elapsed < DreyQueen::BroodEnd)
+        {
+            return;
+        }
     }
     else if (bSpringheel && !bLaunched && Elapsed >= TakeoffTime)
     {
@@ -492,9 +616,10 @@ void ADreyHeavy::Act(float Elapsed)
         bStruck = true;
         Impact();
     }
-    if (Kind == EDreyHeavyKind::Bulwark || Elapsed >= Body.Duration)
+    if (bCharging || Elapsed >= Body.Duration)
     {
         Move.bActing = false;
+        Move.QueenAction = EQueen::None;
         Move.Started = GetWorld()->GetTimeSeconds();
         if (Kind != EDreyHeavyKind::Gallnut)
         {
@@ -528,9 +653,24 @@ void ADreyHeavy::Impact()
             continue;
         }
         const FVector Delta = Player->GetActorLocation() - Centre;
-        if (Delta.Size() <= Body.ImpactRadius &&
-            !GetWorld()->LineTraceTestByChannel(Centre, Player->GetActorLocation(), ECC_Visibility,
-                FCollisionQueryParams(SCENE_QUERY_STAT(HeavyImpact), false, this)))
+        // A planted claw sweep uses a horizontal 140-degree arc. The high capsule
+        // centre would otherwise shrink its reach and allow hits behind her back.
+        const bool bSwipe = Move.QueenAction == EQueen::Swipe;
+        const bool bInReach = bSwipe
+            ? Delta.Size2D() <= Body.ImpactRadius &&
+              FMath::Abs(Player->GetCharacterMovement()->GetActorFeetLocation().Z -
+                         GetCharacterMovement()->GetActorFeetLocation().Z) < 200 &&
+              FVector::DotProduct(Delta.GetSafeNormal2D(), GetActorForwardVector()) >= .342
+            : Delta.Size() <= Body.ImpactRadius;
+        if (!bInReach)
+        {
+            continue;
+        }
+        const bool bBlocked = bSwipe
+            ? GetWorld()->LineTraceTestByObjectType(Centre, Player->GetActorLocation(), FCollisionObjectQueryParams(ECC_WorldStatic))
+            : GetWorld()->LineTraceTestByChannel(Centre, Player->GetActorLocation(), ECC_Visibility,
+                FCollisionQueryParams(SCENE_QUERY_STAT(HeavyImpact), false, this));
+        if (!bBlocked)
         {
             Player->Hurt(Body.Damage);
             ++Count;
@@ -551,9 +691,10 @@ void ADreyHeavy::Tick(float DeltaSeconds)
             if (HasAuthority() && Move.bActing)
             {
                 Move.bActing = false;
+                Move.QueenAction = EQueen::None;
                 ForceNetUpdate();
             }
-            if (Kind == EDreyHeavyKind::Bulwark)
+            if (Kind == EDreyHeavyKind::Bulwark || Kind == EDreyHeavyKind::Matriarch)
             {
                 GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
                 if (GetNetMode() != NM_DedicatedServer)
@@ -584,9 +725,11 @@ void ADreyHeavy::Tick(float DeltaSeconds)
     }
     const float Elapsed = FMath::Max(0.0, Now - Move.Started);
     const bool bRunningCharge = Kind == EDreyHeavyKind::Bulwark && Move.bActing && Elapsed >= ChargeStart && Elapsed < ChargeEnd;
-    if (!HasAuthority() && Kind == EDreyHeavyKind::Bulwark)
+    if (!HasAuthority() && (Kind == EDreyHeavyKind::Bulwark || Kind == EDreyHeavyKind::Matriarch))
     {
-        const auto Response = bRunningCharge ? ECR_Ignore : ECR_Block;
+        const bool bRush = Move.QueenAction == EQueen::Charge &&
+            Elapsed >= DreyQueen::ChargeStart && Elapsed < DreyQueen::ChargeEnd;
+        const auto Response = bRunningCharge || bRush ? ECR_Ignore : ECR_Block;
         if (GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Pawn) != Response)
         {
             GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, Response);

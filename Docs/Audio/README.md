@@ -1,5 +1,17 @@
 # Blackpine audio
 
+## Matriarch attacks
+
+[Listen to the 30-second audition](../../Saved/Audio/Matriarch.wav). Swipe, Brood and Charge start at 0.30, 2.63 and 6.15 s. They repeat with four roles, bites and the two finale arrangements at 10 and 20 s. The last pass has two releases and a blocked charge. This is an offline mix at close range with approximate panning.
+
+- **Swipe** starts with a shoulder crack and three scraping claws. The air rush ends in a heavy arc impact at +1.05 s.
+- **Brood** draws breath through a wet throat and opens into a roar at +1.60 s. Each airborne Nibbler carries its own short release sound. Missed or skipped spawns stay silent.
+- **Charge** starts with four accelerating stamps and breaks into a pounding run at +1.50 s. At a wall or the end of the rush, the moving sound fades over 45 ms and a crunch stays at the stop position.
+
+Each attack uses one spatial SFX wave timed from the replicated warning, with late listeners seeking into the action. The existing mix lowers the score and ordinary calls within 30 m of the Matriarch. [Offline measurements](../../Saved/Audio/MatriarchCheck.txt) put the warnings 5.0 to 8.2 dB above the combined squad and music in the 750-3600 Hz band. The comparison uses 77-87 s of both finale tracks, with three crew outside the 2.15 m near field. The highest estimated 4x peak across the audition and five cues was -3.95 dBFS.
+
+UE 5.9 [imported](../../Saved/Audio/MatriarchStage/Audio-Import-20261213-160812-46424.log) and [reloaded](../../Saved/Audio/MatriarchStage/Audio-Check-20261213-160839-9308.log) all five [SoundWaves](../../Content/Audio/Matriarch) in isolation with zero errors or warnings. Both runs used -nosound. The [installed hashes](../../Saved/Audio/MatriarchStage/StagedHashes.csv) matched staging and the repeat render matched every PCM sample. The [integration build](../../Saved/Integration/Queen/Pre.log) compiled DreyAudio.cpp successfully. The first [Brood](../../Saved/Integration/Queen/Prelim/solo.log) and [contact](../../Saved/Integration/Queen/Contact/solo.log) tests used -nosound, so in-game playback is still unverified. In the next audio-enabled run check a late client, a short Brood, wall interruption, a cancelled windup and SFX mute. Use `-LogCmds="LogDreyAudio Verbose"` for cue names and offsets.
+
 ## Adaptive rock music
 
 Each local player gets a random A or B mix for each cue at map load. Players may hear different arrangements. Only the selected mixes load. [Sources and usage](Sources.md) cover all six personal-use Suno tracks.
@@ -18,7 +30,7 @@ Each local player gets a random A or B mix for each cue at map load. Players may
 
 ## Combat and role selection
 
-[Listen to the 27 s combat reel](../../Saved/Audio/Combat.wav). Lead begins at 0.25 s, Scout 1.93, Heavy 4.31, Medic 6.11, hit and critical 7.58 and 7.92, medkit 8.39, Nibbler 9.64, Springheel 11.00, Bulwark 13.51, Gallnut 17.57 and Matriarch 22.60. The [squad mix](../../Saved/Audio/CombatSquad.wav) layers all four roles, hits and bites against the warnings. [Springheel](../../Saved/Audio/SpringheelCombat.wav) plays at 0.25 s alone and at 3.10 s over an older extraction recording. All three are offline previews with approximate positioning.
+[Listen to the 27 s combat reel](../../Saved/Audio/Combat.wav). Lead begins at 0.25 s, Scout 1.93, Heavy 4.31, Medic 6.11, hit and critical 7.58 and 7.92, medkit 8.39, Nibbler 9.64, Springheel 11.00, Bulwark 13.51, Gallnut 17.57 and the earlier Matriarch roar at 22.60. The [squad mix](../../Saved/Audio/CombatSquad.wav) layers all four roles, hits and bites against the warnings. [Springheel](../../Saved/Audio/SpringheelCombat.wav) plays at 0.25 s alone and at 3.10 s over an older extraction recording. All three are offline previews with approximate positioning.
 
 - `PlayShot` takes one event per pulse, including all three Lead pulses. Each role has three recorded variations. Lead has a sharp crack, Scout has the longest open-air tail, Heavy layers a metal impact under its accelerating cadence, and Medic has a short dry snap. The reflections are baked into the mono cues, including indoors. Nearby reports share six voices and drop to 42% during special warnings and 25% during the first turn.
 - Only the shooter supplies hit flags. A wet impact confirms damage and a second, deeper break signals criticals. Two voices are reserved for feedback. Rapid ordinary hits space out by at least 105 ms. `PlayHeal` plays a latch, pressure hiss and soft confirmation at the patient. Role changes are silent in Orbital.
@@ -47,7 +59,7 @@ Call `DreyAudio::SetLevels(World, Master, Ambience, Music, SFX)` on world start,
 
 ## Local playback
 
-[Public hooks](../../Source/Drey/Audio/DreyAudio.h) feed the [world subsystem](../../Source/Drey/Audio/DreyAudio.cpp) in L_Orbital and L_Blackpine. The subsystem skips dedicated servers and review worlds. /Game/Audio is on the shared cook list. Blackpine requests 68 waves and Orbital three. Eight superseded combat waves remain on disk for earlier previews.
+[Public hooks](../../Source/Drey/Audio/DreyAudio.h) feed the [world subsystem](../../Source/Drey/Audio/DreyAudio.cpp) in L_Orbital and L_Blackpine. The subsystem skips dedicated servers and review worlds. /Game/Audio is on the shared cook list. Blackpine requests 72 waves and Orbital three. Nine superseded combat waves remain on disk for earlier previews.
 
 - Orbital starts the latch and descent effects only at launch. LandAt sets the seek offset into the 4 s drop. Radio ends at 3.56 s and impact starts at 3.735 s. The theme returns on a failed launch.
 - Ground travel drives steps every 138 cm at 500 cm/s and 192 cm at 800 cm/s (about 4.2 steps/s). Foot plants are approximate. The local harness sounds every third step outside heavy warnings.
@@ -81,12 +93,14 @@ UpdateHeavy takes seconds since the replicated warning began. Each animal advanc
 | Springheel | 0, 0.215, 0.85, 1.61 | Two bird calls layered with snarls in one recording, moving snarl and air rush, fixed landing thump |
 | Bulwark | 0, 1.61, stop by 3.11 | Three knocks and a deep bellow, attached pounding rush, detached impact on the first non-acting update after a rush |
 | Gallnut | 0, 1.12, 1.79 | Wet throat rattle, sharp spit, then PlayAcid at the pool for six seconds of splash and fizz |
-| Matriarch | 0.60, 1.23, 2.11 | Low strain, layered roar, ground impact |
+| Matriarch swipe | 0, 1.05, end 1.90 | Scrape, arc contact and recoil |
+| Matriarch brood | 0, 1.60, end 3.10 | Inhale and roar, up to five launches 180 ms apart |
+| Matriarch charge | 0, 1.50, stop by 3.00 | Stamps, rush and stop |
 
 - The first GameState snapshot restores ongoing layers. Subsequent changes trigger nearby relay clanks, core pickup, loss and recovery, beacon latch, bonus and boarding cues once. Both powered relays start the turbine. Taking the core starts the station alarm until docking. Local loops enter at 38 m and leave at 42 m.
 - The trail stays unscored until X 240 m. A local turn fades ordinary calls and lowers footsteps, ambience and impacts even if another player has progressed. Only the two ambient layers share a 20 s cycle.
 - At the mill and beyond, a nearby hostile adds tension. Four hostile Nibblers within 22 m, one within 8 m, an attack or a close heavy bring in the combat song. Twelve within 22 m sustain a denser mix for three seconds. Chase rattles start at least 760 ms apart, or 440 ms in a swarm. Ordinary pounces start at least 240 ms apart. Skipped attacks stay skipped.
-- Within 22 m of a heavy, the score dips to 54% over 80 ms from the warning onset, or 100 ms before the Matriarch call. Existing common calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
+- Within 22 m of a heavy or 30 m of the Matriarch, the score dips to 54% over 80 ms from the warning onset. Existing common calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
 - Docking brings in extraction music within 85 m of the shuttle. It builds at +27 s, on the actual Matriarch spawn and with 17 s remaining. Boarding lowers the finale. The bonus never gates departure. Success closes with a latch and confirmation, a wipe with a low descending tone.
 
 ## Offline Unreal capture
@@ -114,7 +128,7 @@ The [prior movement and swarm pass](../Integration/Phase3.md#evidence-from-13-de
 
 The **prior Phase 2** [combined runs](../Integration/Phase2.md#verification) passed editor and game builds, reported extraction and wipe, and produced a [120.149 s UE mixer recording](../../Saved/Integration/Phase2/Final/solo/Saved/Audio/Mixer-25848-87A8BF9E41977C019C77698E50068193.wav) at 48 kHz stereo, peak -8.38 dBFS, RMS -26.25 dBFS and zero full-scale samples. Hardware playback and cooked Windows balance remain unverified.
 
-All 83 [WAVs](../../Assets/Audio/Waves) and six earlier previews passed [offline checks](../../Saved/Audio/Levels.txt) including CC0 hashes, loop boundaries, score alignment, peak estimates and both pauses. The two renderers reproduced their respective WAVs on repeat runs. Cross-correlation located the cracks, rattle, breath and pounce at their intended sample in both mixes. [Sources and rights](Sources.md) cover original work, CC0 recordings and personal-use music.
+All 88 [WAVs](../../Assets/Audio/Waves) and six earlier previews passed [offline checks](../../Saved/Audio/Levels.txt) including CC0 hashes, loop boundaries, score alignment, peak estimates and both pauses. The two renderers reproduced their respective WAVs on repeat runs. Cross-correlation located the cracks, rattle, breath and pounce at their intended sample in both mixes. [Sources and rights](Sources.md) cover original work, CC0 recordings and personal-use music.
 
 Phase 1. The [combined UE 5.9 editor build](../../Saved/Integration/Phase1/DreyEditor.log) passed after correcting a pawn pointer type. UE 5.9 [imported the five additions](../../Saved/Audio/Phase1-Import.log) and [reloaded all 49 SoundWaves](../../Saved/Audio/Phase1-Check.log) in a fresh process with zero errors and warnings. Duration, channels, loop flags and quality 85 matched. Both commandlets used -nosound.
 
@@ -122,7 +136,7 @@ The Phase 1 [rendered solo log](../../Saved/Integration/Phase1/View/solo.log) sh
 
 ## Reproduce
 
-PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. This does not install files in Drey.
+PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. For just the five Matriarch assets use -MatriarchStage in place of -CombatStage. Neither staging option installs files in Drey.
 
 ~~~powershell
 python -m pip install --target Saved/Audio/lib numpy==2.5.5 scipy==1.18.1 imageio-ffmpeg==0.8.2
@@ -131,6 +145,8 @@ python -B Tools/Audio/combat.py
 python -B Tools/Audio/combat_mix.py
 python -B Tools/Audio/springheel.py
 python -B Tools/Audio/music.py
+python -B Tools/Audio/queen.py
+python -B Tools/Audio/queen_mix.py
 python -B Tools/Audio/check.py
 powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Import
 powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Check

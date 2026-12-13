@@ -8,8 +8,9 @@ root = Path(__file__).resolve().parents[2]
 waves = root / "Assets/Audio/Waves"
 verify = os.getenv("DREY_AUDIO_CHECK") == "1"
 tools = ue.AssetToolsHelpers.get_asset_tools()
-staging = Path(ue.Paths.project_dir()).name == "CombatStage"
-files = sorted(waves.glob("Combat/*.wav" if staging else "*/*.wav"))
+stages = {"CombatStage": "Combat", "MatriarchStage": "Matriarch"}
+group = stages.get(Path(ue.Paths.project_dir()).name, "*")
+files = sorted(waves.glob(f"{group}/*.wav"))
 if not files:
     raise RuntimeError("Render Waves first")
 
