@@ -4,11 +4,16 @@
 
 [Listen to the 27 s combat reel](../../Saved/Audio/Combat.wav). Lead begins at 0.25 s, Scout 1.93, Heavy 4.31, Medic 6.11, hit and critical 7.58 and 7.92, medkit 8.39, Nibbler 9.64, Springheel 11.00, Bulwark 13.51, Gallnut 17.57 and Matriarch 22.60. The [squad mix](../../Saved/Audio/CombatSquad.wav) layers all four roles, hits and bites against the warnings. [Springheel](../../Saved/Audio/SpringheelCombat.wav) plays at 0.25 s alone and at 3.10 s over an older extraction recording. All three are offline previews with approximate positioning.
 
-- `PlayShot` takes one event per pulse, including all three Lead pulses. Three variations per role give Lead a sharp falling tone, Scout a broad tearing fan, Heavy a short two-part thump and Medic a rising overtone. Nearby reports share six voices and drop to 42% during special warnings and 25% during the first turn.
-- Only the shooter supplies hit flags. A short tick confirms damage and a split harmonic confirms criticals. Two voices are reserved for feedback. Rapid ordinary hits space out by at least 105 ms. `PlayHeal` emits a hiss and a rising three-note chord at the patient. Orbital plays Select when a player changes role in the same seat.
-- The [28 original waves](../../Assets/Audio/Waves/Combat) render byte-identically on repeat. [Offline checks](../../Saved/Audio/CombatCheck.txt) measured Springheel, Bulwark and Gallnut at +12.9, +6.4 and +9.1 dB respectively over the squad in the 750-3600 Hz band. The highest estimated 4x peak among the sources and two combat previews was -1.80 dBFS. The squad test assumes three other players beyond 2.15 m and warning ducking throughout.
-- UE 5.9 [imported](../../Saved/Audio/CombatStage/Audio-Import-20261213-123700-20420.log) and [reloaded](../../Saved/Audio/CombatStage/Audio-Check-20261213-123712-42916.log) all 28 waves in isolation with zero errors and warnings. Duration, mono playback, non-looping flags and quality 85 matched. The [installed packages](../../Content/Audio/Combat) matched the [staging hashes](../../Saved/Audio/CombatStage/StagedHashes.csv). Both commandlets used -nosound.
-- Combined build and gameplay checks for integration are still pending. Verify SFX mute during a burst and a pool, one confirmation per local hit subject to rate limiting, heal at the patient, a blocked charge, simultaneous warnings and return to a quiet flight log. Check both host and client.
+- `PlayShot` takes one event per pulse, including all three Lead pulses. Each role has three recorded variations. Lead has a sharp crack, Scout has the longest open-air tail, Heavy layers a metal impact under its accelerating cadence, and Medic has a short dry snap. The reflections are baked into the mono cues, including indoors. Nearby reports share six voices and drop to 42% during special warnings and 25% during the first turn.
+- Only the shooter supplies hit flags. A wet impact confirms damage and a second, deeper break signals criticals. Two voices are reserved for feedback. Rapid ordinary hits space out by at least 105 ms. `PlayHeal` plays a latch, pressure hiss and soft confirmation at the patient. Orbital plays Select when a player changes role in the same seat.
+- The [28 waves](../../Assets/Audio/Waves/Combat) rendered byte-identically on repeat. [Offline checks](../../Saved/Audio/CombatCheck.txt) measured Springheel, Bulwark and Gallnut at +11.42, +6.08 and +4.99 dB respectively over the squad in the 750-3600 Hz band. The highest estimated 4x peak among the sources and two combat previews was -1.83 dBFS. The squad test assumes three other players beyond 2.15 m and warning ducking throughout. It simulates the Heavy speeding up over 0.65 s.
+- UE 5.9 [imported](../../Saved/Audio/CombatStage/Audio-Import-20261213-140856-18448.log) and [reloaded](../../Saved/Audio/CombatStage/Audio-Check-20261213-140914-23424.log) all 28 waves in isolation with zero errors and warnings. Duration, mono playback, non-looping flags and quality 85 matched. The [installed packages](../../Content/Audio/Combat) matched the [staging hashes](../../Saved/Audio/CombatStage/StagedHashes.csv). Both commandlets used -nosound.
+
+### Blackpine recording check
+
+On 13 December 2026, four separate solo editor games travelled from Orbital to Blackpine. Each applied the chosen role, loaded 68 waves, recorded two firing sequences and triggered the ridge mutation with Bite_01. All four 48 kHz stereo master captures lasted 14.165 s, peaked between -13.14 and -11.71 dBFS and had zero full-scale samples. There were no audio warnings or logged errors.
+
+[In-game excerpts](../../Saved/Audio/BlackpineCombat.wav) play Lead, Scout, Heavy and Medic, then the ridge turn. [Matched offline comparison](../../Saved/Audio/CombatBeforeAfter.wav) alternates old then new at matched RMS for each role, hit feedback, Nibbler and four specials. Both files are local review copies. This pass did not test network play, hardware output or the packaged build.
 
 ## Earlier previews
 
@@ -57,9 +62,9 @@ UpdateHeavy takes seconds since the replicated warning began. Each animal advanc
 
 | Creature | Seconds from warning | Audible event |
 | --- | --- | --- |
-| Springheel | 0, 0.215, 0.85, 1.61 | Two rising yelps in one recording, moving snarl and air rush, fixed landing thump |
+| Springheel | 0, 0.215, 0.85, 1.61 | Two bird calls layered with snarls in one recording, moving snarl and air rush, fixed landing thump |
 | Bulwark | 0, 1.61, stop by 3.11 | Three knocks and a deep bellow, attached pounding rush, detached impact on the first non-acting update after a rush |
-| Gallnut | 0, 1.12, 1.79 | Bubbling throat, sharp spit, then PlayAcid at the pool for six seconds of splash and fizz |
+| Gallnut | 0, 1.12, 1.79 | Wet throat rattle, sharp spit, then PlayAcid at the pool for six seconds of splash and fizz |
 | Matriarch | 0.60, 1.23, 2.11 | Low strain, layered roar, ground impact |
 
 - The first GameState snapshot restores ongoing layers. Subsequent changes trigger nearby relay clanks, core pickup, loss and recovery, beacon latch, bonus and boarding cues once. Both powered relays start the turbine. Taking the core starts the station alarm until docking. Local loops enter at 38 m and leave at 42 m.
@@ -101,7 +106,7 @@ The Phase 1 [rendered solo log](../../Saved/Integration/Phase1/View/solo.log) sh
 
 ## Reproduce
 
-PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. This does not install files in Drey.
+PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. This does not install files in Drey.
 
 ~~~powershell
 python -m pip install --target Saved/Audio/lib numpy==2.5.5 scipy==1.18.1 imageio-ffmpeg==0.8.2

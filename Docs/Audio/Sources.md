@@ -1,22 +1,35 @@
 # Audio rights and sources
 
-Blackpine audio, 13 December 2026. Total acquisition cost £0. The movement, weather and flight log passes reuse the same 49 waves. Rain and boot spray use filtered and retimed portions of Creek_Loop, which includes the three CC0 water loops credited below. The flight log reuses the original Bay_Loop. The original composition, synthesis, arrangements and edits are project work in [Tools/Audio](../../Tools/Audio). No third-party music, instrument library, voice service or paid plug-in. The rhythm layers include the wood recording below. Pulse uses only original oscillator sweeps and filtered noise. TurnBreath combines original filtered noise, reversed snarl and mouth grains. Blood, HeadBurst and Goo use the same CC0 materials listed below.
+Blackpine audio, 13 December 2026. Total acquisition cost Â£0. The movement, weather and flight log passes reuse the same 49 waves. Rain and boot spray use filtered and retimed portions of Creek_Loop, which includes the three CC0 water loops credited below. The flight log reuses the original Bay_Loop. The original composition, synthesis, arrangements and edits are project work in [Tools/Audio](../../Tools/Audio). No third-party music, instrument library, voice service or paid plug-in. The rhythm layers include the wood recording below. Pulse uses only original oscillator sweeps and filtered noise. TurnBreath combines original filtered noise, reversed snarl and mouth grains. Blood, HeadBurst and Goo use the same CC0 materials listed below.
 
-## Original combat pass
+## Combat recordings
 
-13 December 2026, version 1. The 28 [combat waves](../../Assets/Audio/Waves/Combat) are original Drey project work. [Synthesis source](../../Tools/Audio/combat.py) uses seeded noise, oscillators, pitch curves, filtered vocal resonances and generated reflections. The role cues, hit confirmations, medkit, bites and heavy attacks use no samples or external recordings. Cost £0. No additional third-party licence, attribution or royalty applies to these cues. The project can modify and distribute the cooked SoundWaves with Drey. The [auditions](../../Tools/Audio/combat_mix.py) and Python tools stay outside the package.
+13 December 2026, version 2. The [28 combat waves](../../Assets/Audio/Waves/Combat) combine field recordings with original low-frequency accents and filtered air. All the third-party inputs below are marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) on their source pages. They cost £0 and permit edits and distribution in the packaged game without attribution. No subscription, Epidemic Sound recording or separate download by players is required.
+
+[Combat edits](../../Tools/Audio/combat.py) use selected mono 48 kHz PCM16 excerpts in [CC0](../../Assets/Audio/CC0). They are peak normalised to 93% and start at the beginning of the listed source unless noted. The [SHA-256 manifest](../../Assets/Audio/CC0/SHA256.txt) identifies the exact inputs to the renderer. The source pages give no version numbers. Keep source recordings and [auditions](../../Tools/Audio/combat_mix.py) outside the build.
+
+| Author and listing | Source selection | Input and use |
+| --- | --- | --- |
+| Ben Jaszczak and team, [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | [Prepared SFX Library.7z](https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z), C_27P first 8.1 s, M_26P 0.96 s each from 1.134 / 6.101 / 10.739 s, G_33P 90 ms each from 0.288 / 0.392 / 0.492 s and W_24P 0.95 s each from 0.752 / 5.374 s | Outdoor, Timber, Snap and Valley, close reports and forest echoes |
+| kurt, [Gunshots](https://opengameart.org/content/gunshots) | 22 Magnum.wav, Unkown.wav to 4.8 s, Black Powder.wav to 2.22 s | Crack, Boom and Thump, varied close reports |
+| kyles, [metal impact](https://freesound.org/people/kyles/sounds/406197/) | [HQ MP3](https://cdn.freesound.org/previews/406/406197_612689-hq.mp3), first 2.6 s | Steel, impacts and armour |
+| EricsSoundschmiede, [gore](https://freesound.org/people/EricsSoundschmiede/sounds/494688/) | [HQ MP3](https://cdn.freesound.org/previews/494/494688_1106446-hq.mp3), first 14 s | Wet, hits, bites and acid |
+| qubodup, [Dog Snarl Grunt Grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | Three FLACs from dog_0.7z | Growl, Snarl and Grumble, throat layers |
+| popthebubbles4 via qubodup, [Peacock Scream](https://opengameart.org/content/peacock-scream) | peacockscream.flac | Shriek, Springheel warning and Matriarch roar |
+
+The mix also uses the existing CC0 breaks, gravel, leaves, water, slime and monster snarls below.
 
 ## Earlier environmental, creature and score sources
 
-All seven recordings or archives were downloaded directly from the linked OpenGameArt pages at £0 on that date. Each page designated the material [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), allowing edits and distribution in a packaged Windows game, including commercial use. No attribution, share-alike or separate redistribution fee required. These author names serve as optional credits. No upstream version numbers were listed. [SHA-256](../../Assets/Audio/CC0/SHA256.txt) identifies the exact downloads retained in this project.
+All seven recordings or archives were downloaded directly from the linked OpenGameArt pages at Â£0 on that date. Each page designated the material [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), allowing edits and distribution in a packaged Windows game, including commercial use. No attribution, share-alike or separate redistribution fee required. These author names serve as optional credits. No upstream version numbers were listed. [SHA-256](../../Assets/Audio/CC0/SHA256.txt) identifies the exact downloads retained in this project.
 
 | Author and listing | Download | Use |
 | --- | --- | --- |
-| isaiah658 · [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | birds-isaiah658_0.ogg | Three distant phrases, filtered and retimed |
-| Voltiment555 · [Rabbit Eating](https://opengameart.org/content/rabbit-eating) | RabbitEating.wav | Chewing, footfalls, jaw, breath, impacts and gear transients |
-| TinyWorlds · [Different steps](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | [kdd]DifferentSteps_0.zip | Leaves 01/02, gravel, wood 01–03 for movement, canopy, mill and percussion |
-| rubberduck · [40 water, splash and slime effects](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | water-splash-slime-sfx.zip | Three water loops, slime 04 and splash 03 for creek, turn, blood and Gallnut |
-| Zane Little Music · [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) | deep_breaks.zip | Deep Break 2, 5, 7, 9 and 10 for the transformation, HeadBurst and breach |
-| Darsycho · [Monster Snarls](https://opengameart.org/content/monster-snarls) | monster-snarl-attack.ogg and monster-snarls-2_0.ogg | Edited, repitched throats beneath original calls |
+| isaiah658 Â· [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | birds-isaiah658_0.ogg | Three distant phrases, filtered and retimed |
+| Voltiment555 Â· [Rabbit Eating](https://opengameart.org/content/rabbit-eating) | RabbitEating.wav | Chewing, footfalls, jaw, breath, impacts and gear transients |
+| TinyWorlds Â· [Different steps](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | [kdd]DifferentSteps_0.zip | Leaves 01/02, gravel, wood 01â€“03 for movement, canopy, mill and percussion |
+| rubberduck Â· [40 water, splash and slime effects](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | water-splash-slime-sfx.zip | Three water loops, slime 04 and splash 03 for creek, turn, blood and Gallnut |
+| Zane Little Music Â· [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) | deep_breaks.zip | Deep Break 2, 5, 7, 9 and 10 for the transformation, HeadBurst and breach |
+| Darsycho Â· [Monster Snarls](https://opengameart.org/content/monster-snarls) | monster-snarl-attack.ogg and monster-snarls-2_0.ogg | Edited, repitched throats beneath original calls |
 
 Ship the cooked assets referenced from /Game/Audio. Keep the CC0 downloads, WAV sources, offline Python dependencies, FFmpeg binary and auditions out of the game. The build tools decode to PCM offline and add no playback dependency.

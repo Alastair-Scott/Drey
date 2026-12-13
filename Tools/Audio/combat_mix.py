@@ -1,4 +1,4 @@
-﻿"""Audition the standalone, original combat pass and measure warning headroom."""
+﻿"""Audition the recorded combat pass and measure warning headroom."""
 import re
 
 from sound import (ASSETS, OUT, ROOT, SR, band, buf, fade, frames, np, peak, put,
@@ -34,16 +34,22 @@ def sequence(dst, at, names, pan):
 
 
 def fire(dst, t, role, count, pan=0., gain=1.):
+    elapsed = 0.
     for i in range(count):
-        delay = (.46*(i//3) + .09*(i%3)) if role == 'Lead' else i*{'Heavy': .09, 'Scout': .78, 'Medic': .2}[role]
-        put(dst, t+delay, samples[f'{role}_0{i%3+1}'], roles[role]*gain, pan)
+        put(dst, t+elapsed, samples[f'{role}_0{i%3+1}'], roles[role]*gain, pan)
+        if role == 'Heavy':
+            elapsed += .145 - .06*min(elapsed/.65, 1.)
+        elif role == 'Lead':
+            elapsed += .28 if i%3 == 2 else .09
+        else:
+            elapsed += .78 if role == 'Scout' else .2
 
 
 def audition():
     reel = buf(27, True)
     fire(reel, .25, 'Lead', 9)
     fire(reel, 1.93, 'Scout', 3)
-    fire(reel, 4.31, 'Heavy', 16)
+    fire(reel, 4.31, 'Heavy', 15)
     fire(reel, 6.11, 'Medic', 6)
     put(reel, 7.58, samples['Hit'], .32)
     put(reel, 7.92, samples['Critical'], .43)
@@ -59,7 +65,7 @@ def audition():
     write(OUT / 'Combat.wav', .81*peak(reel))
     # All four roles, tightly clustered, other players beyond the near-field boundary.
     squad = buf(10.5, True)
-    for role, offset, count, pan in [('Heavy', .0, 113, 0.), ('Lead', .025, 65, .74),
+    for role, offset, count, pan in [('Heavy', .0, 121, 0.), ('Lead', .025, 65, .74),
                                      ('Scout', .12, 13, -.61), ('Medic', .039, 50, .33)]:
         fire(squad, offset, role, count, pan, .42*(.55 if pan else 1.))
     for i in range(23):
