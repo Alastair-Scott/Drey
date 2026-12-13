@@ -46,6 +46,7 @@ public:
     // Cosmetic hooks. The character owns movement and multicasts accepted rolls.
     void PlayRoll(FVector WorldDirection, float Duration);
     void PlayPulse();
+    void PlayFlash(class UNiagaraSystem* System, float Scale) const;
     void SetFocused(bool bFocused);
     FVector GetPulseOrigin() const;
 
@@ -85,7 +86,7 @@ private:
     TObjectPtr<UAnimSequence> Land;
 
     UPROPERTY()
-    TObjectPtr<UStaticMesh> GlowShape;
+    TArray<TObjectPtr<class USkeletalMesh>> Props;
 
     UPROPERTY()
     TObjectPtr<UMaterialInterface> GlowMaterial;
@@ -94,13 +95,12 @@ private:
     TObjectPtr<UMaterialInterface> GearMaterial;
 
     UPROPERTY(Transient)
-    TObjectPtr<UStaticMeshComponent> Held;
+    TObjectPtr<USkeletalMeshComponent> Held;
 
     UPROPERTY(Transient)
     TObjectPtr<UStaticMeshComponent> Harness;
 
-    UPROPERTY(Transient)
-    TObjectPtr<UStaticMeshComponent> PulseGlow;
+    void FitProp(float Scale = 1.f);
 
     FVector Tip = FVector::ZeroVector;
     int32 RenderedSlot = INDEX_NONE;

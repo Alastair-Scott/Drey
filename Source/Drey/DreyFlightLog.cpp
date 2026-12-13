@@ -12,9 +12,9 @@
 
 namespace
 {
-    const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(191, 230, 179));
-    const FLinearColor Paper = FLinearColor::FromSRGBColor(FColor(5, 13, 7));
-    const FLinearColor Warning = FLinearColor::FromSRGBColor(FColor(255, 140, 107));
+    const FLinearColor LogInk = FLinearColor::FromSRGBColor(FColor(191, 230, 179));
+    const FLinearColor LogPaper = FLinearColor::FromSRGBColor(FColor(5, 13, 7));
+    const FLinearColor LogWarningTint = FLinearColor::FromSRGBColor(FColor(255, 140, 107));
     const FVector2f Sheet(1600, 900);
 
     class SDreyFlightLog final : public SLeafWidget
@@ -41,7 +41,7 @@ namespace
                 return Layer;
             }
             const auto* Brush = FCoreStyle::Get().GetBrush("WhiteBrush");
-            FSlateDrawElement::MakeBox(Out, Layer, View.ToPaintGeometry(), Brush, ESlateDrawEffect::None, Paper);
+            FSlateDrawElement::MakeBox(Out, Layer, View.ToPaintGeometry(), Brush, ESlateDrawEffect::None, LogPaper);
             const FVector2f Size(View.GetLocalSize());
             const float Scale = FMath::Min(Size.X / Sheet.X, Size.Y / Sheet.Y);
             const FGeometry Page = View.MakeChild(Sheet, FSlateLayoutTransform(Scale, (Size - Sheet * Scale) * .5f));
@@ -70,7 +70,7 @@ namespace
                     const float Width = FMath::Min(Right - X, Dashed ? 9.f : Step);
                     FSlateDrawElement::MakeBox(Out, Layer + 1, Page.ToPaintGeometry(FVector2f(Width, 1.6f),
                         FSlateLayoutTransform(FVector2f(X,Y))), Brush, ESlateDrawEffect::None,
-                        Ink.CopyWithNewOpacity(Dashed ? .56f : .27f));
+                        LogInk.CopyWithNewOpacity(Dashed ? .56f : .27f));
                 }
             };
 
@@ -80,15 +80,15 @@ namespace
             const bool Won = Game->bExtracted;
             const bool Met = Game->MatriarchBonus != EDreyBonus::Hidden;
             const bool Slain = Game->MatriarchBonus == EDreyBonus::Complete;
-            Label(Left, 76, TEXT("ORBITAL > FLIGHT LOG"), 29, Ink);
+            Label(Left, 76, TEXT("ORBITAL > FLIGHT LOG"), 29, LogInk);
             Label(Right, 76, FString::Printf(TEXT("BLACKPINE    %02d:%02d"),
                 Game->MissionSeconds / 60, Game->MissionSeconds % 60), 29, White, true);
             Label(Left, 183, Won ? FString::Printf(TEXT("%d/%d EXTRACTED"), Count, Count)
-                : FString(TEXT("SQUAD LOST")), 66, Won ? White : Warning);
-            Label(Right, 183, Won ? TEXT("CORE ONBOARD") : TEXT("CORE LOST"), 30, Won ? Ink : Warning, true);
+                : FString(TEXT("SQUAD LOST")), 66, Won ? White : LogWarningTint);
+            Label(Right, 183, Won ? TEXT("CORE ONBOARD") : TEXT("CORE LOST"), 30, Won ? LogInk : LogWarningTint, true);
 
             const float Column = 984.f / FMath::Max(1, Count);
-            Label(Left, 308, TEXT("UNIT"), 36, Ink);
+            Label(Left, 308, TEXT("UNIT"), 36, LogInk);
             for (int32 I = 0; I < Count; ++I)
             {
                 FString Name = Crew[I].Name;
@@ -96,7 +96,7 @@ namespace
                 {
                     Name = Name.Left(11) + TEXT("...");
                 }
-                Label(Right - (Count - 1 - I) * Column, 308, Name, 36, Ink, true, Column - 16);
+                Label(Right - (Count - 1 - I) * Column, 308, Name, 36, LogInk, true, Column - 16);
             }
             Rule(358);
             auto Row = [&](float Top, const TCHAR* Title, int32 FDreyFlightEntry::* Field)
@@ -113,7 +113,7 @@ namespace
                 {
                     const int32 Value = Crew[I].*Field;
                     Label(Right - (Count - 1 - I) * Column, Top, FString::FromInt(Value), 39,
-                        Value > 0 && Value == Peak ? Ink : White, true);
+                        Value > 0 && Value == Peak ? LogInk : White, true);
                 }
                 Rule(Top + 50);
                 return Total;
@@ -129,16 +129,16 @@ namespace
                 Label(Right, 720, FString::Printf(TEXT("%d / %d DMG"), Damage,
                     Game->MatriarchHealthAtSpawn), 30, White, true);
                 Label(Left, 824, Slain ? TEXT("[+] MATRIARCH SLAIN") : TEXT("[-] MATRIARCH SURVIVED"),
-                    33, Slain ? Ink : Warning);
-                Label(Right, 824, Slain ? TEXT("SQUAD BONUS") : TEXT("NO BONUS"), 33, Ink, true);
+                    33, Slain ? LogInk : LogWarningTint);
+                Label(Right, 824, Slain ? TEXT("SQUAD BONUS") : TEXT("NO BONUS"), 33, LogInk, true);
             }
             else
             {
-                Label(Left, 824, TEXT("SIGNAL LOST"), 33, Warning);
+                Label(Left, 824, TEXT("SIGNAL LOST"), 33, LogWarningTint);
             }
             Rule(770, true);
             const int32 Remaining = FMath::Max(0, FMath::CeilToInt(Game->ReturnAt - Game->GetServerWorldTimeSeconds()));
-            Label(Right, 878, FString::Printf(TEXT("RETURN TO ORBITAL   %02d"), Remaining), 20, Ink, true);
+            Label(Right, 878, FString::Printf(TEXT("RETURN TO ORBITAL   %02d"), Remaining), 20, LogInk, true);
             return Layer + 2;
         }
 

@@ -108,7 +108,10 @@ namespace
         const FQuat Grip = FRotator(Pitch, 90.f - P.CarryYaw * (1.f - Blend), 0).Quaternion();
         const FVector Shoulder = CrewParentFrame(Pose, Arm).TransformPosition(Pose[Arm].GetTranslation());
         const FQuat Lift(FVector::ForwardVector, FMath::DegreesToRadians(.65f * ViewPitch * Blend));
-        const FVector Wrist = Shoulder + FVector(P.Inset, 0, -P.Drop - 8.f * (1.f - Blend))
+        // Clear the right shoulder pad when viewed over the crew member's back.
+        const float Side = FMath::Lerp(P.Inset, Kit == EDreyLoadout::Heavy ? -16.f : -10.f, Blend);
+        const float Drop = FMath::Lerp(P.Drop + 8.f, Kit == EDreyLoadout::Heavy ? 1.f : 3.f, Blend);
+        const FVector Wrist = Shoulder + FVector(Side, 0, -Drop)
             + Lift.RotateVector(FVector(0, P.Reach - .65f * Kick, 0));
         // The supporting arm reaches furthest. If it runs out of span, draw
         // the prop back with that hand so neither glove detaches at steep pitch.

@@ -8,11 +8,9 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "NiagaraSystem.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Materials/MaterialInterface.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
@@ -21,7 +19,6 @@
 #include "GameFramework/RootMotionSource.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -83,27 +80,46 @@ ADreyCharacter::ADreyCharacter()
     Rim->SetLightColor(FLinearColor(.34f, .62f, 1.f));
 
     Crew = CreateDefaultSubobject<UDreyCrewComponent>(TEXT("Crew"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Beam(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Light(TEXT("/Game/Effects/CreatureDeath/M_CombatGlow.M_CombatGlow"));
-    Streaks = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Streaks"));
-    Streaks->SetupAttachment(GetRootComponent());
-    Streaks->SetAbsolute(true, true, true);
-    Streaks->SetStaticMesh(Beam.Object);
-    Streaks->SetMaterial(0, Light.Object);
-    Streaks->SetCanEverAffectNavigation(false);
-    Streaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Streaks->SetGenerateOverlapEvents(false);
-    Streaks->SetCastShadow(false);
-    Streaks->SetVisibleInRayTracing(false);
-    Streaks->SetReceivesDecals(false);
-
     FlashLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("SuitFlash"));
     FlashLight->SetupAttachment(GetRootComponent());
     FlashLight->SetIntensityUnits(ELightUnits::Candelas);
     FlashLight->SetAttenuationRadius(550);
     FlashLight->SetCastShadows(false);
-    FlashLight->SetVolumetricScatteringIntensity(0.f);
+    FlashLight->SetVolumetricScatteringIntensity(.055f);
     FlashLight->SetVisibility(false);
+}
+
+void ADreyCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (GetNetMode() == NM_DedicatedServer) return;
+
+    // WindForce needs ChaosNiagara, which registers after the character defaults load.
+    Flashes = {
+        LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_04.FXS_NS_MuzzleFlash_04")),
+        LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_05.FXS_NS_MuzzleFlash_05")),
+        LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_06.FXS_NS_MuzzleFlash_06")),
+        LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_08.FXS_NS_MuzzleFlash_08"))
+    };
+    Tracer = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NiagaraExamples/FX_Weapons/Trails/NS_BulletTracer.NS_BulletTracer"));
+    MetalImpact = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NiagaraExamples/FX_Weapons/Impacts/NS_Impact_Metal.NS_Impact_Metal"));
+    WoodImpact = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NiagaraExamples/FX_Weapons/Impacts/NS_Impact_Wood.NS_Impact_Wood"));
+    StoneImpact = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/NiagaraExamples/FX_Weapons/Impacts/NS_Impact_Concrete.NS_Impact_Concrete"));
+
+    // UE defers compilation of older Niagara assets until first use in editor games.
+    auto Prepare = [](UNiagaraSystem* System)
+    {
+        if (!System) return;
+        System->EnsureFullyLoaded();
+#if WITH_EDITOR
+        if (System->NeedsRequestCompile()) System->RequestCompile(false);
+#endif
+    };
+    for (UNiagaraSystem* System : Flashes) Prepare(System);
+    Prepare(Tracer);
+    Prepare(MetalImpact);
+    Prepare(WoodImpact);
+    Prepare(StoneImpact);
 }
 
 void ADreyCharacter::Tick(float DeltaSeconds)

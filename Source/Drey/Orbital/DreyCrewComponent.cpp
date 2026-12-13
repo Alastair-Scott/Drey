@@ -18,6 +18,8 @@
 #include "GameFramework/PlayerState.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "ReferenceSkeleton.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -146,11 +148,15 @@ UDreyCrewComponent::UDreyCrewComponent()
     SetIsReplicatedByDefault(true);
     PrimaryComponentTick.bCanEverTick = true;
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Shape(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    using FProp = ConstructorHelpers::FObjectFinder<USkeletalMesh>;
+    static FProp Lead(TEXT("/Game/Pack/b_w_aasault_rifle/skeletal_mesh/SK_b_w_assault_rifle_animation"));
+    static FProp Scout(TEXT("/Game/Pack/Sci_fi_shoot_gun/MESH/SK_Shootgun"));
+    static FProp Heavy(TEXT("/Game/Pack/B_W_Mini_Gun/skeletal_mesh/b_w_Mini_gun"));
+    static FProp Medic(TEXT("/Game/Pack/b_w_smg_mini/skeletal_mesh/SK_b_w_smg_mini"));
+    Props = { Lead.Object, Scout.Object, Heavy.Object, Medic.Object };
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Emissive(TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Surface(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     GearMaterial = Surface.Object;
-    GlowShape = Shape.Object;
     GlowMaterial = Emissive.Object;
 }
 
@@ -221,24 +227,16 @@ void UDreyCrewComponent::BeginPlay()
     {
         // The right knuckles run along hand-local -X. Harness geometry is authored
         // in the upper spine's reference frame with X pointing forward.
-        Held = AttachGear(Mesh, PulseSocket, FTransform(FRotator(0, 180, 0), FVector(-8, 3, 0)));
+        Held = NewObject<USkeletalMeshComponent>(Character);
+        Held->SetupAttachment(Mesh, PulseSocket);
+        Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Held->SetGenerateOverlapEvents(false);
+        Held->SetCanEverAffectNavigation(false);
+        Held->SetComponentTickEnabled(false);
+        Held->RegisterComponent();
         const FTransform Ref = Body->GetRefSkeleton().GetBoneAbsoluteTransform(SpineIndex);
         const FTransform Mount(FRotator(0, 90, 0), Ref.GetLocation());
         Harness = AttachGear(Mesh, Spine, Mount.GetRelativeTransform(Ref));
-        if (GlowShape)
-        {
-            PulseGlow = NewObject<UStaticMeshComponent>(Character);
-            PulseGlow->SetupAttachment(Held);
-            PulseGlow->SetStaticMesh(GlowShape);
-            PulseGlow->SetMaterial(0, GlowMaterial);
-            PulseGlow->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            PulseGlow->SetGenerateOverlapEvents(false);
-            PulseGlow->SetCanEverAffectNavigation(false);
-            PulseGlow->SetRelativeScale3D(FVector(.15));
-            PulseGlow->SetCastShadow(false);
-            PulseGlow->SetVisibility(false);
-            PulseGlow->RegisterComponent();
-        }
     }
     else
     {
@@ -286,19 +284,13 @@ void UDreyCrewComponent::ApplySuit()
         Material->SetVectorParameterValue(TEXT("FabricColor"), FLinearColor(.035f, .041f, .048f));
         Material->SetScalarParameterValue(TEXT("EmissionStrength"), .45f);
     }
-    if (Held && Harness)
+    if (Held && Harness && Props.IsValidIndex(int32(Loadout)))
     {
-        const auto Model = DreyCrewGear::Build(this, Loadout, Stripe, GearMaterial, GlowMaterial);
-        Held->SetStaticMesh(Model.Held);
-        Harness->SetStaticMesh(Model.Harness);
-        Tip = Model.Tip;
-        if (PulseGlow)
-        {
-            PulseGlow->SetRelativeLocation(Tip);
-            const FVector Flash = Loadout == EDreyLoadout::Medic ? FVector(1.8, 14, 11) :
-                Loadout == EDreyLoadout::Lead ? FVector(10, 14, 18) : FVector(22, 7, 1.1);
-            PulseGlow->SetVectorParameterValueOnMaterials(TEXT("Color"), Flash);
-        }
+        Harness->SetStaticMesh(DreyCrewGear::BuildHarness(this, Loadout, Stripe, GearMaterial, GlowMaterial));
+        Held->EmptyOverrideMaterials();
+        Held->SetSkeletalMeshAsset(Props[int32(Loadout)]);
+        Held->SetVectorParameterValueOnMaterials(TEXT("DreyStripe"), FVector(Stripe));
+        FitProp();
     }
     UE_LOG(LogTemp, Display, TEXT("Crew applied actor=%s seat=%d suit=%s mesh=%s role=%s"), *GetOwner()->GetName(),
         SuitIndex, Suit.Name, *Mesh->GetSkeletalMeshAsset()->GetName(), DreyKit::Role(Loadout));
@@ -328,16 +320,39 @@ void UDreyCrewComponent::PlayPulse()
 {
     PulseStarted = GetWorld()->GetTimeSeconds();
     PoseWeight = FMath::Max(PoseWeight, .7f);
-    if (PulseGlow)
-    {
-        PulseGlow->SetRelativeScale3D(FVector(.15));
-        PulseGlow->SetVisibility(true);
-    }
+}
+
+void UDreyCrewComponent::PlayFlash(UNiagaraSystem* System, float Scale) const
+{
+    if (!System || !Held || !Held->GetSkeletalMeshAsset()) return;
+    // Follow the raised hand through the first frame of a pulse, including remote poses.
+    const FVector At = Held->GetRelativeTransform().TransformPosition(Tip);
+    UNiagaraFunctionLibrary::SpawnSystemAttached(System, Mesh, PulseSocket, At,
+        FRotator(0, 180, 0), FVector(Scale), EAttachLocation::KeepRelativeOffset, true, ENCPoolMethod::AutoRelease);
+    UE_LOG(LogTemp, Verbose, TEXT("Drey FX %s on %s"), *System->GetName(), *GetOwner()->GetName());
+}
+
+void UDreyCrewComponent::FitProp(float Scale)
+{
+    // Reference pose coordinates in each vendor mesh. Keep the palm fixed during a roll.
+    struct FFit { FVector Palm, Tip; float Yaw, Size; };
+    static const FFit Fits[] = {
+        {{0,-17,3}, {0,34.2,18.9}, -90, .91f},
+        {{0,-6,-10}, {0,86.6,4.6}, -90, .72f},
+        {{-13,0,-5}, {65.3,0,-1.7}, 0, .96f},
+        {{0,-10,-1}, {0,30.3,8.5}, -90, 1.f}
+    };
+    static_assert(UE_ARRAY_COUNT(Fits) == int32(EDreyLoadout::Medic) + 1);
+    const auto& Fit = Fits[int32(Loadout)];
+    Tip = Fit.Tip;
+    const FRotator Rotation(0, 180 + Fit.Yaw, 0);
+    const FVector Offset = FVector(-8, 3, 0) - Rotation.RotateVector(Fit.Palm * (Scale * Fit.Size));
+    Held->SetRelativeTransform(FTransform(Rotation, Offset, FVector(Scale * Fit.Size)));
 }
 
 FVector UDreyCrewComponent::GetPulseOrigin() const
 {
-    if (Held && Held->GetStaticMesh())
+    if (Held && Held->GetSkeletalMeshAsset())
     {
         return Held->GetComponentTransform().TransformPosition(Tip);
     }
@@ -361,7 +376,7 @@ void UDreyCrewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 
     const double Now = GetWorld()->GetTimeSeconds();
     const float Age = float(Now - PulseStarted);
-    const bool bRaised = bFocusHeld || Age < .38f;
+    const bool bRaised = bFocusHeld || Age < (Loadout == EDreyLoadout::Scout ? .9f : .38f);
     PoseWeight = FMath::FInterpConstantTo(PoseWeight, bRaised ? 1.f : 0.f, DeltaTime, bRaised ? 9.f : 4.f);
     if (auto* CrewAnim = Cast<UDreyCrewAnimInstance>(Node))
     {
@@ -378,24 +393,12 @@ void UDreyCrewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
             {
                 // Retract the prop into the glove during the tight part of the roll.
                 const float Fold = FMath::SmoothStep(0.f, .2f, FMath::Min(Progress, 1.f - Progress));
-                Held->SetRelativeScale3D(FVector(1.f - .82f * Fold));
+                FitProp(1.f - .82f * Fold);
             }
             if (Progress >= 1.f)
             {
                 RollDuration = 0.f;
             }
-        }
-    }
-    if (PulseGlow && PulseGlow->IsVisible())
-    {
-        const float Flash = 1.f - FMath::SmoothStep(.03f, .14f, Age);
-        if (Flash > 0.f)
-        {
-            PulseGlow->SetRelativeScale3D(FVector(.15f * Flash));
-        }
-        else
-        {
-            PulseGlow->SetVisibility(false);
         }
     }
 

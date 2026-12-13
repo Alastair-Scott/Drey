@@ -12,6 +12,7 @@ class DREY_API ADreyCharacter : public ACharacter
 
 public:
     ADreyCharacter();
+    virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     virtual void PawnClientRestart() override;
@@ -112,7 +113,29 @@ private:
     TObjectPtr<class USpringArmComponent> Arm;
 
     UPROPERTY()
-    TObjectPtr<class UInstancedStaticMeshComponent> Streaks;
+    TArray<TObjectPtr<class UNiagaraSystem>> Flashes;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> Tracer;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> MetalImpact;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> WoodImpact;
+
+    UPROPERTY()
+    TObjectPtr<UNiagaraSystem> StoneImpact;
+
+    void ShowSurfaceImpact(FVector End, FVector Direction);
+
+    struct FTrail
+    {
+        TWeakObjectPtr<class UNiagaraComponent> Effect;
+        FVector Start, End;
+        double Started;
+    };
+    TArray<FTrail> Trails;
 
     UPROPERTY()
     TObjectPtr<class UPointLightComponent> FlashLight;
@@ -122,7 +145,6 @@ private:
     double LastPredictedShot = -1;
     double TriggerDownAt = 0;
     float FocusBlend = 0;
-    FTimerHandle FlashTimer;
     FTimerHandle RespawnTimer;
     double NextShot = 0;
     double RollEnds = 0;

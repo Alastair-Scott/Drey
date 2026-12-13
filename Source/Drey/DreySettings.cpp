@@ -9,7 +9,7 @@
 
 namespace
 {
-    constexpr auto Section = TEXT("Drey.Settings");
+    constexpr auto DreySettingsSection = TEXT("Drey.Settings");
     constexpr const TCHAR* Channels[] = {TEXT("Master"), TEXT("Ambience"), TEXT("Music"), TEXT("SFX")};
 
     void ApplyFog(int32 Level)
@@ -33,14 +33,14 @@ namespace
     {
         auto Number = [Save](const TCHAR* Name, int32& Value, int32 Low, int32 High)
         {
-            if (Save) GConfig->SetInt(Section, Name, Value, GGameUserSettingsIni);
-            else if (GConfig->GetInt(Section, Name, Value, GGameUserSettingsIni))
+            if (Save) GConfig->SetInt(DreySettingsSection, Name, Value, GGameUserSettingsIni);
+            else if (GConfig->GetInt(DreySettingsSection, Name, Value, GGameUserSettingsIni))
                 Value = FMath::Clamp(Value, Low, High);
         };
         auto Flag = [Save](const TCHAR* Name, bool& Value)
         {
-            if (Save) GConfig->SetBool(Section, Name, Value, GGameUserSettingsIni);
-            else GConfig->GetBool(Section, Name, Value, GGameUserSettingsIni);
+            if (Save) GConfig->SetBool(DreySettingsSection, Name, Value, GGameUserSettingsIni);
+            else GConfig->GetBool(DreySettingsSection, Name, Value, GGameUserSettingsIni);
         };
 
         Number(TEXT("Sensitivity"), P.Sensitivity, 5, 200);
@@ -61,11 +61,11 @@ namespace
             const FString Name = FString(TEXT("Bind.")) + P.Action(I);
             if (Save)
             {
-                GConfig->SetString(Section, *Name, *P.Keys[I].ToString(), GGameUserSettingsIni);
+                GConfig->SetString(DreySettingsSection, *Name, *P.Keys[I].ToString(), GGameUserSettingsIni);
                 continue;
             }
             FString Value;
-            if (GConfig->GetString(Section, *Name, Value, GGameUserSettingsIni))
+            if (GConfig->GetString(DreySettingsSection, *Name, Value, GGameUserSettingsIni))
             {
                 P.Keys[I] = FKey(FName(*Value));
             }

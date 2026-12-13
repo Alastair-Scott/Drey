@@ -6,15 +6,28 @@
 #include "DreyNibbler.h"
 #include "Orbital/DreyCrewComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "TimerManager.h"
 
 namespace
 {
+    UNiagaraComponent* Burst(UWorld* World, UNiagaraSystem* System, FVector At, FRotator Rotation, float Scale = 1.f)
+    {
+        if (!System) return nullptr;
+        UE_LOG(LogTemp, Verbose, TEXT("Drey FX %s at %s"), *System->GetName(), *At.ToString());
+        return UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, System, At, Rotation, FVector(Scale),
+            true, false, ENCPoolMethod::AutoRelease);
+    }
+
+    constexpr double TrailSeconds = .075;
+
     struct FCreatureTarget
     {
         ACharacter* Actor;
@@ -229,34 +242,31 @@ void ADreyCharacter::ShowShot_Implementation(const TArray<FVector_NetQuantize>& 
         bCriticalHit = bCritical;
     }
 
-    const FVector Colour = Kit == EDreyLoadout::Medic ? FVector(1.8, 14., 11.) :
-        Kit == EDreyLoadout::Lead ? FVector(10., 14., 18.) : FVector(22., bFan ? 5. : 10., 1.1);
-    Streaks->SetVectorParameterValueOnMaterials(TEXT("Color"), Colour);
-    Streaks->ClearInstances();
-    TArray<FTransform> Lines;
-    Lines.Reserve(Ends.Num() * 4);
-    auto Segment = [&Lines](FVector From, FVector To, float Width)
-    {
-        const FVector Line = To - From;
-        if (Line.SizeSquared() > 1.)
-            Lines.Emplace(Line.Rotation().Quaternion(), (From + To) * .5, FVector(Line.Size(), Width, Width) / 100.);
-    };
+    const float Scale = bFan ? 1.15f : Kit == EDreyLoadout::Medic ? .8f : 1.f;
+    if (Flashes.IsValidIndex(int32(Kit))) Crew->PlayFlash(Flashes[int32(Kit)], Scale);
 
     bool bWoundShown = false;
+    int32 SurfaceCount = 0;
     for (int32 I = 0; I < Ends.Num(); ++I)
     {
         const FVector End = Ends[I];
         const uint16 Bit = 1u << I;
         const FVector Delta = End - Start;
         const FVector Dir = Delta.GetSafeNormal();
-        const double Distance = Delta.Size();
-        // Short, broken streaks leave the reticle clear and give bright surfaces a brief spark.
-        const double Near = FMath::Min(320., Distance * .74);
-        Segment(Start, Start + Dir * Near, bFan ? .66f : 1.2f);
-        if (Distance > 675)
+        // Only sample the centre and two outer rays of a Scout fan.
+        if (Tracer && (I == 0 || I == 6 || I == 10) && Delta.SizeSquared() > FMath::Square(120.))
         {
-            const double At = Distance * FMath::FRandRange(.46f, .88f);
-            Segment(Start + Dir * At, Start + Dir * (At + 66), .96f);
+            // The Epic ribbon follows its owner. Move only the local visual, never a gameplay actor.
+            if (auto* Trail = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Tracer,
+                Start, Dir.Rotation(), FVector::OneVector, true, false))
+            {
+                Trail->SetVariablePosition(TEXT("User.SpawnPosition"), Start);
+                Trail->SetVariableBool(TEXT("User.Hit"), false);
+                Trail->SetVariableFloat(TEXT("User.InitialSpeed"), float(Delta.Size() / TrailSeconds));
+                Trail->SetVariableFloat(TEXT("User.TrailDuration"), .045f);
+                Trail->Activate();
+                Trails.Add({Trail, Start, End, Now});
+            }
         }
         if (Hits & Bit)
         {
@@ -266,23 +276,57 @@ void ADreyCharacter::ShowShot_Implementation(const TArray<FVector_NetQuantize>& 
                 bWoundShown = true;
             }
         }
-        else if (Impacts & Bit)
+        else if ((Impacts & Bit) && SurfaceCount < 3)
         {
-            for (int32 J = 0; J < (bFan ? 2 : 5); ++J)
-                Segment(End, End + (FMath::VRand() - Dir * .75) * FMath::FRandRange(6.f, 32.f), .85f);
+            ShowSurfaceImpact(End, Dir);
+            ++SurfaceCount;
         }
     }
-    Streaks->AddInstances(Lines, false, true, false);
-    GetWorldTimerManager().SetTimer(FlashTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-    {
-        Streaks->ClearInstances();
-    }), bFan ? .085f : .056f, false);
     UpdateFlash();
+}
+
+void ADreyCharacter::ShowSurfaceImpact(FVector End, FVector Direction)
+{
+    // Recover the local surface from the quantized endpoint without adding network traffic.
+    FHitResult Hit;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(DreyImpact), false, this);
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, End - Direction * 24, End + Direction * 24, ECC_Visibility, Query))
+        return;
+
+    const auto* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
+    const FString Name = Part ? GetNameSafe(Part->GetStaticMesh()) : FString();
+    // Blackpine uses hidden cylinders for spruce trunks and merged industrial shells.
+    const bool bTree = Name.Contains(TEXT("Spruce")) || Name.Contains(TEXT("BlackFir")) ||
+        (Name == TEXT("Cylinder") && Part->GetComponentScale().Z > 5.);
+    const bool bSteel = Name.Contains(TEXT("Station09")) || Name.Contains(TEXT("SpillwayMill")) ||
+        Name.Contains(TEXT("FreightPad")) || Name.Contains(TEXT("HollowAndTrails")) ||
+        Name.Contains(TEXT("Metal")) || Name.Contains(TEXT("Steel")) || Name.Contains(TEXT("Pipe"));
+    UNiagaraSystem* System = bTree ? WoodImpact.Get() : bSteel ? MetalImpact.Get() : StoneImpact.Get();
+    const FVector Normal = Hit.ImpactNormal;
+    if (auto* Effect = Burst(GetWorld(), System, Hit.ImpactPoint + Normal * 2, Normal.Rotation()))
+    {
+        Effect->SetVariableVec3(TEXT("User.Hit Normal"), Normal);
+        Effect->SetVariableVec3(TEXT("User.Hit Direction"), Direction);
+        Effect->SetVariableVec3(TEXT("User.Hit Velocity"), Direction * 1500);
+        Effect->Activate();
+    }
 }
 
 void ADreyCharacter::UpdateFlash()
 {
     const double Now = GetWorld()->GetTimeSeconds();
+    for (int32 I = Trails.Num() - 1; I >= 0; --I)
+    {
+        const auto& Trail = Trails[I];
+        if (auto* Effect = Trail.Effect.Get())
+        {
+            const double Alpha = FMath::Min(1., (Now - Trail.Started) / TrailSeconds);
+            Effect->SetWorldLocation(FMath::Lerp(Trail.Start, Trail.End, Alpha));
+            if (Alpha < 1.) continue;
+            Effect->SetVariableBool(TEXT("User.Hit"), true);
+        }
+        Trails.RemoveAtSwap(I);
+    }
     const float HealAge = Now - LastHeal;
     const float Age = Now - FMath::Max(LastShot, LastPredictedShot);
     if (Age >= .105f && HealAge >= .65f)
@@ -293,10 +337,8 @@ void ADreyCharacter::UpdateFlash()
 
     const auto Kit = GetLoadout();
     const bool bHeal = HealAge < .65f;
-    const FLinearColor Tint = bHeal ? FLinearColor(.12f, 1.f, .46f) :
-        Kit == EDreyLoadout::Medic ? FLinearColor(.22f, 1.f, .93f) :
-        Kit == EDreyLoadout::Lead ? FLinearColor(.65f, .85f, 1.f) : FLinearColor(1.f, .38f, .085f);
-    const float Power = Kit == EDreyLoadout::Scout ? 1750.f : Kit == EDreyLoadout::Heavy ? 750.f : 460.f;
+    const FLinearColor Tint = bHeal ? FLinearColor(.12f, 1.f, .46f) : FLinearColor(1.f, .49f, .19f);
+    const float Power = Kit == EDreyLoadout::Scout ? 470.f : Kit == EDreyLoadout::Heavy ? 225.f : 155.f;
     FlashLight->SetWorldLocation(bHeal ? GetActorLocation() + FVector(0, 0, 85) : Crew->GetPulseOrigin());
     FlashLight->SetLightColor(Tint);
     FlashLight->SetIntensity(bHeal ? 340.f * (1.f - HealAge / .65f) : Power * FMath::Square(1.f - Age / .105f));
