@@ -128,7 +128,8 @@ def verify(all_actors,world,report):
     assert all('Sign '+text in labels for text in ('A','B','STATION    09','09','EXIT   /   PAD'))
     for label,name in replace.items():
         c=labels[label].static_mesh_component
-        assert c.static_mesh.get_name()==name and c.get_editor_property('visible'),label
+        proxy=label=='SpillwayMill' and 'Open headworks' in labels
+        assert c.static_mesh.get_name()==name and c.get_editor_property('visible')!=proxy,label
     # Probe the top 4 cm of each former 1.30 m post, above the 1.26 m supply crate lid.
     ignores=[a for a in all_actors if a.get_actor_label() in ('Outcrops','Valley')]
     for x,y,z in list(retired['signs'].values())+retired['posts']:

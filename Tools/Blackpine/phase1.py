@@ -25,8 +25,13 @@ if phase >= 6:
     thicket = runpy.run_path(str(root/'Tools/Blackpine/thicket.py'), init_globals={'wilds':wilds})
 if phase >= 7:
     spillway = runpy.run_path(str(Path(__file__).with_name('spillway.py')))
-if phase == 8:
+if phase >= 8:
     remnants = runpy.run_path(str(Path(__file__).with_name('remnants.py')))
+preview = phase==9 and os.environ['DREY_BLACKPINE_ACTION']=='Preview'
+if phase==9:
+    weather=runpy.run_path(str(root/'Tools/Blackpine/weather.py'))
+    if not preview:
+        falls=runpy.run_path(str(root/'Tools/Assets/Spillway/falls.py'))
 trim = os.environ['DREY_BLACKPINE_ACTION'] == 'Trim'
 apply = os.environ['DREY_BLACKPINE_ACTION'] != 'Verify'
 plan = json.loads((root/'Docs/Blackpine/encounters.json').read_text())
@@ -215,7 +220,7 @@ def verify():
     for a,pos in zip(sorted(starts,key=lambda a:a.get_actor_location().y),scene['starts']):
         assert (a.get_actor_location()-at(*pos)).length()<1
     report = {'paths':{}, 'sightlines':0, 'phaseActors':sum(a.actor_has_tag(tag) for a in all_actors)}
-    assert report['phaseActors'] > {4:70,6:20,7:6}.get(phase,100)
+    assert report['phaseActors'] > {4:70,6:20,7:6,9:24}.get(phase,100)
 
     def path(name,start,end):
         route = nav.find_path_to_location_synchronously(world,at(*start),at(*end))
@@ -252,7 +257,11 @@ def verify():
         night['verify'](all_actors,report)
     if phase >= 5:
         wilds['verify'](all_actors,report,'M_Wheelways' if phase>=6 else 'M_ForestFloor')
-    if phase == 8:
+    if phase==9:
+        weather['verify'](all_actors,report,preview)
+        if not preview:
+            falls['verify'](all_actors,report)
+    if phase >= 8:
         remnants['verify'](all_actors,world,report)
     if phase >= 7:
         spillway['verify'](all_actors,path,report)
@@ -289,7 +298,11 @@ def tick(_):
             old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(tag)]
             if old:
                 assert actors.destroy_actors(old)
-            if phase == 8:
+            if phase==9:
+                weather['dress'](actors,spawn,asset,wilds,thicket,preview)
+                if not preview:
+                    falls['dress'](actors,spawn,asset)
+            elif phase == 8:
                 remnants['dress'](actors,spawn,asset,wilds,thicket)
             elif phase == 7:
                 spillway['dress'](actors,spawn,asset,wilds['level'])
@@ -309,19 +322,23 @@ def tick(_):
                 mill()
                 atmosphere()
             actors.select_nothing()
-            if phase < 3 or phase >= 7:
+            if phase < 3 or phase in (7,8):
                 ue.SystemLibrary.execute_console_command(world,'BUILDPATHS')
             modified = True
             ready = time.monotonic()+4
             return
         if nav.is_navigation_being_built(world):
             return
-        if not apply and views:
+        if (not apply or preview) and views:
             if not camera:
                 camera = actors.spawn_actor_from_class(ue.CameraActor,v(0,0,185))
                 camera.get_component_by_class(ue.CameraComponent).set_field_of_view(85)
             label,p,q = views[0]
             if not task:
+                if preview and label in ('DriftOff','DriftA'):
+                    for a in actors.get_all_level_actors():
+                        if a.get_actor_label().startswith('Wind eddy '):
+                            a.static_mesh_component.set_visibility(label=='DriftA')
                 if phase==7 and label=='Raised':
                     spillway['pose'](actors,68)
                 camera.set_actor_location(at(*p),False,False)
@@ -336,7 +353,7 @@ def tick(_):
                 ready = now+.4
             return
         verify()
-        if apply:
+        if apply and not preview:
             assert levels.save_current_level()
         ue.log(f'BLACKPINE_PHASE{phase}_OK')
         finish()
@@ -364,6 +381,11 @@ if phase == 7:
     views = spillway['views']
 if phase == 8:
     views = remnants['views']
+if phase==9:
+    views = ([] if preview else list(falls['views'])) + weather['views']
+    if preview:
+        i=next(j for j,vw in enumerate(views) if vw[0]=='DriftA')
+        views.insert(i,('DriftOff',*views[i][1:]))
 modified = False
 task = camera = None
 start = time.monotonic()

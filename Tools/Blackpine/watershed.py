@@ -15,7 +15,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import valley as v
 
-out = v.OUT/'Phase5'
+falls = '--falls' in sys.argv
+out = v.OUT/('Phase9' if falls else 'Phase5')
 out.mkdir(exist_ok=True)
 rng = random.Random(9324)
 rand = rng.uniform
@@ -44,7 +45,7 @@ def wake(x,y,z,r):
 
 
 def emit(name, vertices, faces, colors, uv=None):
-    if '--water-only' in sys.argv and name!='SM_Runs':
+    if (falls or '--water-only' in sys.argv) and name!='SM_Runs':
         return
     data = bpy.data.meshes.new(name)
     data.from_pydata([(x,-y,z) for x,y,z in vertices],[],[f[::-1] for f in faces])
@@ -206,7 +207,13 @@ def water():
     for i in range(441):
         for j in range(39):
             point(i,j,39,(334-j,i-272,-4.15),i,j,sat((4-abs(i-231))*.32),1)
-    # Five curtains cover the mill's old static gate faces, curling over each lip.
+    if not falls:
+        legacy_curtains(point)
+    emit('SM_Runs',verts,faces,colors,uv)
+
+
+def legacy_curtains(point):
+    # Only used when reproducing the pre-Phase 9 creek.
     for x in (303,309,315,321,327):
         for i in range(65):
             t=i/64
@@ -215,7 +222,6 @@ def water():
                 h = 8.12-12.53*max(0,(t-.11)/.89)**1.55
                 y = -53.1+11*sat(t/.11)+.94*t*t+.085*sin(30*u+2*x)*t
                 point(i,j,21,(x+(u-.5)*4.35,y,h),t*9,u*4,.27+.16*sin(31*u+x)+.34*t+.08*sin(72*u),1)
-    emit('SM_Runs',verts,faces,colors,uv)
 
 
 def crag(seed):

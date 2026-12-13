@@ -305,6 +305,7 @@ void UDreyCrewComponent::PlayRoll(FVector WorldDirection, float Duration)
     const FVector Direction = WorldDirection.GetSafeNormal2D();
     if (!Direction.IsNearlyZero())
     {
+        bReloading = false;
         RollDirection = Direction;
         RollStarted = GetWorld()->GetTimeSeconds();
         RollDuration = Duration;
@@ -314,6 +315,16 @@ void UDreyCrewComponent::PlayRoll(FVector WorldDirection, float Duration)
 void UDreyCrewComponent::SetFocused(bool bFocused)
 {
     bFocusHeld = bFocused;
+}
+
+void UDreyCrewComponent::SetReloadProgress(float Progress)
+{
+    // Keep the last pose during an interruption so the hands blend out from where they were.
+    bReloading = Progress >= 0.f && RollDuration <= 0.f;
+    if (bReloading)
+    {
+        ReloadProgress = FMath::Min(Progress, 1.f);
+    }
 }
 
 void UDreyCrewComponent::PlayPulse()
@@ -382,7 +393,12 @@ void UDreyCrewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
     {
         const float Pitch = FMath::Clamp(float(Character->GetBaseAimRotation().GetNormalized().Pitch), -55.f, 65.f);
         const float Kick = FMath::SmoothStep(0.f, .045f, Age) * (1.f - FMath::SmoothStep(.045f, .18f, Age));
-        CrewAnim->SetPulsePose(Loadout, FMath::SmoothStep(0.f, 1.f, PoseWeight), Pitch, Kick);
+        // Keep focus and kick live underneath. Scout stays braced between consecutive cycles.
+        ReloadWeight = FMath::FInterpConstantTo(ReloadWeight, bReloading ? 1.f : 0.f, DeltaTime,
+            RollDuration > 0.f ? 14.f : 8.f);
+        const float Recovery = Loadout == EDreyLoadout::Scout ? 1.f : 1.f - FMath::SmoothStep(.84f, 1.f, ReloadProgress);
+        CrewAnim->SetCombatPose(Loadout, FMath::SmoothStep(0.f, 1.f, PoseWeight), Pitch, Kick,
+            ReloadProgress, FMath::SmoothStep(0.f, 1.f, ReloadWeight) * Recovery);
         if (RollDuration > 0.f)
         {
             // Reproject each frame so turning the view cannot steer an accepted roll.

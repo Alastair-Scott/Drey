@@ -9,7 +9,32 @@ Press **L** on the Orbital chart or in the bay. Click a column or press **1** th
 | 3 | Heavy | Heavy MG. Holding fire increases the cadence over the first 0.65 seconds. |
 | 4 | Medic | Pulse carbine and **Q** for a medkit. |
 
-Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls the shot kick. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can count several victims but awards at most one critical bonus per victim.
+Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls the shot kick. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can hit several creatures. Only the portion that hits a head gets the critical multiplier.
+
+## Magazines and damage
+
+Press **R** once to reload. Empty magazines reload automatically and reserves are unlimited. The lower right counter shows loaded rounds and capacity. The gold bar tracks reload progress. A roll interrupts the action. Respawning restores a full magazine.
+
+| Role | Capacity | Reload | Body damage |
+| --- | ---: | --- | ---: |
+| Lead | 30 | 1.8 s | 22 per pulse |
+| Scout | 8 | 0.5 s per shell, fire to interrupt | Up to 130 |
+| Heavy | 90 | 4.2 s, retains the halfway point after a roll until firing | 18 |
+| Medic | 24 | 1.3 s | 18 |
+
+Scout damage falls from full through 6 m to half at 12 m, one fifth at 20 m and zero at 27 m. A centred hit contributes 40 points up close. Twelve outer traces share the other 90 before rounding per creature. Critical hits deal double damage, or 1.5 times against the Matriarch. The flight log excludes overkill.
+
+| Enemy | HP | Damage to players |
+| --- | ---: | --- |
+| Nibbler | 36 | 10 per bite |
+| Springheel | 120 | 25 on landing |
+| Gallnut | 180 | 15 on impact, then 5 per pool tick |
+| Bulwark | 360 | 30 on contact, another 15 if carried into a wall |
+| Matriarch | 1,400 solo, plus 1,100 per extra player at spawn | 35 swipe, 45 charge |
+
+Players have 100 HP and 0.6 s protection after taking damage. A carried wall collision is part of the same charge. Rolling breaks the carry. Squirrels in the clearing stay harmless.
+
+## Medic and crew
 
 The Medic HUD shows the selected injured teammate and their health. Face a living ally within 12 m with a clear line of sight. Inside 3 m a teammate can also be behind you. **Q** restores up to 60 HP, capped at 100. Only a successful heal starts the 18 second cooldown. Solo Medics can heal themselves. The kit does not revive a fallen player.
 
@@ -18,10 +43,30 @@ The [lobby](../Orbital/README.md) retains the illustrated lineup. In the mission
 ## Creature encounters
 
 - Hollow Squirrels and the natural stage of the reveal keep the original coat. The four orange mutants use the [grey materials](../Assets/Coats.md). The Matriarch stays unchanged. With UE closed, run `python -B Tools/Creatures/GLBs/Coats/styles.py Original --apply` from the project root to restore the backed-up materials.
-- Nibblers rush and bite. Springheels try a flank, cry twice and leap at the position they saw when they warned. Gallnuts try to keep 9 to 18 m away and warn every 10 to 15 seconds with a clear shot. Each pool lasts six seconds independently of its caster. Bulwarks commit to a straight rush after a 1.61 second warning, carrying players until blocked or interrupted. Rolling can escape the push.
+- After the reveal, both routes have three pack sites. Solo targets are 3 to 5, 5 to 8 and 4 to 7 Nibblers. Each additional nearby player adds two per group. The last group can include a Springheel. New groups enter from ahead along the route, first from cover or farther away beyond torch range. The server checks concealment against living players and limits nearby Nibblers to eight solo plus two per nearby teammate. A skipped site never releases a backlog at the mill.
+- Nibblers rush and bite. Springheels try a flank, cry twice and leap at the position they saw when they warned. Gallnuts try to keep 18 to 32 m away and warn every 10 to 15 seconds with a clear shot. Each pool lasts six seconds independently of its caster. Bulwarks commit to a straight rush after a 1.61 second warning, carrying players until blocked or interrupted. Rolling can escape the push.
 - See [attack timings](../Blackpine/HeavyAttacks.md) and [combat audio](../Audio/README.md). The 28 new sounds use SFX. Shot effects use [Niagara](CombatArt.md). Pools use [M_CombatGlow](../../Content/Effects/CreatureDeath/M_CombatGlow.uasset), a project material with instanced mesh support. The moving [surface film](../../Content/Effects/CreatureDeath/M_AcidFilm.uasset) uses the same normal map as Blackpine Creek. The [generator](../../Tools/Effects/build_combat_glow.py) uses the same Python commandlet as the [death effects](README.md#creature-death-effects).
 
-## Verification on 13 December 2026
+## Approach and death checks
+
+- Nine scripted pack releases placed 17 enemies ahead on [Ridge](../../Saved/Integration/Phase10/Ridge/solo.log), 18 on [Creek](../../Saved/Integration/Phase10/Stream/solo.log) and 25 on [Ridge with a trailing teammate](../../Saved/Integration/Phase10/Duo/host.log). These totals include the Springheels. The host recorded zero rear spawns. Existing enemies can still catch up or flank. The [Ridge mix](../../Saved/Integration/Phase10/Profile-solo/Saved/Audio/Mixer-6184-DA7EE30F483CB73296A48FA41D2D581F.wav) captured approaching pawbeats over the rain and peaked at -12.18 dBFS.
+- At Freight Pad a [Gallnut](../../Saved/Integration/Phase10/ArtFinal/solo.log) warned from 25 m. Closing to 12.3 m made it retreat to 18.3 m. See the [cheek warning](../../Saved/Integration/Phase10/ArtFinal/Cheeks.png), [projectile](../../Saved/Integration/Phase10/ArtFinal/Glob.png) and [pool](../../Saved/Integration/Phase10/ArtFinal/Pool.png).
+- The [crowd test](../../Saved/Integration/Phase10/StressFinal/solo.log) recorded 56 Nibbler deaths, six bodies still simulating and 48 retained in total. The Matriarch settled after 3.03 s. The count stayed at 48. Read [fallen creature limits](../Assets/FallenBrood.md) for the local simulation and late joins.
+
+## Magazine and encounter checks
+
+UE 5.9 Win64 Development, 13 December 2026. The following links point to local test outputs under Saved.
+
+- [Lead](../../Saved/Integration/Phase9/Lead/solo.log) finished a burst before honouring R, then reloaded in 1.8 seconds. [Scout](../../Saved/Integration/Phase9/ScoutFinal/solo.log) loaded one shell in 0.5 seconds, fired during the next cycle, stopped refilling at five, then reached eight after another press. Holding fire at empty maintained cadence. [Heavy](../../Saved/Integration/Phase9/Heavy/solo.log) interrupted a 4.2 second reload after halfway with a roll and resumed for 2.1 seconds. [Medic](../../Saved/Integration/Phase9/Medic/solo.log) restored 24 rounds after 1.3 seconds. All four automatically reloaded at zero.
+- The [host](../../Saved/Integration/Phase9/Network/host.log) and [client](../../Saved/Integration/Phase9/Network/peer.log) agreed on all four reload deadlines. The client received its own spent rounds and saw the Lead reload deadline. See the [client keybinds](../../Saved/Integration/Phase9/Network/Keys.png) and [reload HUD](../../Saved/Integration/Phase9/CreekFinal/Reload.png).
+- Using Drey.PlaceCrew at the reveal and the three sites, [Ridge](../../Saved/Integration/Phase9/Ridge/solo.log) released 4, 5 and 5 Nibblers. [Creek](../../Saved/Integration/Phase9/CreekFinal/solo.log) released 4, 6 and 6. Both added a Springheel at the last site. Each test cleared survivors between sites to check fresh groups. Pack sizes vary with cover and surviving enemies.
+- With the second player about 15 m back, the first [two-player check](../../Saved/Integration/Phase9/Pair/host.log) found too few concealed spots. The earlier rear spawn fallback, now retired, produced 5, 7 and 7 Nibblers plus the last Springheel on the [repeat run](../../Saved/Integration/Phase9/Pair2/host.log). The [client](../../Saved/Integration/Phase9/Pair2/peer.log) saw the original reveal plus five, then seven and seven after the scripted clears. The host quit before the client, which logged the expected closed connection.
+- A standalone arithmetic check of the Scout curve confirmed nonincreasing damage at each centimetre through 28 m and the five specified distance values. This does not measure how many traces hit a moving target.
+- With the [new environment](../Blackpine/Weather.md), an offscreen 1280 by 720 Creek run recorded median GPU times of 4.63, 4.81 and 4.28 ms in the three short pack samples. A [climb view](../../Saved/Integration/Phase9/CreekFinal/Mist2.png) and the [lowered bridge](../../Saved/Integration/Phase9/CreekFinal/Falls.png) show the suit light. A 39.64 second offline mix peaked at -9.07 dBFS with no full-scale samples.
+
+These are scripted local checks. Four-player difficulty, sustained boss damage under pressure and remote Steam latency still need playtesting.
+
+## Earlier loadout verification on 13 December 2026
 
 UE 5.9 editor game runs used isolated profiles and staged encounters on Freight Pad. After removing the temporary encounter driver, both [DreyEditor](../../Saved/Integration/Arsenal/DreyEditor.log) and [Drey](../../Saved/Integration/Arsenal/Drey.log) built successfully for Win64 Development. The editor build retains the existing Fab dependency warning. The captures show in-game presentation under the pad lighting.
 

@@ -295,12 +295,15 @@ void ADreyGameState::Finish(bool bSuccess)
     UE_LOG(LogTemp, Display, TEXT("Drey mission %s after %.2fs"), bSuccess ? TEXT("extracted") : TEXT("lost"),
         GetServerWorldTimeSeconds() - DockedAt);
     FTimerHandle ReturnTimer;
-    GetWorldTimerManager().SetTimer(ReturnTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-    {
-        const FString URL = GetNetMode() == NM_Standalone ? TEXT("/Game/Orbital/Maps/L_Orbital")
-            : TEXT("/Game/Orbital/Maps/L_Orbital?listen?SeamlessTravel");
-        GetWorld()->ServerTravel(URL, true);
-    }), DebriefSeconds, false);
+    GetWorldTimerManager().SetTimer(ReturnTimer, this, &ADreyGameState::ReturnToLobby, DebriefSeconds, false);
+}
+
+void ADreyGameState::ReturnToLobby()
+{
+    if (!HasAuthority()) return;
+    const FString URL = GetNetMode() == NM_Standalone ? TEXT("/Game/Orbital/Maps/L_Orbital")
+        : TEXT("/Game/Orbital/Maps/L_Orbital?listen?SeamlessTravel");
+    GetWorld()->ServerTravel(URL, true);
 }
 
 void ADreyGameState::PlayMillWarning_Implementation(FVector Origin, double Started)

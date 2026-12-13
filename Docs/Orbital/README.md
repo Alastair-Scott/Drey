@@ -48,6 +48,21 @@ All four players can choose the same role. Every role can complete every objecti
 2. Check `Crew reserved`, `Crew applied` and the returned chart against the original slots and roles. Try duplicate Medics and check the colours differ. Repeat with different roles and a respawn. Check that an attempted selection during descent has no effect.
 3. Inspect the hands and prop tips from a peer during walking, steep focus, pulses, sprint and roll. Check pack clearance with the core, the four silhouettes at night, a remapped Medkit label and one selection sound per change.
 
+## Crew reload poses
+
+The shared character supplies `SetReloadProgress(float)` on each rendering machine. A value of -1 means inactive. Values from 0 to 1 drive a single cycle. Gameplay owns timing, capacity, interruption and replication. The [crew component](../../Source/Drey/Orbital/DreyCrewComponent.cpp) keeps focus and pulse animation running under the [upper-body pose](../../Source/Drey/Orbital/DreyCrewAnimInstance.cpp). Cancellation blends out from the last sample over about 0.125 s. A roll takes priority and shortens the blend to about 0.07 s. The existing prop attachment, locomotion clips, lobby controls and layout stay unchanged.
+
+| Role | Capacity | Duration | Motion |
+| --- | ---: | --- | --- |
+| Lead | 30 | 1.8 s | High salute followed by a helmet nod |
+| Scout | 8 | 0.5 s per shell | One dip and rebound per cycle, staying braced across repeats |
+| Heavy | 90 | 4.2 s | Settle into a low brace, then lift from halfway at 2.1 s |
+| Medic | 24 | 1.3 s | Open palm sweeps upward as the helmet follows |
+
+**Verification**. Offline calculations sampled 1,001 phases per role on the Manny reference skeleton. All 4,004 wrist target pairs were within reach. Scout endpoints matched and the Heavy motion was continuous across 0.5. These checks do not evaluate animated clips, gear clearance or network playback. Orbital ran no Unreal jobs.
+
+**Combined check**. Use the four `OrbitalLoadout` choices above. Watch one complete cycle from the owner and a peer while moving, then interrupt with a roll and check recovery with focus held and released. Check consecutive Scout cycles for a hitch and Heavy interruptions on either side of halfway. Compare normal carry, focus and pulses before and after.
+
 ## Settings
 
 Click **[ ESC ] SETTINGS** beside Friends on the chart or in the drop bay, or press Escape. In the mission brief, Friends or Loadout, Escape still goes back. The brief lists objectives without gameplay key prompts.

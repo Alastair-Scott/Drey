@@ -201,6 +201,26 @@ void ADreyHUD::DrawHUD()
         Label(Prompt, 32, 2 * Y - 92, Patient ? Mint : FLinearColor::White, 1.04f);
     }
 
+    const int32 Loaded = Player->Ammo();
+    const int32 Capacity = DreyKit::Magazine(Kit).Capacity;
+    const float Progress = Player->ReloadProgress();
+    const bool bLow = Loaded <= Capacity / 4;
+    const float Right = 2 * X - 32;
+    const FString Counter = FString::Printf(TEXT("%02d / %02d"), Loaded, Capacity);
+    float Width, Height;
+    GetTextSize(Counter, Width, Height, nullptr, 1.55f);
+    Label(Counter, Right - Width, 2 * Y - 72, bLow ? Gold : FLinearColor::White, 1.55f);
+    if (Progress >= 0 || bLow)
+    {
+        const FString Hint = Progress >= 0 ? FString(TEXT("RELOADING")) :
+            FString::Printf(TEXT("[%s] RELOAD"), *UDreySettings::KeyLabel(PlayerOwner, EDreyBind::Reload));
+        GetTextSize(Hint, Width, Height, nullptr, 1.f);
+        Label(Hint, Right - Width, 2 * Y - 94, Gold, 1.f);
+    }
+    DrawRect(FLinearColor(0, 0, 0, .65f), Right - 134, 2 * Y - 39, 135, 8);
+    DrawRect(Progress >= 0 ? Gold : FLinearColor::White, Right - 133, 2 * Y - 38,
+        133 * (Progress >= 0 ? Progress : float(Loaded) / Capacity), 6);
+
     const float Kick = FMath::Max(0., 1. - (Now - Player->LastShot) * 5.);
     if (Kit == EDreyLoadout::Scout || Kick > 0)
     {

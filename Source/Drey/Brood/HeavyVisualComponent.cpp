@@ -1,8 +1,10 @@
 ﻿#include "HeavyVisualComponent.h"
 
+#include "BroodBody.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -59,6 +61,10 @@ void UHeavyVisualComponent::UpdatePose(EDreyHeavyKind Kind, bool bActing, float 
     if (Skin->GetSkeletalMeshAsset() != Entry->Mesh.Get())
     {
         Skin->SetSkeletalMeshAsset(Entry->Mesh);
+    }
+    if (Kind == EDreyHeavyKind::Gallnut || !PouchLights.IsEmpty())
+    {
+        UpdatePouches(Elapsed, Kind == EDreyHeavyKind::Gallnut && bActing);
     }
     const float Scale = DreySize::HeavyScale(Kind);
     Skin->SetRelativeScale3D(FVector(Scale));
@@ -145,4 +151,53 @@ FVector UHeavyVisualComponent::GetMouthLocation() const
         }
     }
     return Fallback;
+}
+
+void UHeavyVisualComponent::LeaveBody()
+{
+    ABroodBody::Drop(Skin);
+}
+
+void UHeavyVisualComponent::UpdatePouches(float Elapsed, bool bSpitting)
+{
+    constexpr float Release = 1.12f;
+    const float Charge = bSpitting ? FMath::Clamp(Elapsed / Release, 0.f, 1.f) : 0.f;
+    const float Flash = Charge * (1.f - FMath::SmoothStep(Release, Release + .21f, Elapsed));
+    if (Flash > 0.f && PouchLights.IsEmpty())
+    {
+        for (const FName Bone : { FName(TEXT("pouch_1_L")), FName(TEXT("pouch_1_R")) })
+        {
+            const int32 Index = Skin->GetBoneIndex(Bone);
+            if (Index == INDEX_NONE)
+            {
+                continue;
+            }
+            // Place each light just outside the glossy sac, expressed in the moving pouch's space.
+            const FTransform Bind(Skin->GetSkeletalMeshAsset()->GetComposedRefPoseMatrix(Index));
+            const FVector Edge(FMath::Sign(Bind.GetLocation().X) * 21., 59., 41.);
+            auto* Light = NewObject<UPointLightComponent>(GetOwner());
+            Light->SetupAttachment(Skin, Bone);
+            Light->SetRelativeLocation(Bind.InverseTransformPosition(Edge));
+            Light->SetMobility(EComponentMobility::Movable);
+            Light->SetCastShadows(false);
+            Light->SetIntensityUnits(ELightUnits::Candelas);
+            Light->SetAttenuationRadius(63.f);
+            Light->SetVolumetricScatteringIntensity(0.f);
+            Light->SetIntensity(0.f);
+            Light->RegisterComponent();
+            PouchLights.Add(Light);
+        }
+    }
+    for (UPointLightComponent* Light : PouchLights)
+    {
+        if (Flash > 0.f)
+        {
+            Light->SetLightColor(FLinearColor(.045f + .23f * Charge, 1.f, .008f));
+            Light->SetIntensity(Flash * (2.f + 13.f * Flash * Flash));
+        }
+        if (Light->IsVisible() != (Flash > 0.f))
+        {
+            Light->SetVisibility(Flash > 0.f);
+        }
+    }
 }

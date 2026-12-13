@@ -1,5 +1,6 @@
 ﻿#include "NibblerVisualComponent.h"
 
+#include "BroodBody.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/CapsuleComponent.h"
@@ -188,4 +189,11 @@ FVector UNibblerVisualComponent::GetHeadLocation() const
         return Skin->GetSocketLocation(Head);
     }
     return GetOwner()->GetActorTransform().TransformPosition(FVector(28, 0, 7));
+}
+
+void UNibblerVisualComponent::LeaveBody()
+{
+    // The two rigs have different topology. Leave one intact skin even mid-reveal.
+    const bool bMutated = Mutant && Mutant->IsVisible() && (!Base->IsVisible() || LastRadius >= 30.f);
+    ABroodBody::Drop(bMutated ? Mutant.Get() : Base.Get(), bMutated ? 76.f : 0.f);
 }

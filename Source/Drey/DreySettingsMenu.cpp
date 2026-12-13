@@ -1,6 +1,9 @@
 #include "DreySettings.h"
 
 #include "DreyGameState.h"
+#include "DreySteam.h"
+#include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
 #include "Algo/IndexOf.h"
 #include "Orbital/OrbitalGameMode.h"
 #include "Orbital/DreyCrewComponent.h"
@@ -18,9 +21,9 @@
 
 namespace DreyMenu
 {
-    enum class ETab { Keys, Gameplay, Graphics, Audio };
-    enum class EDialog { None, Capture, Swap, Defaults, Display };
-    constexpr const TCHAR* Tabs[] = {TEXT("KEYBINDS"), TEXT("GAMEPLAY"), TEXT("GRAPHICS"), TEXT("AUDIO")};
+    enum class ETab { Session, Keys, Gameplay, Graphics, Audio };
+    enum class EDialog { None, Capture, Swap, Defaults, Display, Return, Quit };
+    constexpr const TCHAR* Tabs[] = {TEXT("SESSION"), TEXT("KEYBINDS"), TEXT("GAMEPLAY"), TEXT("GRAPHICS"), TEXT("AUDIO")};
     constexpr const TCHAR* Gameplay[] = {TEXT("MOUSE SENSITIVITY"), TEXT("FOCUS SENSITIVITY"), TEXT("INVERT VERTICAL LOOK"),
         TEXT("INVERT HORIZONTAL LOOK"), TEXT("FIELD OF VIEW"), TEXT("CAMERA SHAKE"), TEXT("SPRINT")};
     constexpr const TCHAR* Graphics[] = {TEXT("DISPLAY MODE"), TEXT("RESOLUTION"), TEXT("FRAME LIMIT"), TEXT("VSYNC"),
@@ -29,7 +32,8 @@ namespace DreyMenu
     constexpr const TCHAR* Quality[] = {TEXT("LOW"), TEXT("MEDIUM"), TEXT("HIGH"), TEXT("EPIC"), TEXT("CINEMATIC")};
     constexpr const TCHAR* Modes[] = {TEXT("FULLSCREEN"), TEXT("BORDERLESS"), TEXT("WINDOWED")};
     constexpr int32 Limits[] = {0, 30, 60, 90, 120, 144, 165, 240};
-    constexpr int32 Counts[] = {FDreyPreferences::NumKeys, UE_ARRAY_COUNT(Gameplay), UE_ARRAY_COUNT(Graphics), UE_ARRAY_COUNT(Audio)};
+    constexpr int32 KeyRows = (FDreyPreferences::NumKeys + 1) / 2;
+    constexpr int32 Counts[] = {3, FDreyPreferences::NumKeys, UE_ARRAY_COUNT(Gameplay), UE_ARRAY_COUNT(Graphics), UE_ARRAY_COUNT(Audio)};
     constexpr float BarStart = 738, BarEnd = 1350;
 
     struct FDisplay
@@ -102,7 +106,7 @@ class SDreySettings final : public SLeafWidget
     DreyMenu::FGraphics Video;
     DreyMenu::FDisplay Original;
     TArray<FIntPoint> Resolutions;
-    ETab Tab = ETab::Keys;
+    ETab Tab = ETab::Session;
     EDialog Dialog = EDialog::None;
     int32 Row = 0;
     int32 Conflict = INDEX_NONE;
@@ -220,7 +224,8 @@ private:
 
     void SelectTab(int32 Index)
     {
-        Tab = ETab((Index + 4) % 4);
+        constexpr int32 NumTabs = UE_ARRAY_COUNT(DreyMenu::Tabs);
+        Tab = ETab((Index + NumTabs) % NumTabs);
         Row = 0;
         Notice.Reset();
     }
@@ -272,8 +277,42 @@ private:
         Notice.Reset();
     }
 
+    int32 RowCount() const
+    {
+        if (Tab == ETab::Session && Lobby.IsValid()) return 2;
+        return DreyMenu::Counts[int32(Tab)];
+    }
+
+    void SessionAction()
+    {
+        if (Row == 0) Settings->Close();
+        else Dialog = Row == 1 && !Lobby.IsValid() ? EDialog::Return : EDialog::Quit;
+    }
+
     void Confirm()
     {
+        if (Dialog == EDialog::Return || Dialog == EDialog::Quit)
+        {
+            APlayerController* PC = Owner.Get();
+            if (!PC || DreyMenu::Leaving(PC->GetWorld())) return;
+            const bool bQuit = Dialog == EDialog::Quit;
+            Settings->Close(); // Restore input, audio and the standalone clock before travel.
+            if (bQuit)
+            {
+                UKismetSystemLibrary::QuitGame(PC, PC, EQuitPreference::Quit, false);
+            }
+            else if (PC->GetNetMode() == NM_Client)
+            {
+                auto* Steam = PC->GetGameInstance()->GetSubsystem<UDreySteam>();
+                if (Steam->Party() == UDreySteam::EParty::Guest) Steam->Leave();
+                else UGameplayStatics::OpenLevel(PC, TEXT("/Game/Orbital/Maps/L_Orbital"));
+            }
+            else if (auto* Mission = PC->GetWorld()->GetGameState<ADreyGameState>())
+            {
+                Mission->ReturnToLobby();
+            }
+            return;
+        }
         if (Dialog == EDialog::Display) { Apply(); return; }
         if (Dialog == EDialog::Swap) Swap(Draft.Keys[Row], Draft.Keys[Conflict]);
         if (Dialog == EDialog::Defaults)
@@ -301,7 +340,7 @@ private:
             }
             if (Tab == ETab::Audio)
             {
-                for (int32& Volume : Draft.Volume) Volume = 100;
+                for (int32 I = 0; I < UE_ARRAY_COUNT(Draft.Volume); ++I) Draft.Volume[I] = Defaults.Volume[I];
                 Draft.Mix(Owner->GetWorld());
             }
         }
@@ -411,22 +450,24 @@ FReply SDreySettings::OnKeyDown(const FGeometry&, const FKeyEvent& Event)
         else if (Key == EKeys::Enter) Confirm();
         return FReply::Handled();
     }
-    const int32 Count = Counts[int32(Tab)];
+    const int32 Count = RowCount();
     if (Key == EKeys::Escape) Settings->Close();
+    else if (Tab == ETab::Session && (Key == EKeys::Enter || Key == EKeys::SpaceBar)) SessionAction();
     else if (Key == EKeys::Enter) Apply();
-    else if (Key == EKeys::R) Dialog = EDialog::Defaults;
+    else if (Key == EKeys::R && Tab != ETab::Session) Dialog = EDialog::Defaults;
     else if (Key == EKeys::Tab) SelectTab(int32(Tab) + (Event.IsShiftDown() ? -1 : 1));
     else if (Key == EKeys::One) SelectTab(0);
     else if (Key == EKeys::Two) SelectTab(1);
     else if (Key == EKeys::Three) SelectTab(2);
     else if (Key == EKeys::Four) SelectTab(3);
+    else if (Key == EKeys::Five) SelectTab(4);
     else if (Key == EKeys::Up || Key == EKeys::Down)
         Row = (Row + Count + (Key == EKeys::Up ? -1 : 1)) % Count;
     else if (Tab == ETab::Keys)
     {
         if (Key == EKeys::Delete) Bind(FDreyPreferences().Keys[Row]);
         else if (Key == EKeys::SpaceBar) Dialog = EDialog::Capture;
-        else if (Key == EKeys::Left || Key == EKeys::Right) Row = Row < 6 ? FMath::Min(Row + 6, Count - 1) : Row - 6;
+        else if (Key == EKeys::Left || Key == EKeys::Right) Row = Row < DreyMenu::KeyRows ? FMath::Min(Row + DreyMenu::KeyRows, Count - 1) : Row - DreyMenu::KeyRows;
     }
     else if (Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::SpaceBar)
         Change(Key == EKeys::Left ? -1 : 1);
@@ -436,8 +477,8 @@ FReply SDreySettings::OnKeyDown(const FGeometry&, const FKeyEvent& Event)
 namespace DreyMenu
 {
     constexpr float Top = 254;
-    constexpr float Heights[] = {72, 62, 46, 101};
-    constexpr float TabWidth = 370;
+    constexpr float Heights[] = {101, 62, 62, 46, 101};
+    constexpr float TabWidth = (1526.f - 74.f) / UE_ARRAY_COUNT(Tabs);
 }
 
 int32 SDreySettings::RowAt(FVector2D Point) const
@@ -447,10 +488,10 @@ int32 SDreySettings::RowAt(FVector2D Point) const
     int32 Index = FMath::FloorToInt((Point.Y - Top) / Heights[int32(Tab)]);
     if (Tab == ETab::Keys)
     {
-        if (Index >= 6 || FMath::Abs(Point.X - 800) < 24) return INDEX_NONE;
-        if (Point.X > 800) Index += 6;
+        if (Index >= DreyMenu::KeyRows || FMath::Abs(Point.X - 800) < 24) return INDEX_NONE;
+        if (Point.X > 800) Index += DreyMenu::KeyRows;
     }
-    return Index < Counts[int32(Tab)] ? Index : INDEX_NONE;
+    return Index < RowCount() ? Index : INDEX_NONE;
 }
 
 FReply SDreySettings::OnMouseMove(const FGeometry& View, const FPointerEvent& Event)
@@ -484,16 +525,18 @@ FReply SDreySettings::OnMouseButtonDown(const FGeometry& View, const FPointerEve
         SelectTab(int32((P.X - 74) / TabWidth));
     else if (P.Y >= 810 && P.Y <= 887)
     {
-        if (P.X > 1190) Apply();
+        if (P.X > 1190 && Tab == ETab::Session) SessionAction();
+        else if (P.X > 1190) Apply();
         else if (P.X > 900) Settings->Close();
-        else if (P.X >= 74 && P.X < 535) Dialog = EDialog::Defaults;
+        else if (Tab != ETab::Session && P.X >= 74 && P.X < 535) Dialog = EDialog::Defaults;
     }
     else if (int32 Index = RowAt(P); Index != INDEX_NONE)
     {
         Row = Index;
-        if (Tab == ETab::Keys)
+        if (Tab == ETab::Session) SessionAction();
+        else if (Tab == ETab::Keys)
         {
-            if (P.X > (Row < 6 ? 714 : 1464)) Bind(FDreyPreferences().Keys[Row]);
+            if (P.X > (Row < DreyMenu::KeyRows ? 714 : 1464)) Bind(FDreyPreferences().Keys[Row]);
             else Dialog = EDialog::Capture;
         }
         else if (Slider(Row, Draft).Value)
@@ -545,33 +588,42 @@ int32 SDreySettings::OnPaint(const FPaintArgs&, const FGeometry& View, const FSl
     };
     for (float Y : {107.f, 196.f, 804.f})
         for (float X = 74; X < 1526; X += 16) Box(X,Y,9,1.6f,Ink.CopyWithNewOpacity(.65f));
-    Text(74,62,TEXT("ORBITAL > SETTINGS"),30,Ink);
+    const bool bSession = Tab == ETab::Session;
+    const bool bHost = Owner.IsValid() && Owner->GetNetMode() == NM_ListenServer;
+    Text(74,62,bSession ? TEXT("ORBITAL > SESSION") : TEXT("ORBITAL > SETTINGS"),30,Ink);
     const bool bMission = !Lobby.IsValid();
-    FString Context = FString(TEXT("BLACKPINE")) + Callsign;
+    FString Context = FString(bMission ? TEXT("BLACKPINE") : TEXT("LOBBY")) + Callsign;
     if (bMission) Context += bPausedByMenu ? TEXT("   /   PAUSED") : TEXT("   /   LIVE");
     Text(1526,62,Context,24,White,1);
-    for (int32 I = 0; I < 4; ++I)
+    for (int32 I = 0; I < UE_ARRAY_COUNT(Tabs); ++I)
     {
         const bool bActive = int32(Tab) == I;
         const float X = 74 + TabWidth * I;
-        if (bActive) Box(X,122,342,60,Ink);
+        if (bActive) Box(X,122,TabWidth - 12,60,Ink);
         Text(X + 20,152,FString::Printf(TEXT("%02d   %s"), I+1, Tabs[I]),28,bActive ? Paper : White);
     }
-    Text(1526,227,Tab == ETab::Keys ? TEXT("[ SPACE ] BIND    [ DEL ] RESET KEY") :
+    Text(1526,227,bSession ? TEXT("[ UP / DOWN ] SELECT") : Tab == ETab::Keys ? TEXT("[ SPACE ] BIND    [ DEL ] RESET KEY") :
         TEXT("[ LEFT / RIGHT ] ADJUST"),20,Ink,1);
     const float H = Heights[int32(Tab)];
-    for (int32 I = 0; I < Counts[int32(Tab)]; ++I)
+    for (int32 I = 0; I < RowCount(); ++I)
     {
         const bool bKeys = Tab == ETab::Keys;
-        const float X = bKeys && I >= 6 ? 824 : 74;
+        const float X = bKeys && I >= DreyMenu::KeyRows ? 824 : 74;
         const float W = bKeys ? 702 : 1452;
-        const float Y = Top + (bKeys ? I % 6 : I) * H;
+        const float Y = Top + (bKeys ? I % DreyMenu::KeyRows : I) * H;
         const bool Selected = I == Row;
         const bool Capture = Selected && Dialog == EDialog::Capture;
         if (Selected) Box(X, Y, W, H - 1, Highlight);
         Box(X, Y + H - 1, W, 1, Ink.CopyWithNewOpacity(.23f));
         const float Mid = Y + .5f * H;
         Text(X+14,Mid,FString::Printf(TEXT("%s%02d"), Selected ? TEXT("> ") : TEXT("  "), I+1),21,Ink);
+        if (bSession)
+        {
+            const TCHAR* Action = !I ? TEXT("RESUME") : I == 1 && bMission ? TEXT("RETURN TO LOBBY") : TEXT("EXIT GAME");
+            Text(X+106,Mid,Action,27,Selected ? Ink : White);
+            if (Selected) Text(1490,Mid,TEXT(">"),28,Ink,1);
+            continue;
+        }
         const FString Name = bKeys ? FString(Draft.Action(I)).ToUpper() :
             FString(Tab == ETab::Gameplay ? Gameplay[I] : Tab == ETab::Graphics ? Graphics[I] : DreyMenu::Audio[I]);
         Text(X+106,Mid,Name,27,Selected ? Ink : White);
@@ -606,6 +658,8 @@ int32 SDreySettings::OnPaint(const FPaintArgs&, const FGeometry& View, const FSl
     }
 
     FString Hint;
+    if (bSession && bMission)
+        Hint = bPausedByMenu ? TEXT("MISSION PAUSED.") : TEXT("THE MISSION CONTINUES WHILE THIS MENU IS OPEN.");
     if (Tab == ETab::Keys) Hint = TEXT("SELECT AN ACTION, THEN PRESS A KEY. ESC CANCELS.");
     if (Tab == ETab::Gameplay) Hint = Draft.bInvertY ? TEXT("MOVE THE MOUSE UP TO LOOK DOWN.") : TEXT("MOVE THE MOUSE UP TO LOOK UP.");
     if (Tab == ETab::Graphics) Hint = Row == 1 && Video.Display.Mode == EWindowMode::WindowedFullscreen ?
@@ -616,6 +670,17 @@ int32 SDreySettings::OnPaint(const FPaintArgs&, const FGeometry& View, const FSl
     {
         FString Message = Notice.IsEmpty() ? TEXT("PRESS A KEY OR MOUSE BUTTON.") : Notice;
         FString Choice;
+        if (Dialog == EDialog::Return)
+        {
+            Message = bHost ? TEXT("END THE MISSION FOR EVERYONE AND RETURN TO LOBBY?") :
+                TEXT("LEAVE THIS MISSION AND RETURN TO LOBBY?");
+            Choice = TEXT("RETURN");
+        }
+        if (Dialog == EDialog::Quit)
+        {
+            Message = bHost ? TEXT("DISCONNECT YOUR CREW AND EXIT TO DESKTOP?") : TEXT("EXIT TO DESKTOP?");
+            Choice = TEXT("EXIT");
+        }
         if (Dialog == EDialog::Defaults)
         {
             Message = FString::Printf(TEXT("RESTORE %s DEFAULTS?"), Tabs[int32(Tab)]);
@@ -638,9 +703,9 @@ int32 SDreySettings::OnPaint(const FPaintArgs&, const FGeometry& View, const FSl
         Text(1526,759,TEXT("[ ESC ] CANCEL"),22,White,1);
     }
     const auto Footer = White.CopyWithNewOpacity(Dialog == EDialog::None ? 1.f : .32f);
-    Text(74,848,TEXT("[ R ] RESTORE DEFAULTS"),24,Footer);
-    Text(1130,848,TEXT("[ ESC ] CANCEL"),24,Footer,1);
-    Text(1526,848,TEXT("[ ENTER ] APPLY CHANGES"),24,Dialog == EDialog::None ? Ink : Footer,1);
+    if (!bSession) Text(74,848,TEXT("[ R ] RESTORE DEFAULTS"),24,Footer);
+    Text(1130,848,bSession ? TEXT("[ ESC ] RESUME") : TEXT("[ ESC ] CANCEL"),24,Footer,1);
+    Text(1526,848,bSession ? TEXT("[ ENTER ] SELECT") : TEXT("[ ENTER ] APPLY CHANGES"),24,Dialog == EDialog::None ? Ink : Footer,1);
     return Layer + 2;
 }
 

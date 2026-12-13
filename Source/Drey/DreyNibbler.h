@@ -56,7 +56,7 @@ public:
     bool IsBroodAirborne() const { return State.bBroodAirborne; }
     static ADreyNibbler* LaunchBrood(UWorld* World, FVector Mouth, FVector Velocity);
     virtual void Landed(const FHitResult& Hit) override;
-    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage);
     FVector HeadLocation() const;
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -66,6 +66,9 @@ protected:
     static ADreyNibbler* SpawnAt(UWorld* World, FVector Feet, TSubclassOf<ADreyNibbler> Species, bool bMutant);
 
 private:
+    UFUNCTION(NetMulticast, Reliable)
+    void LeaveBody();
+
     void UpdateSize(float Elapsed);
 
     UPROPERTY(ReplicatedUsing=OnRep_State)
@@ -83,7 +86,7 @@ private:
     double NextBite = 0;
     bool bSteer = false;
     bool bBit = false;
-    int32 Health = 2;
+    int32 Health = 36;
 
     void Enter(EDreyNibblerPhase Phase);
     void Think(float Elapsed);

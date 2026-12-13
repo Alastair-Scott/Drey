@@ -2,9 +2,13 @@
 
 Open `/Game/Blackpine/Maps/L_Blackpine` in UE 5.9. Keep the level GameMode unset. The shared prefix selects DreyGameMode.
 
+## Forest, mist and spillway, 13 December 2026
+
+The [Phase 9 handoff](Weather.md) covers the replacement spruce stands, moving volumetric mist, open gates and the new waterfall.
+
 ## Industrial remnants, 13 December 2026
 
-The [latest route pass and gameplay capture positions](Remnants.md) cover removed signboards, guide posts, interrupted chain-link fencing, slack cables and caged lights. Follow the wet tyre tracks at the fork. The two relay letters, building and exit markings remain. Earlier screenshots below document the map before this pass.
+The [trail lighting pass and gameplay capture positions](Remnants.md) cover removed signboards, guide posts, interrupted chain-link fencing, slack cables and caged lights. Follow the wet tyre tracks at the fork. The two relay letters, building and exit markings remain. Earlier screenshots below document the map before this pass.
 
 ## Spillway drawbridge, 13 December 2026
 

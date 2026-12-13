@@ -32,6 +32,46 @@ namespace
         {TEXT("Creek"), {7075,3198,-433}, {9446,4688,-583}, FVector(49,27,0).GetSafeNormal()}
     };
 
+    struct FPackSite
+    {
+        FVector Centre;
+        FVector Forward;
+        int32 Min, Max;
+    };
+    const FPackSite Packs[2][3] = {
+        {{{8700,-8900,1375}, {2,-1,0}, 3,5}, {{13400,-12600,1940}, {5,-1,0}, 5,8},
+         {{19200,-12940,2000}, {1,0,0}, 4,7}},
+        {{{11400,4920,-600}, {7,1,0}, 3,5}, {{15800,4810,-560}, {6,-1,0}, 5,8},
+         {{20400,3890,-440}, {3,-1,0}, 4,7}}
+    };
+
+    // Centreline bends from valley.py, in ascending X. Stop at the mill approaches.
+    const FVector RidgeBends[] = {
+        {8900,-9000,1400}, {11700,-12300,1900}, {16200,-13100,2000}, {20000,-12900,2000},
+        {22200,-11200,1700}, {22800,-8800,1200}, {24400,-7000,600}
+    };
+    const FVector CreekBends[] = {
+        {13400,5200,-600}, {19600,4200,-500}, {22200,3200,-300}, {24800,-300,500}, {25400,-1100,600}
+    };
+    const TConstArrayView<FVector> PackLanes[] = {RidgeBends, CreekBends};
+
+    FVector PackSample(int32 Route, FVector Start, double Ahead, double Across)
+    {
+        for (const FVector& Bend : PackLanes[Route])
+        {
+            if (Bend.X <= Start.X) continue;
+            const double Length = FVector::Dist2D(Start, Bend);
+            if (Ahead <= Length)
+            {
+                const FVector Tangent = (Bend - Start) / Length;
+                return Start + Tangent * Ahead + FVector(-Tangent.Y, Tangent.X, 0) * Across;
+            }
+            Ahead -= Length;
+            Start = Bend;
+        }
+        return Start;
+    }
+
     const FBox Yard(FVector(24400,-5600,300), FVector(29400,-2000,1000));
     const FVector Reinforcements[] = {
         {25600,-5550,600}, {28400,-2100,600}, {28200,-5200,600},
@@ -252,6 +292,7 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
     {
         if (Turned[I])
         {
+            if (CurrentWave < MillWave) UpdatePack(I, Crew);
             continue;
         }
 
@@ -278,6 +319,7 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
             }
 
             Turned[I] = true;
+            PackReady[I] = GetWorld()->GetTimeSeconds() + FMath::FRandRange(6.f, 7.5f);
             for (ADreyCharacter* Viewer : Crew)
             {
                 if (FVector::DistSquared(Viewer->GetActorLocation(), Subject->GetActorLocation()) < 4000.0*4000.0 &&
@@ -295,6 +337,92 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
 }
 
 // Both the pulse and the mouth use the same live count, including animals still in the air.
+void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacter*> Crew)
+{
+    const double Now = GetWorld()->GetTimeSeconds();
+    int32& Index = NextPack[Route];
+    if (Index >= UE_ARRAY_COUNT(Packs[Route]) || Now < PackReady[Route]) return;
+    const FPackSite& Site = Packs[Route][Index];
+    const FVector Forward = Site.Forward.GetSafeNormal();
+    int32 Strength = 0;
+    double Lead = -DBL_MAX;
+    for (const auto* Player : Crew)
+    {
+        const FVector Offset = Player->GetActorLocation() - Site.Centre;
+        if (FMath::Abs(Offset.Y) > 2800 || FMath::Abs(Offset.Z) > 1100) continue;
+        Lead = FMath::Max(Lead, Offset.Dot(Forward));
+        if (Offset.SizeSquared2D() < 2800. * 2800.)
+        {
+            ++Strength;
+        }
+    }
+    if (Lead > 1600) { ++Index; return; } // Never catch up missed groups at the mill.
+    if (!Strength || Lead < -600) return;
+
+    auto* Nav = UNavigationSystemV1::GetCurrent(GetWorld());
+    if (!Nav) return;
+    // Leave room to disengage. Survivors also count against the opening mill caps.
+    int32 Active = 0;
+    for (const auto& Ref : Swarm)
+        if (Ref.IsValid() && FVector::Dist2D(Ref->GetActorLocation(), Site.Centre) < 6000) ++Active;
+    const int32 Count = FMath::Min(FMath::RandRange(Site.Min, Site.Max) + 2 * (Strength - 1),
+        6 + 2 * Strength - Active);
+    const bool bFinal = Index == UE_ARRAY_COUNT(Packs[Route]) - 1;
+    int32 Added = 0;
+    bool bSpecial = false;
+    int32 Front = 0;
+    const auto AheadOfLead = [&](const FVector& Point)
+    {
+        return (Point - Site.Centre).Dot(Forward) - Lead;
+    };
+    const double Bank = FMath::RandBool() ? 1. : -1.;
+    for (int32 Attempt = 0; Attempt < 72 && (Added < Count || (bFinal && !bSpecial && Count > 0)); ++Attempt)
+    {
+        // Search concealed verges first, then follow the bend out beyond the suit beam.
+        const bool bVerge = Attempt < 20;
+        const double Reach = bVerge ? FMath::FRandRange(1700.f, 3100.f) : FMath::FRandRange(4450.f, 5550.f);
+        const double Across = bVerge ? FMath::FRandRange(280.f, 510.f) : FMath::FRandRange(70.f, 340.f);
+        const FVector Sample = PackSample(Route, Site.Centre, Lead + Reach, Attempt % 2 ? Across * Bank : -Across * Bank);
+        FNavLocation Spot;
+        if (!Nav->ProjectPointToNavigation(Sample, Spot, FVector(170,170,650))) continue;
+        FHitResult Floor;
+        const FVector Lift(0,0,90);
+        if (!GetWorld()->LineTraceSingleByObjectType(Floor, Spot.Location + Lift, Spot.Location - Lift,
+            FCollisionObjectQueryParams(ECC_WorldStatic)) || Floor.ImpactNormal.Z < .74) continue;
+        const FVector Feet = Floor.ImpactPoint;
+        if (AheadOfLead(Feet) < 800 || CrewNear(Crew, Feet, 1050)) continue;
+        // Measure actual separation after projection. A switchback can cut the sight distance sharply.
+        const bool bDistant = !CrewNear(Crew, Feet, 4200);
+        if (!bDistant && !Concealed(Crew, Feet, 53)) continue;
+        if (bFinal && !bSpecial && !CrewNear(Crew, Feet, 1400) && (bDistant || Concealed(Crew, Feet, 100)))
+        {
+            if (auto* Enemy = ADreyHeavy::Spawn(*this, Feet, EKind::Springheel))
+            {
+                Specials.Add(Enemy);
+                Front += AheadOfLead(Enemy->GetActorLocation()) > 0 ? 1 : 0;
+                bSpecial = true;
+                continue;
+            }
+        }
+        if (Added >= Count) continue;
+        if (auto* Mutant = ADreyNibbler::Spawn(GetWorld(), Feet, true))
+        {
+            Swarm.Add(Mutant);
+            Front += AheadOfLead(Mutant->GetActorLocation()) > 0 ? 1 : 0;
+            ++Added;
+        }
+    }
+    if (!Added && !bSpecial)
+    {
+        PackReady[Route] = Now + .65;
+        return;
+    }
+    ++Index;
+    PackReady[Route] = Now + FMath::FRandRange(5.f, 7.f);
+    UE_LOG(LogTemp, Display, TEXT("Blackpine: %s pack %d crew=%d released=%d springheel=%d t=%.2f front=%d rear=%d"),
+        Trails[Route].Name, Index, Strength, Added, bSpecial, Now, Front, Added + int32(bSpecial) - Front);
+}
+
 int32 ABlackpineEncounters::SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const
 {
     Nearby = 0;

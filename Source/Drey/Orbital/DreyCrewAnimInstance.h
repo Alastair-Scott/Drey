@@ -13,7 +13,8 @@ class UDreyCrewAnimInstance : public UAnimSingleNodeInstance
 
 public:
     void SetRollPose(const FVector& MeshDirection, float Progress);
-    void SetPulsePose(EDreyLoadout Kit, float Weight, float Pitch, float Kick);
+    void SetCombatPose(EDreyLoadout Kit, float Weight, float Pitch, float Kick,
+        float ReloadProgress, float ReloadWeight);
 
 protected:
     virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;

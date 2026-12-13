@@ -333,7 +333,7 @@ def fixed_span():
             box(x,y,6.025,1.6,.17,.02,amber)
 
 
-def mill(span=fixed_span, cabinets=((272,-46),(291,-33))):
+def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False):
     # Turbine hall faces south across the spillway and the bridge.
     box(295,-67,7,44,23,9,steel)
     box(295,-67,15.3,43,23,8,dark)
@@ -352,7 +352,7 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33))):
         pole((295,-50.8,13.5),(295+4.54*cos(a),-50.8,13.5+4.54*sin(a)),.29,brass)
     for x in (300,306,312,318,324,330):
         box(x,-49,1.5,1.74,14,17,rock)
-        if x<330:
+        if x<330 and not open_gates:
             box(x+3,-48,2,4.3,10,12,water)
             box(x+3,-42.7,1.6,4.2,.85,12,tint(water,1.8))
     for x in (276,314):

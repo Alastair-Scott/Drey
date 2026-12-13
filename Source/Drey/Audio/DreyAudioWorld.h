@@ -6,6 +6,7 @@
 #include "DreyAudioWorld.generated.h"
 
 class AActor;
+class ACharacter;
 class ADreyCharacter;
 class ADreyGameState;
 class UAudioComponent;
@@ -36,13 +37,26 @@ public:
     void MillWarning(FVector Origin, float Elapsed);
     void Roll(FVector Origin);
     void Shot(FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);
+    void Reload(FVector Origin, EDreyLoadout Kit, bool bComplete);
     void Heal(FVector Origin);
     void Pool(FVector Origin);
     void Impact(FName Name, FVector Origin, float Gain);
 
 private:
+    struct FCreatureStride
+    {
+        TOptional<FVector> Last;
+        double Travel = 0;
+        bool bAirborne = false;
+        bool bFore = false;
+
+        bool Contact(const ACharacter& Animal, double StepCm, bool bFlying = false);
+    };
+
     struct FVoice
     {
+        FCreatureStride Stride;
+        double TouchdownAt = 0;
         TOptional<EDreyNibblerPhase> Phase;
         TWeakObjectPtr<UAudioComponent> Call;
         float NextCall = 0.f;
@@ -55,6 +69,7 @@ private:
 
     struct FHeavyVoice
     {
+        FCreatureStride Stride;
         TWeakObjectPtr<UAudioComponent> Call;
         EDreyQueenAction QueenAction{};
         bool bActing = false;
@@ -96,17 +111,29 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<USoundAttenuation> Yard;
     UPROPERTY(Transient)
+    TObjectPtr<USoundAttenuation> Spillway;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundAttenuation> PawRange;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundAttenuation> ThudRange;
+    UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Calls;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Pounces;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Steps;
     UPROPERTY(Transient)
+    TObjectPtr<USoundConcurrency> Paws;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundConcurrency> Thuds;
+    UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Rolls;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Impacts;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Shots;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundConcurrency> Reloads;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Confirmations;
     UPROPERTY(Transient)
@@ -115,6 +142,8 @@ private:
     TObjectPtr<USoundConcurrency> HeavyCalls;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> SpringheelCalls;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundConcurrency> GallnutCalls;
 
     TArray<TWeakObjectPtr<UAudioComponent>> Pools;
     TMap<TWeakObjectPtr<ADreyHeavy>, FHeavyVoice> Heavies;
@@ -123,6 +152,8 @@ private:
     TWeakObjectPtr<UAudioComponent> Bed;
     TWeakObjectPtr<UAudioComponent> Rain;
     TWeakObjectPtr<UAudioComponent> Creek;
+    TWeakObjectPtr<UAudioComponent> Falls;
+    float FallsGain = 0.f;
     TWeakObjectPtr<UAudioComponent> Wildlife;
     TWeakObjectPtr<UAudioComponent> Descent;
     TWeakObjectPtr<UAudioComponent> Turbine;
@@ -149,6 +180,8 @@ private:
     double NextHit = 0;
     double NextRattle = 0;
     double NextPounce = 0;
+    double NextPaw = 0;
+    double NextThud = 0;
 #if WITH_EDITOR
     bool bCapturing = false;
 #endif
@@ -180,4 +213,5 @@ private:
     void Mission(const ADreyGameState& State, const FVector& Listener);
     void StopMusic(float Fade);
     void Footsteps(const FVector& Listener);
+    void CreatureFootsteps(const FVector& Listener, double Now);
 };

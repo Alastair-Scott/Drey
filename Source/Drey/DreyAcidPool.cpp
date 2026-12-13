@@ -73,11 +73,11 @@ ADreyAcidPool::ADreyAcidPool()
     Light->SetupAttachment(GetRootComponent());
     Light->SetRelativeLocation(FVector(0,0,46));
     Light->SetCastShadows(false);
-    Light->SetLightColor(FLinearColor(.2f,1.f,.015f));
+    Light->SetLightColor(FLinearColor(.10f,1.f,.012f));
     Light->SetIntensityUnits(ELightUnits::Candelas);
-    Light->SetIntensity(16.f);
-    Light->SetAttenuationRadius(320.f);
-    Light->SetVolumetricScatteringIntensity(0.f);
+    Light->SetIntensity(78.f);
+    Light->SetAttenuationRadius(485.f);
+    Light->SetVolumetricScatteringIntensity(.22f);
 }
 
 #if WITH_EDITOR
@@ -96,9 +96,9 @@ void ADreyAcidPool::BeginPlay()
     Super::BeginPlay();
     if (GetNetMode() != NM_DedicatedServer)
     {
-        Film->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(.07,.67,.012));
-        Depths->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(.025,.28,.007));
-        Bubbles->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(.75,3.5,.05));
+        Film->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(.26,4.6,.014));
+        Depths->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(.035,.92,.008));
+        Bubbles->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(2.8,10,.09));
 
         // Overlapping lobes keep the edge broken but inside the 2 m hit test.
         Film->AddInstance(Patch(FVector(0,0,1), 15, FVector(150,133,2.7)));
@@ -126,7 +126,7 @@ void ADreyAcidPool::BeginPlay()
         if (UMaterialInstanceDynamic* Slime = Spatter->CreateDynamicMaterialInstance())
         {
             Slime->SetVectorParameterValue(TEXT("Tint"), FLinearColor(.2f,.6f,.01f));
-            Slime->SetVectorParameterValue(TEXT("Glow"), FLinearColor(.4f,3.f,.03f));
+            Slime->SetVectorParameterValue(TEXT("Glow"), FLinearColor(.65f,5.f,.03f));
         }
     }
 }

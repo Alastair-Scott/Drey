@@ -6,8 +6,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import valley as v
 from valley import box, pole, steel, silver, dark, amber, rust, red, warm
 
-remnants = '--remnants' in sys.argv
-v.OUT = v.OUT / ('Phase8' if remnants else 'Spillway')
+falls = '--falls' in sys.argv
+remnants = falls or '--remnants' in sys.argv
+v.OUT = v.OUT / ('Phase9' if falls else 'Phase8' if remnants else 'Spillway')
 v.OUT.mkdir(exist_ok=True)
 cabinets = [(249,-51),(291,-24)]
 hinges = {'BridgeWest':(296,-28,6),'BridgeEast':(334,-28,6)}
@@ -100,7 +101,9 @@ def omit_board(x,y,z,yaw,text,*args):
 
 
 def selective(name,*args,**kwargs):
-    if remnants and name in replacements:
+    if falls and name=='SM_SpillwayMill':
+        export('SM_Headworks')
+    elif not falls and remnants and name in replacements:
         export(replacements[name])
     elif name=='SM_SpillwayMill':
         export('SM_BasculeMill')
@@ -118,7 +121,9 @@ if remnants:
     v.board=omit_board
 v.hollow(retired['posts'] if remnants else None)
 v.streams()
-v.mill(abutments,cabinets)
+v.mill(abutments,cabinets,open_gates=falls)
+if falls:
+    sys.exit(0)
 v.lab()
 v.pad()
 v.export=export

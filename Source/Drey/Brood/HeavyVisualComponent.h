@@ -6,6 +6,7 @@
 #include "HeavyVisualComponent.generated.h"
 
 class UAnimSequence;
+class UPointLightComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
@@ -35,10 +36,16 @@ class DREY_API UHeavyVisualComponent : public UActorComponent
 public:
     UHeavyVisualComponent();
     void UpdatePose(EDreyHeavyKind Kind, bool bActing, float Elapsed);
+    void LeaveBody();
     FVector GetHeadLocation() const;
     FVector GetMouthLocation() const;
 
 private:
+    void UpdatePouches(float Elapsed, bool bSpitting);
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UPointLightComponent>> PouchLights;
+
     UPROPERTY()
     TMap<EDreyHeavyKind, FDreyHeavyArt> Art;
 

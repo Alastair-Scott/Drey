@@ -29,11 +29,14 @@ public:
 private:
     int32 SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const;
     void UpdateTrails(TConstArrayView<ADreyCharacter*> Crew);
+    void UpdatePack(int32 Route, TConstArrayView<ADreyCharacter*> Crew);
     void UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
 
     TWeakObjectPtr<ADreySquirrel> Foragers[4];
     TWeakObjectPtr<ADreyNibbler> Subjects[2];
     bool Turned[2] = {};
+    int32 NextPack[2] = {};
+    double PackReady[2] = {};
     TSet<TWeakObjectPtr<APlayerController>> Witnesses;
 
     double RegroupUntil = -1;

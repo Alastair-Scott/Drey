@@ -69,9 +69,9 @@ namespace
             {
                 P.Keys[I] = FKey(FName(*Value));
             }
-            else if (I == int32(EDreyBind::Medkit) && Used.Contains(P.Keys[I]))
+            else if (Used.Contains(P.Keys[I]))
             {
-                // Older profiles could already have Q assigned. Preserve those bindings.
+                // Older profiles may already use a new action's default key. Preserve those bindings.
                 const FDreyPreferences Defaults;
                 for (const FKey& Fallback : Defaults.Keys)
                 {
@@ -99,7 +99,7 @@ namespace
 
 FDreyPreferences::FDreyPreferences()
     : Keys{EKeys::W, EKeys::S, EKeys::A, EKeys::D, EKeys::SpaceBar, EKeys::LeftShift,
-        EKeys::LeftControl, EKeys::E, EKeys::F, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Q}
+        EKeys::LeftControl, EKeys::E, EKeys::F, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Q, EKeys::R}
 {
 }
 
@@ -107,7 +107,7 @@ const TCHAR* FDreyPreferences::Action(int32 Index)
 {
     static constexpr const TCHAR* Names[] = {
         TEXT("Forward"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Jump"), TEXT("Sprint"),
-        TEXT("Roll"), TEXT("Interact"), TEXT("Torch"), TEXT("Fire"), TEXT("Focus"), TEXT("Medkit")
+        TEXT("Roll"), TEXT("Interact"), TEXT("Torch"), TEXT("Fire"), TEXT("Focus"), TEXT("Medkit"), TEXT("Reload")
     };
     static_assert(UE_ARRAY_COUNT(Names) == NumKeys);
     return Names[Index];

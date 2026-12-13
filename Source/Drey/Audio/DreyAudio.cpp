@@ -98,6 +98,12 @@ namespace DreyAudio
             Mix->Shot(Origin, Loadout, bHit, bCritical);
     }
 
+    void PlayReload(UWorld* World, FVector Origin, EDreyLoadout Kit, bool bComplete)
+    {
+        if (auto* Mix = Mixer(World))
+            Mix->Reload(Origin, Kit, bComplete);
+    }
+
     void PlayHeal(UWorld* World, FVector Origin)
     {
         if (auto* Mix = Mixer(World))
@@ -271,6 +277,9 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         Nearby = Range(440.f, 2200.f);
         Reveal = Range(3200.f, 4500.f);
         Yard = Range(2500.f, 6200.f);
+        Spillway = Range(900.f, 4300.f);
+        PawRange = Range(1600.f, 4500.f);
+        ThudRange = Range(1800.f, 5600.f);
         // Separate budgets keep a swarm or four sprinting players from stealing special cues.
         auto Budget = [this](int32 Limit)
         {
@@ -283,13 +292,17 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         Calls = Budget(2);
         Pounces = Budget(2);
         Steps = Budget(5);
+        Paws = Budget(2);
+        Thuds = Budget(3);
         Rolls = Budget(4);
         Impacts = Budget(4);
         Shots = Budget(6);
+        Reloads = Budget(4);
         Confirmations = Budget(2);
         Acid = Budget(2);
         HeavyCalls = Budget(3);
         SpringheelCalls = Budget(2);
+        GallnutCalls = Budget(2);
     }
     UE_LOG(LogDreyAudio, Display, TEXT("%s audio loaded %d waves"), *Map, Waves.Num());
 }
@@ -301,7 +314,7 @@ void UDreyAudioWorld::OnWorldEndPlay(UWorld& World)
 #endif
     bBlackpine = bOrbital = false;
     StopMusic(0.f);
-    for (auto Layer : {Bed, Rain, Creek, Wildlife, Descent, Turbine, Alarm, LobbyMusic})
+    for (auto Layer : {Bed, Rain, Creek, Falls, Wildlife, Descent, Turbine, Alarm, LobbyMusic})
     {
         if (Layer.IsValid()) Layer->Stop();
     }
@@ -360,7 +373,8 @@ UAudioComponent* UDreyAudioWorld::PlayAt(USoundClass* Channel, USoundWave* Sound
     Audio->SoundClassOverride = Channel;
     Audio->SetVolumeMultiplier(Gain);
     Audio->SetPitchMultiplier(Pitch);
-    if (Group == HeavyCalls.Get() || Group == SpringheelCalls.Get() || Range == Yard.Get())
+    if (Group == HeavyCalls.Get() || Group == SpringheelCalls.Get() ||
+        Group == GallnutCalls.Get() || Range == Yard.Get())
     {
         Audio->bOverridePriority = true;
         Audio->Priority = 4.f;
@@ -485,20 +499,18 @@ void UDreyAudioWorld::Forest(const FVector& Listener, float DeltaTime)
         LastShelter = Shelter;
     }
 
+    if (Falls.IsValid())
+    {
+        const float Rush = (Now < CombatUntil || Now < SwarmUntil ? .19f : .49f) * Ambience;
+        const float Gain = FMath::FInterpConstantTo(FallsGain, Rush, DeltaTime, Rush < FallsGain ? 2.8f : .44f);
+        if (Gain != FallsGain) Falls->SetVolumeMultiplier(Gain);
+        FallsGain = Gain;
+    }
+
     if (Now < NextMovement) return;
     NextMovement = Now + .05;
     Footsteps(Listener);
-    for (auto It = Heavies.CreateIterator(); It; ++It)
-        if (!It.Key().IsValid()) It.RemoveCurrent();
-    int32 NearbyHostiles = 0;
-    for (auto It = Voices.CreateIterator(); It; ++It)
-    {
-        if (!It.Key().IsValid()) It.RemoveCurrent();
-        else if (It.Value().bInPack) ++NearbyHostiles;
-    }
-    // Hold through brief gaps in a wave without changing the mix for distant squadmates.
-    if (NearbyHostiles >= 4) CombatUntil = Now + 2.25;
-    if (NearbyHostiles >= 12) SwarmUntil = Now + 3.0;
+    CreatureFootsteps(Listener, Now);
 
     const FVector Water = DreyAudio::WaterPoint(Listener);
     const double Distance = FVector::Dist(Listener, Water);
@@ -514,6 +526,29 @@ void UDreyAudioWorld::Forest(const FVector& Listener, float DeltaTime)
             Creek.Reset();
         }
         else Creek->SetWorldLocation(Water);
+    }
+
+    // One source along the five curtains, halfway down to the plunge pool.
+    const FVector Curtain(FMath::Clamp(Listener.X, 30300.0, 32700.0), -4020, 150);
+    const double ToFalls = FVector::DistSquared(Listener, Curtain);
+    if (!Falls.IsValid() && ToFalls < FMath::Square(4000.0))
+    {
+        FallsGain = .01f;
+        Falls = PlayAt(Environment, Wave(TEXT("Creek_Loop")), Curtain, FallsGain, .62f, 5.4f, Spillway);
+        if (Falls.IsValid())
+        {
+            Falls->SetLowPassFilterEnabled(true);
+            Falls->SetLowPassFilterFrequency(1650.f);
+        }
+    }
+    if (Falls.IsValid())
+    {
+        if (ToFalls > FMath::Square(4300.0))
+        {
+            Falls->Stop();
+            Falls.Reset();
+        }
+        else Falls->SetWorldLocation(Curtain);
     }
 
     if (bQuiet || Now < CombatUntil || Now < ThreatUntil || Now < SwarmUntil || Shelter >= .5f) return;
@@ -631,6 +666,139 @@ void UDreyAudioWorld::Footsteps(const FVector& Listener)
     }
 }
 
+bool UDreyAudioWorld::FCreatureStride::Contact(const ACharacter& Animal, double StepCm, bool bFlying)
+{
+    const auto* Motion = Animal.GetCharacterMovement();
+    const FVector Here = Animal.GetActorLocation();
+    const double Moved = Last.IsSet() ? FVector::Dist2D(Last.GetValue(), Here) : 0.;
+    Last = Here;
+    const bool bWasAirborne = bAirborne;
+    bAirborne = bFlying || Motion->IsFalling();
+    if (bAirborne || !Motion->IsMovingOnGround() || Moved > 150.)
+    {
+        Travel = 0;
+        return false;
+    }
+    if (bWasAirborne) return true;
+    if (Moved < 1. || Animal.GetVelocity().SizeSquared2D() < 25.) return false;
+    Travel += Moved;
+    if (Travel < StepCm) return false;
+    Travel = FMath::Fmod(Travel, StepCm);
+    bFore = !bFore;
+    return true;
+}
+
+void UDreyAudioWorld::CreatureFootsteps(const FVector& Listener, double Now)
+{
+    // Consume every contact, but allocate only the closest in each group per movement tick.
+    const bool bQuiet = Now < QuietUntil;
+    const float Duck = Now < WarningUntil ? .32f : Now < SwarmUntil ? .72f : 1.f;
+    int32 NearbyHostiles = 0;
+    double PawDistance = FMath::Square(4500.0);
+    ADreyNibbler* Paw = nullptr;
+    bool bLanding = false;
+    bool bFore = false;
+    for (auto It = Voices.CreateIterator(); It; ++It)
+    {
+        auto* Animal = It.Key().Get();
+        if (!Animal)
+        {
+            It.RemoveCurrent();
+            continue;
+        }
+        FVoice& Voice = It.Value();
+        if (Voice.bInPack) ++NearbyHostiles;
+        if (!Animal->IsHostile()) continue;
+
+        bool bLand = Voice.Stride.bAirborne;
+        if (Voice.Phase.IsSet() && Voice.Phase.GetValue() == EDreyNibblerPhase::Attack)
+        {
+            if (Voice.TouchdownAt <= 0 || Now < Voice.TouchdownAt) continue;
+            bLand = Now - Voice.TouchdownAt < .15 && Animal->GetCharacterMovement()->IsMovingOnGround();
+            Voice.TouchdownAt = 0;
+            if (!bLand) continue;
+        }
+        // Two groups of paw contacts in a 300 ms bound at 625 cm/s.
+        else if (!Voice.Stride.Contact(*Animal, Voice.Stride.bFore ? 54. : 133., Animal->IsBroodAirborne()))
+            continue;
+
+        const double D = FVector::DistSquared(Listener, Animal->GetActorLocation());
+        if (D >= PawDistance) continue;
+        PawDistance = D;
+        Paw = Animal;
+        bLanding = bLand;
+        bFore = Voice.Stride.bFore;
+    }
+    // Hold through brief gaps in a wave without reacting to distant squadmates.
+    if (NearbyHostiles >= 4) CombatUntil = Now + 2.25;
+    if (NearbyHostiles >= 12) SwarmUntil = Now + 3.0;
+    if (Paw && !bQuiet && Now >= NextPaw)
+    {
+        NextPaw = Now + (Now < SwarmUntil ? .11 : .065);
+        const FName Name = bFore ? TEXT("ForestStep_01") : TEXT("ForestStep_03");
+        const float Pitch = (bLanding ? 1.17f : bFore ? 1.82f : 1.54f) * FMath::FRandRange(.96f, 1.04f);
+        const FVector Feet = Paw->GetCharacterMovement()->GetActorFeetLocation();
+        if (auto* Tap = PlayAt(Effects, Wave(Name), Feet, (bLanding ? .48f : .43f) * Duck, Pitch, 0.f, PawRange, Paws))
+        {
+            Tap->SetHighPassFilterEnabled(true);
+            Tap->SetHighPassFilterFrequency(bLanding ? 85.f : 240.f);
+            Tap->FadeOut(bLanding ? .19f : .115f, 0.f);
+        }
+    }
+
+    // Match HeavyVisualComponent's pursuit cycles. The biped plants twice per cycle.
+    double ThudDistance = FMath::Square(5600.0);
+    ADreyHeavy* Heavy = nullptr;
+    bool bHeavyLanding = false;
+    for (auto It = Heavies.CreateIterator(); It; ++It)
+    {
+        auto* Animal = It.Key().Get();
+        if (!Animal)
+        {
+            It.RemoveCurrent();
+            continue;
+        }
+        FHeavyVoice& Voice = It.Value();
+        // The charge clips contain their own stamps. SpringLand owns the vault impact.
+        if (Voice.bActing)
+        {
+            Voice.Stride = FCreatureStride{};
+            continue;
+        }
+        const auto Kind = Animal->Kind;
+        const double Cycle = Kind == EDreyHeavyKind::Springheel ? 90.625 :
+            Kind == EDreyHeavyKind::Bulwark ? 75. : Kind == EDreyHeavyKind::Gallnut ? 39.51 : 106.;
+        const bool bLand = Voice.Stride.bAirborne;
+        if (!Voice.Stride.Contact(*Animal, Cycle * DreySize::HeavyScale(Kind))) continue;
+        const double D = FVector::DistSquared(Listener, Animal->GetActorLocation());
+        if (D >= ThudDistance) continue;
+        ThudDistance = D;
+        Heavy = Animal;
+        bHeavyLanding = bLand;
+    }
+    if (!Heavy || bQuiet || Now < NextThud) return;
+    NextThud = Now + .12;
+    const FVector Feet = Heavy->GetCharacterMovement()->GetActorFeetLocation();
+    auto Thump = [&](FName Name, float Gain, float Pitch, float Fade)
+    {
+        Gain *= Duck * (bHeavyLanding ? 1.32f : 1.f);
+        Pitch *= FMath::FRandRange(.94f, 1.06f);
+        if (auto* Hit = PlayAt(Effects, Wave(Name), Feet, Gain, Pitch, 0.f, ThudRange, Thuds))
+        {
+            Hit->SetLowPassFilterEnabled(true);
+            Hit->SetLowPassFilterFrequency(1600.f);
+            Hit->FadeOut(Fade, 0.f);
+        }
+    };
+    switch (Heavy->Kind)
+    {
+    case EDreyHeavyKind::Springheel: Thump(TEXT("SpringLand"), .27f, 1.31f, .17f); break;
+    case EDreyHeavyKind::Bulwark:    Thump(TEXT("QueenHalt"), .37f, 1.22f, .30f); break;
+    case EDreyHeavyKind::Gallnut:    Thump(TEXT("SpringLand"), .32f, .92f, .24f); break;
+    case EDreyHeavyKind::Matriarch:  Thump(TEXT("QueenHalt"), .46f, .91f, .40f); break;
+    }
+}
+
 void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase, float Elapsed)
 {
     using PhaseType = EDreyNibblerPhase;
@@ -650,6 +818,9 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
         if (Voice.Call.IsValid()) Voice.Call->FadeOut(.04f, 0.f);
         Voice = FVoice{};
         Voice.Phase = Phase;
+        // Attack lifts the mesh only. The capsule keeps moving along the ground.
+        if (Phase == PhaseType::Attack && Elapsed < .49f)
+            Voice.TouchdownAt = Now + .49 - Elapsed;
         Voice.NextCall = Elapsed + FMath::FRandRange(.06f, .74f);
         if (bTrailForage)
             Voice.NextCall = Elapsed + FMath::Clamp(float((Distance - 3150) / 500), .05f, 2.45f);
@@ -794,6 +965,40 @@ void UDreyAudioWorld::Shot(FVector Origin, EDreyLoadout Loadout, bool bHit, bool
     }
 }
 
+void UDreyAudioWorld::Reload(FVector Origin, EDreyLoadout Kit, bool bComplete)
+{
+    if (!bBlackpine || bEnded) return;
+    const double Now = GetWorld()->GetTimeSeconds();
+    const float Duck = Now < QuietUntil ? .25f : Now < WarningUntil ? .42f : 1.f;
+    auto Slice = [&](FName Name, float Gain, float Pitch, float Offset, float Fade)
+    {
+        if (auto* Sound = PlayAt(Effects, Wave(Name), Origin, Gain * Duck, Pitch, Offset, Nearby, Reloads))
+            Sound->FadeOut(Fade, 0.f);
+    };
+
+    // Only the success callback closes the sound. An interrupted action needs no timer cleanup.
+    switch (Kit)
+    {
+    case EDreyLoadout::Lead:
+        if (bComplete) Slice(TEXT("PodLatch"), .26f, 1.43f, 0.f, .12f);
+        else Slice(TEXT("Harness"), .32f, 1.10f, 0.f, .25f);
+        break;
+    case EDreyLoadout::Scout:
+        // A completion and the next start can arrive together.
+        if (bComplete) Slice(TEXT("Harness"), .24f, FMath::FRandRange(1.21f, 1.34f), .13225f, .10f);
+        break;
+    case EDreyLoadout::Heavy:
+        if (bComplete) Slice(TEXT("Relay"), .33f, .82f, 0.f, .39f);
+        else Slice(TEXT("Harness"), .37f, .62f, 0.f, .54f);
+        break;
+    case EDreyLoadout::Medic:
+        // Isolate the soft pressure release and the steel tap, clear of the heal tone.
+        if (bComplete) Slice(TEXT("Medkit"), .28f, 1.32f, 0.f, .11f);
+        else Slice(TEXT("Medkit"), .38f, .88f, .149f, .22f);
+        break;
+    }
+}
+
 void UDreyAudioWorld::Heal(FVector Origin)
 {
     if (!bBlackpine || bEnded) return;
@@ -870,7 +1075,9 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
         USoundWave* Sound = Wave(Name);
         const float Seek = Elapsed - Start;
         if (!Sound || Seek >= Sound->GetDuration()) return;
-        USoundConcurrency* Group = Kind == EDreyHeavyKind::Springheel ? SpringheelCalls.Get() : HeavyCalls.Get();
+        // A closer rush must not evict a distant spit warning.
+        USoundConcurrency* Group = Kind == EDreyHeavyKind::Springheel ? SpringheelCalls.Get() :
+            Kind == EDreyHeavyKind::Gallnut ? GallnutCalls.Get() : HeavyCalls.Get();
         if (Voice.Call.IsValid()) Voice.Call->FadeOut(.035f, 0.f);
         Voice.Call = PlayAt(Effects, Sound, Position, Gain, 1.f, Seek, Range,
             bQueen ? nullptr : Group, bFollow ? Subject : nullptr);
@@ -894,8 +1101,8 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
             break;
         case EDreyHeavyKind::Gallnut:
             Strike = 1.79f;
-            At(0.f, TEXT("GallnutCall"), .72f, Reveal);
-            At(1.12f, TEXT("GallnutCast"), .66f, Reveal);
+            At(0.f, TEXT("GallnutCall"), .80f, Reveal);
+            At(1.12f, TEXT("GallnutCast"), .70f, Reveal);
             break; // PlayAcid supplies the landing point at +1.79.
         case EDreyHeavyKind::Matriarch:
             // Each wave carries the full action so its impact stays locked to the warning.
@@ -920,7 +1127,9 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
     }
 
     // Refresh during the action so an interrupted charge releases the mix promptly.
-    if (Distance <= (bQueen ? 3000 : 2200) && Elapsed <= Strike)
+    // Cover the full 32 m spit range, including a little elevation and player movement.
+    const double WarningRange = Kind == EDreyHeavyKind::Gallnut ? 3500 : bQueen ? 3000 : 2200;
+    if (Distance <= WarningRange && Elapsed <= Strike)
     {
         if (Now >= WarningUntil)
         {
@@ -950,7 +1159,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     {
         bEnded = true;
         StopMusic(.65f);
-        for (auto Layer : {Bed, Creek, Wildlife, Turbine, Alarm})
+        for (auto Layer : {Bed, Creek, Falls, Wildlife, Turbine, Alarm})
             if (Layer.IsValid()) Layer->FadeOut(.65f, 0.f);
         if (Rain.IsValid()) Rain->FadeOut(1.6f, 0.f);
         for (auto& Pair : Voices)

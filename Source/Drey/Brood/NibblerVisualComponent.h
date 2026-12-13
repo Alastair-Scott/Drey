@@ -18,6 +18,7 @@ class DREY_API UNibblerVisualComponent : public UActorComponent
 public:
     UNibblerVisualComponent();
     void UpdatePose(EDreyNibblerPhase Phase, float Elapsed);
+    void LeaveBody();
     FVector GetHeadLocation() const;
 
 protected:

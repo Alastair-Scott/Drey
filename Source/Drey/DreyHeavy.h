@@ -73,12 +73,15 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     FVector HeadLocation() const;
     EDreyQueenAction GetQueenAction() const { return Move.QueenAction; }
-    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits = 1);
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage);
 
     UPROPERTY(ReplicatedUsing=ConfigureBody)
     EDreyHeavyKind Kind = EDreyHeavyKind::Springheel;
 
 private:
+    UFUNCTION(NetMulticast, Reliable)
+    void LeaveBody();
+
     UFUNCTION()
     void ConfigureBody();
 
@@ -90,6 +93,12 @@ private:
 
     UPROPERTY()
     TObjectPtr<class UStaticMeshComponent> Glob;
+
+    UPROPERTY()
+    TObjectPtr<class UPointLightComponent> GlobLight;
+
+    UPROPERTY()
+    TObjectPtr<class UInstancedStaticMeshComponent> Spray;
 
     TWeakObjectPtr<ADreyCharacter> Target;
     double NextAction = 0;

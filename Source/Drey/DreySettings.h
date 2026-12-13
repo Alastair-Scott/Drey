@@ -9,7 +9,7 @@ class APlayerController;
 class SDreySettings;
 class SWidget;
 
-enum class EDreyBind : uint8 { Forward, Back, Left, Right, Jump, Sprint, Roll, Interact, Torch, Fire, Focus, Medkit, Count };
+enum class EDreyBind : uint8 { Forward, Back, Left, Right, Jump, Sprint, Roll, Interact, Torch, Fire, Focus, Medkit, Reload, Count };
 
 struct FDreyPreferences
 {
@@ -24,7 +24,7 @@ struct FDreyPreferences
     bool bToggleSprint = false;
     int32 Fog = 2;
     bool bBlur = false;
-    int32 Volume[4] = {100, 100, 100, 100};
+    int32 Volume[4] = {100, 40, 100, 100};
 
     FDreyPreferences();
     void Mix(UWorld* World) const;

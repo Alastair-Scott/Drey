@@ -88,7 +88,75 @@ namespace
         return Shoulder + Axis * Span;
     }
 
-    void PoseGear(FCompactPose& Pose, EDreyLoadout Kit, float Blend, float ViewPitch, float PulseKick)
+    struct FReloadMotion
+    {
+        FVector Wrist;      // From the animated right shoulder in mesh space.
+        FRotator Grip;
+        FVector Sweep;      // Free hand excursion from its usual support pose.
+        float Turn;
+        float Nod;
+        float OpenPalm;
+    };
+
+    FReloadMotion ReloadMotion(EDreyLoadout Kit, float Progress)
+    {
+        const auto Beat = [Progress](float Start, float Peak, float End)
+        {
+            return FMath::SmoothStep(Start, Peak, Progress) * (1.f - FMath::SmoothStep(Peak, End, Progress));
+        };
+
+        switch (Kit)
+        {
+        case EDreyLoadout::Lead:
+        {
+            // High salute, then a short acknowledgement from the suit.
+            const float Salute = Beat(.04f, .37f, .72f);
+            const float Answer = Beat(.59f, .72f, .87f);
+            return {{-6, 26, -12 + 10 * Salute}, {14 + 23 * Salute, 68, 25 * Salute},
+                {19 * Salute, -9 * Salute, 9 * Salute - 7 * Answer}, -12 * Salute, 8 * Answer, Salute};
+        }
+        case EDreyLoadout::Scout:
+        {
+            // One springy dip per cycle. Both ends meet at the same braced pose.
+            const float Dip = Beat(0.f, .38f, .77f);
+            const float Bounce = Beat(.45f, .73f, 1.f);
+            return {{-5, 24 + 5 * Bounce, -9 - 6 * Dip}, {5 - 16 * Dip + 7 * Bounce, 73, -18 * Dip},
+                {9 * Dip, -7 * Dip, -14 * Dip + 4 * Bounce}, 6 * Dip, 5 * Dip - 3 * Bounce, .6f * Dip};
+        }
+        case EDreyLoadout::Heavy:
+        {
+            // Settle into a low brace by halfway, then heave both shoulders up.
+            const float Brace = Beat(0.f, .31f, .5f);
+            const float Heave = Beat(.5f, .71f, .91f);
+            return {{-8 - 7 * Brace, 25, -19 - 5 * Brace + 17 * Heave},
+                {-9 - 10 * Brace + 26 * Heave, 76 - 12 * Brace, 14 * Brace - 15 * Heave},
+                {14 * Brace, -7 * Brace, -9 * Brace + 4 * Heave}, 15 * Brace - 10 * Heave,
+                5 + 8 * Brace - 9 * Heave, .75f * Brace};
+        }
+        case EDreyLoadout::Medic:
+        {
+            // Sweep the open palm upward, following it with the helmet.
+            const float Scan = Beat(.02f, .45f, .86f);
+            const float Lift = Beat(.18f, .62f, .88f);
+            return {{-4, 25, -16 + 5 * Lift}, {8 + 10 * Lift, 58, -32 * Scan},
+                {21 * Scan, -5 * Lift, 20 * Lift - 8 * Scan}, -9 * Scan, 11 * Scan, Scan};
+        }
+        }
+        return {};
+    }
+
+    void TurnSuit(FCompactPose& Pose, FName Name, const FVector& Axis, float Degrees)
+    {
+        const auto Bone = CrewBone(Pose, Name);
+        if (Pose.IsValidIndex(Bone))
+        {
+            const FVector LocalAxis = CrewParentFrame(Pose, Bone).GetRotation().UnrotateVector(Axis);
+            Pose[Bone].SetRotation(FQuat(LocalAxis, FMath::DegreesToRadians(Degrees)) * Pose[Bone].GetRotation());
+        }
+    }
+
+    void PoseGear(FCompactPose& Pose, EDreyLoadout Kit, float Blend, float ViewPitch, float PulseKick,
+        float ReloadProgress, float ReloadWeight)
     {
         // Inset, reach, drop (cm), yaw and pitch at rest, elbow flare and kick.
         static constexpr FCarryPose Poses[] = {
@@ -105,19 +173,34 @@ namespace
         const FCarryPose& P = Poses[int32(Kit)];
         const float Kick = P.Kick * PulseKick;
         const float Pitch = FMath::Lerp(P.CarryPitch, ViewPitch, Blend) + Kick;
-        const FQuat Grip = FRotator(Pitch, 90.f - P.CarryYaw * (1.f - Blend), 0).Quaternion();
+        FQuat Grip = FRotator(Pitch, 90.f - P.CarryYaw * (1.f - Blend), 0).Quaternion();
+        const FReloadMotion Motion = ReloadWeight > 0.f ? ReloadMotion(Kit, ReloadProgress) : FReloadMotion{};
+        if (ReloadWeight > 0.f)
+        {
+            TurnSuit(Pose, TEXT("spine_03"), FVector::UpVector, Motion.Turn * ReloadWeight);
+            TurnSuit(Pose, TEXT("neck_01"), FVector::ForwardVector, -Motion.Nod * ReloadWeight);
+            Grip = FQuat::Slerp(Grip, Motion.Grip.Quaternion(), ReloadWeight);
+        }
         const FVector Shoulder = CrewParentFrame(Pose, Arm).TransformPosition(Pose[Arm].GetTranslation());
         const FQuat Lift(FVector::ForwardVector, FMath::DegreesToRadians(.65f * ViewPitch * Blend));
         // Clear the right shoulder pad when viewed over the crew member's back.
         const float Side = FMath::Lerp(P.Inset, Kit == EDreyLoadout::Heavy ? -16.f : -10.f, Blend);
         const float Drop = FMath::Lerp(P.Drop + 8.f, Kit == EDreyLoadout::Heavy ? 1.f : 3.f, Blend);
-        const FVector Wrist = Shoulder + FVector(Side, 0, -Drop)
+        FVector Wrist = Shoulder + FVector(Side, 0, -Drop)
             + Lift.RotateVector(FVector(0, P.Reach - .65f * Kick, 0));
         // The supporting arm reaches furthest. If it runs out of span, draw
         // the prop back with that hand so neither glove detaches at steep pitch.
-        const FVector Support = Grip.RotateVector(Kit == EDreyLoadout::Heavy ?
+        FVector Support = Grip.RotateVector(Kit == EDreyLoadout::Heavy ?
             FVector(12, -16, 1) : FVector(14, -13, 1));
-        const FVector Left = ReachGrip(Pose, false, Wrist + Support, Grip, .45f);
+        FQuat Palm = Grip;
+        const float Open = Motion.OpenPalm * ReloadWeight;
+        if (ReloadWeight > 0.f)
+        {
+            Wrist = FMath::Lerp(Wrist, Shoulder + Motion.Wrist, ReloadWeight);
+            Support += Motion.Sweep * ReloadWeight;
+            Palm = Grip * FQuat(FVector::ForwardVector, 1.2 * Open);
+        }
+        const FVector Left = ReachGrip(Pose, false, Wrist + Support, Palm, .45f + .5f * Open);
         ReachGrip(Pose, true, Left - Support, Grip, P.Flare);
 
         // Start from the reference curl so swinging fingers in the gait cannot
@@ -132,13 +215,15 @@ namespace
             {TEXT("ring_01_l"), TEXT("ring_02_l"), TEXT("ring_03_l")},
             {TEXT("pinky_01_l"), TEXT("pinky_02_l"), TEXT("pinky_03_l")}
         };
-        for (const auto& Finger : Fingers)
+        for (int32 FingerIndex = 0; FingerIndex < int32(UE_ARRAY_COUNT(Fingers)); ++FingerIndex)
         {
+            const auto& Finger = Fingers[FingerIndex];
+            const float CurlWeight = FingerIndex < 4 ? 1.f : 1.f - Open;
             for (int32 I = 0; I < 3; ++I)
             {
                 const auto Joint = CrewBone(Pose, Finger[I]);
                 if (!Pose.IsValidIndex(Joint)) break;
-                const FQuat Curl(FVector::UpVector, I == 1 ? -.85 : -.48);
+                const FQuat Curl(FVector::UpVector, (I == 1 ? -.85 : -.48) * CurlWeight);
                 Pose[Joint].SetRotation(Pose.GetRefPose(Joint).GetRotation() * Curl);
             }
         }
@@ -154,20 +239,10 @@ namespace
 
         // Manny faces mesh +Y. Curl the torso, bring up the knees and guard the helmet.
         const float Tuck = FMath::SmoothStep(0.f, .22f, FMath::Min(Progress, 1.f - Progress));
-        const auto Curl = [&](FName Name, float Degrees)
-        {
-            const FCompactPoseBoneIndex Bone = CrewBone(Pose, Name);
-            if (Pose.IsValidIndex(Bone))
-            {
-                const FVector Axis = CrewParentFrame(Pose, Bone).GetRotation().UnrotateVector(FVector::ForwardVector);
-                const FQuat Bend(Axis, FMath::DegreesToRadians(-Degrees * Tuck));
-                Pose[Bone].SetRotation(Bend * Pose[Bone].GetRotation());
-            }
-        };
-        Curl(TEXT("spine_01"), 24.f);
-        Curl(TEXT("spine_03"), 23.f);
-        Curl(TEXT("spine_05"), 18.f);
-        Curl(TEXT("neck_01"), 22.f);
+        TurnSuit(Pose, TEXT("spine_01"), FVector::ForwardVector, -24.f * Tuck);
+        TurnSuit(Pose, TEXT("spine_03"), FVector::ForwardVector, -23.f * Tuck);
+        TurnSuit(Pose, TEXT("spine_05"), FVector::ForwardVector, -18.f * Tuck);
+        TurnSuit(Pose, TEXT("neck_01"), FVector::ForwardVector, -22.f * Tuck);
         PoseLimb(Pose, TEXT("thigh_r"), TEXT("calf_r"), TEXT("foot_r"),
             FVector(-.14, .96, .24), FVector(.05, -.65, -.76), Tuck);
         PoseLimb(Pose, TEXT("thigh_l"), TEXT("calf_l"), TEXT("foot_l"),
@@ -201,6 +276,8 @@ namespace
         float Blend = 0.f;
         float ViewPitch = 0.f;
         float PulseKick = 0.f;
+        float ReloadProgress = 0.f;
+        float ReloadWeight = 0.f;
 
         virtual bool Evaluate(FPoseContext& Output) override
         {
@@ -209,7 +286,7 @@ namespace
                 return false;
             }
 
-            PoseGear(Output.Pose, Loadout, Blend, ViewPitch, PulseKick);
+            PoseGear(Output.Pose, Loadout, Blend, ViewPitch, PulseKick, ReloadProgress, ReloadWeight);
             if (RollProgress > 0.f && RollProgress < 1.f)
             {
                 PoseRoll(Output.Pose, RollDirection, RollProgress);
@@ -231,11 +308,14 @@ FAnimInstanceProxy* UDreyCrewAnimInstance::CreateAnimInstanceProxy()
     return new FCrewAnimProxy(this);
 }
 
-void UDreyCrewAnimInstance::SetPulsePose(EDreyLoadout Kit, float Weight, float Pitch, float Kick)
+void UDreyCrewAnimInstance::SetCombatPose(EDreyLoadout Kit, float Weight, float Pitch, float Kick,
+    float ReloadProgress, float ReloadWeight)
 {
     auto& Proxy = GetProxyOnGameThread<FCrewAnimProxy>();
     Proxy.Loadout = Kit;
     Proxy.Blend = Weight;
     Proxy.ViewPitch = Pitch;
     Proxy.PulseKick = Kick;
+    Proxy.ReloadProgress = ReloadProgress;
+    Proxy.ReloadWeight = ReloadWeight;
 }

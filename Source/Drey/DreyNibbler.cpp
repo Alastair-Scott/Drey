@@ -295,7 +295,7 @@ void ADreyNibbler::Think(float Elapsed)
                 ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(Bite), false, this)))
         {
             bBit = true;
-            Target->Hurt(20);
+            Target->Hurt(10);
         }
     }
 }
@@ -358,13 +358,13 @@ FVector ADreyNibbler::HeadLocation() const
     return Visual->GetHeadLocation();
 }
 
-void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits)
+void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage)
 {
-    if (!HasAuthority() || !IsHostile() || Health <= 0)
+    if (!HasAuthority() || !IsHostile() || Health <= 0 || Damage <= 0)
     {
         return;
     }
-    Health -= bHeadshot ? 2 : Hits;
+    Health -= Damage;
     if (Health <= 0)
     {
         if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
@@ -375,7 +375,12 @@ void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hit
         {
             Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, false);
         }
+        LeaveBody();
         Destroy();
     }
 }
 
+void ADreyNibbler::LeaveBody_Implementation()
+{
+    if (GetNetMode() != NM_DedicatedServer) Visual->LeaveBody();
+}

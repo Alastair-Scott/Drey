@@ -7,7 +7,7 @@
 - **Pod Hollow.** Start four permanent `ADreySquirrel` actors foraging at X 9 to 10, spread across Y -7 to +8 ahead of the four starts. Each flees independently within 5 m. Follow the four start and retreat pairs in `hollow.pairs`. Keep them harmless even if chased. No score or threat cue.
 - **70 m from the clearing centre.** Stage one ordinary-looking `ADreyNibbler` on each occupied trail by this point. Let it forage, head down, just right of the path. Preload early enough to avoid popping into view. This is a new subject, independent of the four at the pods.
 - **78 m.** The first eligible player crossing the warning line towards the mill makes the squirrel stop, look directly back and hold its ground. Position it 28 m farther up the path and 1.6 m to the right. At 5 m/s the leader is still about 4 m short when it attacks. Keep the subject still through the change. No camera lock.
-- **Afterwards.** Let the path go quiet. No other hostiles before the mill. The optional harmless runner at the east bridge exit is unused.
+- **Afterwards.** Each witnessed trail can release three small packs after the first attack. The first sustained wave starts at the mill. The optional harmless runner at the east bridge exit is unused.
 
 | Trail | Stage centre | Warning centre and forward yaw | Squirrel feet | Yard entry and forward yaw |
 | --- | --- | --- | --- | --- |
@@ -23,6 +23,29 @@ At 10 Hz the server checks a corridor 7 m either side of each gate, 5.5 m vertic
 | +4.80 s | Finish the change and release the first lunge. Damage can only follow contact. | Attack sound on launch. No global music sting. |
 
 Audio and art should use the same time origin. The two rigs have different topology. Keep the feet and actor identity stable across the visual transition. BeginTurn starts the replicated phase on the server. Stare lasts 1.40 s, the change lasts 3.40 s, the attack lasts 0.72 s. See the [shared contract](../Integration/Phase1.md).
+
+## Packs after each turn
+
+The [director](../../Source/Drey/Blackpine/BlackpineEncounters.cpp) checks each trail separately. A witnessed turn arms its first pack after 6 to 7.5 seconds. Later packs wait 5 to 7 seconds after the last release. A leader can trigger a site from 6 m before its centre to 16 m beyond. Skipped sites expire. Starting the shared mill wave ends both pack schedules.
+
+Solo rolls are 3 to 5, 5 to 8 and 4 to 7 Nibblers. Each extra living player within 28 m adds two. The local cap is six plus twice that player count, less surviving swarm members within 60 m of the site. The third group also tries to place one Springheel when the Nibbler budget is positive.
+
+The director looks along the [trail bends](../../Tools/Blackpine/valley.py) from the leader's progress. It tries the verges 17 to 31 m ahead, then the track 44.5 to 55.5 m ahead. After projection onto navigation and ground it rejects points less than 8 m forward of the lead plane. Within 42 m of any living player it checks concealment against the entire crew at 53 cm for Nibblers and 100 cm for a Springheel. Beyond that distance the fog and the 38.5 m torch limit provide the visual margin. Actual visibility depends on local lighting and fog settings. If no spawn succeeds, retry after 0.65 s while eligible. There is no rear fallback.
+
+### Host checks
+
+Start a fresh mission for each route. Run each command in order, facing forward. Let the turn play, wait at least eight seconds between positions and clear each pack to test the full budget. Repeat with a second player about 15 m behind, then try both branches at once.
+
+| Stage | Ridge | Creek |
+| --- | --- | --- |
+| Reveal | `Drey.PlaceCrew 0 3800 -6450 890 3 -26.565` | `Drey.PlaceCrew 0 7110 3218 -320 -6 28.855` |
+| First | `Drey.PlaceCrew 0 8700 -8900 1490 2 -33` | `Drey.PlaceCrew 0 11400 4920 -490 -4 8` |
+| Second | `Drey.PlaceCrew 0 13400 -12600 2050 0 -11` | `Drey.PlaceCrew 0 15800 4810 -437 0 -9` |
+| Springheel | `Drey.PlaceCrew 0 19200 -12940 2110 -5 0` | `Drey.PlaceCrew 0 20400 3890 -315 -2 -21` |
+
+Each host pack line includes `front` and `rear` from actual spawn positions relative to the lead plane along the site's forward direction. Expect `rear=0` and `front + rear = released + springheel`. The counts describe initial placement. Watch the approach separately for pop-in, especially with the torch on, and for the Springheel's subsequent flanking movement.
+
+Offline checks matched all bend coordinates to the generated map routes. Random forward samples across the six sites stayed ahead of the lead plane and outside the mill yard. This check excludes UE navigation projection, cover and actual AI movement.
 
 ## Split squad and one mill wave
 

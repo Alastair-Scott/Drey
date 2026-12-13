@@ -102,6 +102,7 @@ public:
     void Interact(ADreyCharacter* Player);
     void DropCore(ADreyCharacter* Player);
     void CheckCrew();
+    void ReturnToLobby();
     FVector Checkpoint() const;
 
     UFUNCTION(NetMulticast, Unreliable)

@@ -48,6 +48,8 @@ public:
     void PlayPulse();
     void PlayFlash(class UNiagaraSystem* System, float Scale) const;
     void SetFocused(bool bFocused);
+    // Driven by the character on every machine. Negative cancels, 0..1 is one cycle.
+    void SetReloadProgress(float Progress);
     FVector GetPulseOrigin() const;
 
     EDreyLoadout GetLoadout() const { return Loadout; }
@@ -110,6 +112,9 @@ private:
     float RollDuration = 0.f;
     double PulseStarted = -1.0;
     float PoseWeight = 0.f;
+    float ReloadProgress = 0.f;
+    float ReloadWeight = 0.f;
+    bool bReloading = false;
     bool bFocusHeld = false;
     bool bWasFalling = false;
 };

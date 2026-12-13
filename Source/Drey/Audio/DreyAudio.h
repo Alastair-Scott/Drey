@@ -21,6 +21,8 @@ namespace DreyAudio
     void PlayAcid(UWorld* World, FVector Origin);
     // Once per pulse. Only the shooter's machine supplies hit and critical feedback.
     void PlayShot(UWorld* World, FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);
+    // Call at start and on success only, once per shell for Scout.
+    void PlayReload(UWorld* World, FVector Origin, EDreyLoadout Kit, bool bComplete);
     void PlayHeal(UWorld* World, FVector Origin);
     void PlayRoll(UWorld* World, FVector Origin);
     void PlayMillWarning(UWorld* World, FVector Origin, float Elapsed = 0.f);

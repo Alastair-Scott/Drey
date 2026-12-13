@@ -9,6 +9,24 @@ enum class EDreyLoadout : uint8 { Lead, Scout, Heavy, Medic };
 
 namespace DreyKit
 {
+    struct FMagazine
+    {
+        int32 Capacity;
+        float ReloadSeconds;
+        int32 Damage;
+    };
+
+    inline constexpr FMagazine Magazine(EDreyLoadout Kit)
+    {
+        switch (Kit)
+        {
+        case EDreyLoadout::Scout: return {8, .5f, 130}; // One shell per cycle.
+        case EDreyLoadout::Heavy: return {90, 4.2f, 18};
+        case EDreyLoadout::Medic: return {24, 1.3f, 18};
+        default: return {30, 1.8f, 22};
+        }
+    }
+
     inline const TCHAR* Role(EDreyLoadout Kit)
     {
         switch (Kit)

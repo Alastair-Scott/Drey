@@ -2,6 +2,33 @@
 
 The current build uses 77 SoundWaves, including 27 combat cues and five dedicated Matriarch cues. The original auditions below document earlier mixes. The renderer sends preview-only cues to `Saved/Audio/Preview` so the importer sees only playable sounds. See [cleanup verification](../Integration/Cleanup.md).
 
+## Hostile footsteps
+
+Running sounds use ground travel and the existing spatial SFX route. Nibblers alternate short, high-passed leaf taps in pairs. The four larger creatures use lower, longer impacts at their own pursuit cadence. The Matriarch plants twice per walk cycle. Paws attenuate from 16 to 45 m and heavy steps from 18 to 56 m. Weather and combat affect how far they can be heard.
+
+Only the nearest contact in each group can play per movement sample. Two paw voices and three heavy step voices are separate from player boots and special attacks. Paws are at least 65 ms apart, rising to 110 ms in a swarm. Heavy steps are at least 120 ms apart. Skipped contacts never queue. Special warnings reduce new contacts to 32% and the local turn suppresses them.
+
+**Offline checks.** Confirmed all six packages are present and measured their 48 kHz source clips. In a 10 s cadence simulation at 30, 60, 90 and 120 fps, a single Nibbler at 625 cm/s produced 5.2 to 6.6 taps/s. A staggered 48-animal swarm produced 6.7 to 9.0 taps/s total. Approximate source RMS at 32 m was -18.6 dBFS for the Gallnut call and -19.9 for the cast before spatial panning. These are source estimates. Integration owns the build and listening pass.
+
+1. Check Pod Hollow and the stare for silence from hostile steps. After the turn, face away from a pack and rotate to check direction. Stop a pursuer against scenery and listen for running in place.
+2. Check a lunge near +0.49 s and a Brood landing. Listen for one impact, with no running in flight. The Springheel vault and both charges retain their authored impacts. Compare each heavy approaching through fog.
+3. At 30 to 32 m during a pack attack, listen for the Gallnut warning and release at +1.12 s, then the pool at +1.79 s. Repeat on a client. Muting SFX should leave weather and music audible.
+
+## Reloads and spillway
+
+Call `DreyAudio::PlayReload(World, Origin, Kit, bComplete)` once per rendering machine at start and again only on success. The positional SFX use four voices, duck for the first turn and special warnings, and schedule no delayed cues.
+
+| Role | Interval | Start | Success |
+| --- | ---: | --- | --- |
+| Lead | 1.8 s | Fast kit rattle | Short latch |
+| Scout | 0.5 s per shell | Silent to avoid doubling the previous finish | One 100 ms tap with slight pitch variation |
+| Heavy | 4.2 s | Slow, low clatter | Two deep knocks |
+| Medic | 1.3 s | Pressure hiss | Light steel tap |
+
+One low-passed `Creek_Loop` follows the nearest point along the five spillway curtains at X 30300 to 32700, Y -4020, Z 150 cm. It uses Ambience, fades with distance from 9 to 43 m and drops 8.2 dB during nearby combat before other ducking.
+
+**Checked offline** against the five installed packages and their mono 48 kHz sources. All seven slices fit, including Scout at maximum pitch. The two mid-clip starts measured below -67 dBFS after gain in source PCM. No imports or score changes. Combined build and playback checks remain with integration. Listen for missing or doubled cues during chained and interrupted reloads, then cross the bridge during a wave and check direction, warning clarity and independent SFX and Ambience mute.
+
 ## Matriarch attacks
 
 [Listen to the 30-second audition](../../Saved/Audio/Matriarch.wav). Swipe, Brood and Charge start at 0.30, 2.63 and 6.15 s. They repeat with four roles, bites and the two finale arrangements at 10 and 20 s. The last pass has two releases and a blocked charge. This is an offline mix at close range with approximate panning.
@@ -88,7 +115,7 @@ The preview assumes 78 m at 5 m/s. In play the [mission](../Blackpine/Encounters
 
 ## Encounter pacing
 
-UpdateHeavy takes seconds since the replicated warning began. Each animal advances its own cue index, seeking on late updates and skipping expired sounds. Two Springheel voices have a separate limit from the three ordinary heavy voices. Matriarch is independent. Special calls have increased mixer priority.
+UpdateHeavy takes seconds since the replicated warning began. Each animal advances its own cue index, seeking on late updates and skipping expired sounds. Springheels and Gallnuts each have their own two voices, separate from three Bulwark voices. Matriarch is independent. Special calls have increased mixer priority.
 
 | Creature | Seconds from warning | Audible event |
 | --- | --- | --- |
@@ -102,7 +129,7 @@ UpdateHeavy takes seconds since the replicated warning began. Each animal advanc
 - The first GameState snapshot restores ongoing layers. Subsequent changes trigger nearby relay clanks, core pickup, loss and recovery, beacon latch, bonus and boarding cues once. Both powered relays start the turbine. Taking the core starts the station alarm until docking. Local loops enter at 38 m and leave at 42 m.
 - The trail stays unscored until X 240 m. A local turn fades ordinary calls and lowers footsteps, ambience and impacts even if another player has progressed. Only the two ambient layers share a 20 s cycle.
 - At the mill and beyond, a nearby hostile adds tension. Four hostile Nibblers within 22 m, one within 8 m, an attack or a close heavy bring in the combat song. Twelve within 22 m sustain a denser mix for three seconds. Chase rattles start at least 760 ms apart, or 440 ms in a swarm. Ordinary pounces start at least 240 ms apart. Skipped attacks stay skipped.
-- Within 22 m of a heavy or 30 m of the Matriarch, the score dips to 54% over 80 ms from the warning onset. Existing common calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
+- Within 22 m of a Springheel or Bulwark, 35 m of a Gallnut or 30 m of the Matriarch, the score dips to 54% over 80 ms from the warning onset. Existing common calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five crew steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
 - Docking brings in extraction music within 85 m of the shuttle. It builds at +27 s, on the actual Matriarch spawn and with 17 s remaining. Boarding lowers the finale. The bonus never gates departure. Success closes with a latch and confirmation, a wipe with a low descending tone.
 
 ## Offline Unreal capture

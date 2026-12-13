@@ -6,7 +6,7 @@ Four-player co-op on Windows with Unreal Engine 5.9. Host a crew in Orbital and 
 
 Follow the [Steam playtest guide](Docs/Orbital/Steam.md) for packaged builds. Start the game on every PC, then press **F**, **H** and **I** on the host to invite friends. For LAN play, start everyone with `-NoSteam` and use [direct IP](Docs/Integration/README.md).
 
-Choose a [loadout](Docs/Integration/Loadouts.md) with **L**. The host selects Blackpine with **Enter**, everyone readies with **R**, then the host launches with **Enter**. Use **Esc** for [settings](Docs/Integration/Settings.md).
+Choose a [loadout](Docs/Integration/Loadouts.md) with **L**. The host selects Blackpine with **Enter**, everyone readies with **R**, then the host launches with **Enter**. In Blackpine, **R** reloads from unlimited reserves. Fire to interrupt the Scout's shell-by-shell reload. Press **Esc** to resume, return to the lobby, exit or open [settings](Docs/Integration/Settings.md).
 
 ## Develop
 

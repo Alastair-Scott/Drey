@@ -126,7 +126,7 @@ def mesh_path(kind):
     return pack+'SM_'+(kind[:-1]+'_'+kind[-1] if kind!='Log' else 'Log_A')
 
 
-def instance_layer(spawn,asset,kind,rows):
+def instance_layer(spawn,asset,kind,rows,metres=None):
     # One saved hierarchical component per mesh. All additions are visual, never nav obstacles.
     actor=spawn(ue.Actor,'Woodland '+kind,V(0,0,0))
     sub=ue.get_engine_subsystem(ue.SubobjectDataSubsystem)
@@ -139,7 +139,7 @@ def instance_layer(spawn,asset,kind,rows):
     comp.set_collision_profile_name('NoCollision')
     comp.set_static_mesh(asset(mesh_path(kind)))
     group=kind.rstrip('123ABC')
-    metres={'Grass':31,'Fern':43,'Shrub':58,'Log':73,'Column':99,'Spruce':88,
+    metres=metres or {'Grass':31,'Fern':43,'Shrub':58,'Log':73,'Column':99,'Spruce':88,
             'Fungi':25,'Slash':26,'Snag':77,'Root':46}[group]
     comp.set_cull_distances(metres*80,metres*100)
     comp.set_cast_shadow(group in ('Column','Spruce','Snag','Log'))
@@ -147,6 +147,7 @@ def instance_layer(spawn,asset,kind,rows):
     comp.add_instances(transforms,False,True,False)
     assert comp.get_instance_count()==len(rows)
     ue.log(f'THICKET {kind} {len(rows)} end {metres} m')
+    return comp
 
 
 def dress(actors,spawn,asset):

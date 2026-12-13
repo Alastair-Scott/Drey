@@ -125,11 +125,12 @@ void ADreyCharacter::BeginPlay()
 void ADreyCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (HasAuthority() && (bTriggerHeld || BurstLeft)) UpdateFire();
+    if (HasAuthority() && (bTriggerHeld || BurstLeft || bScoutQueued || ReloadEndAt > 0)) UpdateFire();
     if (GetNetMode() == NM_DedicatedServer)
     {
         return;
     }
+    Crew->SetReloadProgress(ReloadProgress());
     UpdateFlash();
     const bool bLit = bTorchEnabled && IsAlive();
     if (Torch->IsVisible() != bLit)
@@ -213,6 +214,7 @@ void ADreyCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis(TEXT("Turn"), this, &ADreyCharacter::Turn);
     Input->BindAxis(TEXT("LookUp"), this, &ADreyCharacter::LookUp);
     Input->BindKey(EKeys::Escape, IE_Pressed, this, &ADreyCharacter::OpenSettings);
+    Input->BindAction(TEXT("Reload"), IE_Pressed, this, &ADreyCharacter::ServerReload);
     Input->BindAction(TEXT("Medkit"), IE_Pressed, this, &ADreyCharacter::ServerMedkit);
     Input->BindAction(TEXT("Torch"), IE_Pressed, this, &ADreyCharacter::ServerToggleTorch);
     Input->BindAction(TEXT("Interact"), IE_Pressed, this, &ADreyCharacter::ServerInteract);
@@ -320,6 +322,8 @@ void ADreyCharacter::ServerRoll_Implementation(FVector_NetQuantizeNormal Directi
     {
         return;
     }
+    CancelReload();
+    bScoutQueued = false;
     DodgeUntil = Now + DodgeDuration;
     BeginRoll(Direction.GetSafeNormal2D());
 }
@@ -356,6 +360,8 @@ void ADreyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADreyCharacter, Health);
+    DOREPLIFETIME(ADreyCharacter, ReloadEndAt);
+    DOREPLIFETIME_CONDITION(ADreyCharacter, Spent, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(ADreyCharacter, MedkitReadyAt, COND_OwnerOnly);
     DOREPLIFETIME(ADreyCharacter, bTorchEnabled);
 }
@@ -370,8 +376,7 @@ void ADreyCharacter::ServerInteract_Implementation()
 
 void ADreyCharacter::UnPossessed()
 {
-    bTriggerHeld = false;
-    BurstLeft = 0;
+    ResetFire();
     Super::UnPossessed();
     if (auto* Game = GetWorld()->GetGameState<ADreyGameState>(); Game && !GetWorld()->bIsTearingDown)
     {
@@ -385,17 +390,18 @@ bool ADreyCharacter::IsDodging() const
     return GetWorld()->GetTimeSeconds() < DodgeUntil;
 }
 
-bool ADreyCharacter::CanBeHit() const
+bool ADreyCharacter::CanBeHit(bool bCarriedImpact) const
 {
     const auto* Game = GetWorld()->GetGameState<ADreyGameState>();
     return HasAuthority() && CanBeDamaged() && IsAlive() && Game && !Game->Finished() &&
-        !IsDodging() && GetWorld()->GetTimeSeconds() >= ProtectedUntil;
+        !IsDodging() && (bCarriedImpact || GetWorld()->GetTimeSeconds() >= ProtectedUntil);
 }
 
-void ADreyCharacter::Hurt(int32 Damage)
+void ADreyCharacter::Hurt(int32 Damage, bool bCarriedImpact)
 {
-    if (Damage <= 0 || !CanBeHit()) return;
     auto* Game = GetWorld()->GetGameState<ADreyGameState>();
+    // A wall impact continues an admitted charge even during its contact protection.
+    if (Damage <= 0 || !CanBeHit(bCarriedImpact)) return;
     const int32 Previous = Health;
     Health = FMath::Max(0, Health - Damage);
     ProtectedUntil = GetWorld()->GetTimeSeconds() + 0.6;
@@ -419,8 +425,7 @@ void ADreyCharacter::OnRep_Health(int32 Previous)
     }
     if (!IsAlive())
     {
-        BurstLeft = 0;
-        StopFire();
+        ResetFire();
         StopSprint();
         ReleaseFocus();
     }
@@ -459,6 +464,7 @@ void ADreyCharacter::Respawn()
     Controller->ClientSetRotation(GetActorRotation(), true);
     ProtectedUntil = GetWorld()->GetTimeSeconds() + 3;
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    Spent = 0;
     Health = 100;
     OnRep_Health(0);
     ForceNetUpdate();

@@ -20,11 +20,13 @@ public:
 
     bool IsAlive() const { return Health > 0; }
     int32 GetHealth() const { return Health; }
-    void Hurt(int32 Damage);
-    bool CanBeHit() const;
+    void Hurt(int32 Damage, bool bCarriedImpact = false);
+    bool CanBeHit(bool bCarriedImpact = false) const;
     bool IsDodging() const;
 
     EDreyLoadout GetLoadout() const;
+    int32 Ammo() const { return DreyKit::Magazine(GetLoadout()).Capacity - Spent; }
+    float ReloadProgress() const;
     double MedkitRemaining() const;
     ADreyCharacter* HealTarget() const;
     double LastHeal = -1;
@@ -93,7 +95,26 @@ private:
     void ReleaseFocus();
     void StartFire();
     void StopFire();
-    void UpdateFire();
+    void UpdateFire(const FVector* InitialAim = nullptr);
+    void StartReload();
+    void CancelReload();
+    void ResetFire();
+
+    UFUNCTION(Server, Reliable)
+    void ServerReload();
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void ShowReload(bool bComplete);
+
+    UPROPERTY(Replicated)
+    int32 Spent = 0;
+
+    UPROPERTY(Replicated)
+    double ReloadEndAt = 0;
+
+    bool bHeavyCheckpoint = false;
+    bool bScoutQueued = false;
+    bool bReloadAfterBurst = false;
     void Fire(FVector Aim);
     void UpdateFlash();
 

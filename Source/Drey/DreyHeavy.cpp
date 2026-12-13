@@ -10,6 +10,8 @@
 #include "Blackpine/BlackpineEncounters.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "DreyCharacter.h"
 #include "DreyGameState.h"
 #include "Engine/StaticMesh.h"
@@ -30,6 +32,7 @@ namespace
     constexpr float TakeoffTime = SpringheelWarning + .45f;
     constexpr float LandingTime = SpringheelWarning + 1.21f;
 
+    constexpr float SpitStandOff = 1800.f;
     constexpr float SpitTime = 1.12f;
     constexpr float ChargeStart = 1.61f;
     constexpr float ChargeSpeed = 1200.f;
@@ -52,10 +55,10 @@ namespace
     {
         // Ordered by EDreyHeavyKind, action clocks from the HeavyStudies clips.
         static const FHeavyProfile Profiles[] = {
-            { 34, 41, 440,  7, 1000, LandingTime, SpringheelWarning + 1.74f, 1.0f, 185, 20 },
-            { 65, 78, 200, 18,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 40 },
-            { 24, 43, 250,  6, 1800, 1.79f, 1.92f, 1.6f, 200, 20 },
-            {140,187, 310, 55,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 40 }
+            { 34, 41, 440, 120, 1000, LandingTime, SpringheelWarning + 1.74f, 1.0f, 185, 25 },
+            { 65, 78, 200, 360,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 30 },
+            { 24, 43, 335, 180, 3200, 1.79f, 1.92f, 1.6f, 200, 15 },
+            {140,187, 310, 1400,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 35 }
         };
         return Profiles[static_cast<uint8>(Kind)];
     }
@@ -79,14 +82,16 @@ ADreyHeavy::ADreyHeavy()
     Visual = CreateDefaultSubobject<UHeavyVisualComponent>(TEXT("HeavyVisual"));
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Light(TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Light(TEXT("/Game/Effects/CreatureDeath/M_CombatGlow.M_CombatGlow"));
     Glob = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Glob"));
     Glob->SetupAttachment(GetRootComponent());
     Glob->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Glob->SetCanEverAffectNavigation(false);
     Glob->SetStaticMesh(Sphere.Object);
     Glob->SetMaterial(0, Light.Object);
-    Glob->SetRelativeScale3D(FVector(0.28));
+    Glob->SetCastShadow(false);
+    Glob->SetReceivesDecals(false);
+    Glob->SetRelativeScale3D(FVector(.49,.31,.31));
     Glob->SetVisibility(false);
 }
 
@@ -108,7 +113,30 @@ void ADreyHeavy::ConfigureBody()
     GetCharacterMovement()->MaxStepHeight = FMath::Min(44.f, Body.RigHalfHeight * Scale * 0.65f);
     if (Kind == EDreyHeavyKind::Gallnut)
     {
-        Glob->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(4, 21, 0.2));
+        if (GetNetMode() == NM_DedicatedServer || GlobLight) return;
+        Glob->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(1.6, 15, .04));
+
+        GlobLight = NewObject<UPointLightComponent>(this);
+        GlobLight->SetupAttachment(Glob);
+        GlobLight->SetVisibility(false);
+        GlobLight->SetCastShadows(false);
+        GlobLight->SetLightColor(FLinearColor(.12f, 1.f, .01f));
+        GlobLight->SetIntensityUnits(ELightUnits::Candelas);
+        GlobLight->SetIntensity(115.f);
+        GlobLight->SetAttenuationRadius(430.f);
+        GlobLight->SetVolumetricScatteringIntensity(.35f);
+        GlobLight->RegisterComponent();
+
+        Spray = NewObject<UInstancedStaticMeshComponent>(this);
+        Spray->SetupAttachment(GetRootComponent());
+        Spray->SetStaticMesh(Glob->GetStaticMesh());
+        Spray->SetMaterial(0, Glob->GetMaterial(0));
+        Spray->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Spray->SetCanEverAffectNavigation(false);
+        Spray->SetCastShadow(false);
+        Spray->SetVisibility(false);
+        Spray->RegisterComponent();
+        for (int32 I = 0; I < 7; ++I) Spray->AddInstance(FTransform::Identity);
     }
 }
 
@@ -151,7 +179,7 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
         Enemy->Encounters = &Director;
         if (auto* Game = World->GetGameState<ADreyGameState>())
         {
-            Enemy->Health += 20 * FMath::Max(0, World->GetNumPlayerControllers() - 1);
+            Enemy->Health += 1100 * FMath::Max(0, World->GetNumPlayerControllers() - 1);
             Game->MatriarchHealthAtSpawn = Enemy->Health;
             Game->UpdateBonus(EDreyBonus::Active);
         }
@@ -250,6 +278,7 @@ void ADreyHeavy::Pursue(double Now)
         const bool bSpring = Kind == EDreyHeavyKind::Springheel;
         const bool bSpit = Kind == EDreyHeavyKind::Gallnut;
         const bool bRam = Kind == EDreyHeavyKind::Bulwark;
+        const bool bRetreat = bSpit && Range < SpitStandOff;
         const bool bCanLeap = !bSpring || (GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Delta.Z) < 200);
         const bool bInRange = Range <= Body.Reach;
         const bool bClear = bQueen ? QueenAction != EQueen::None :
@@ -264,7 +293,7 @@ void ADreyHeavy::Pursue(double Now)
         }
         const bool bFlanking = bSpring && Now < FlankUntil && Range > 350;
         FVector Aim = Feet;
-        if (Now >= NextAction && bClear && !bFlanking && bCanLeap &&
+        if (Now >= NextAction && bClear && !bRetreat && !bFlanking && bCanLeap &&
             (!bRam || (GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Delta.Z) < 100 + Range * .32)) &&
             (!bSpit || FindAcidTarget(Aim)))
         {
@@ -301,25 +330,19 @@ void ADreyHeavy::Pursue(double Now)
             }
             else
             {
-                UE_LOG(LogTemp, Verbose, TEXT("%s warning %s focus=%s t=%.3f"),
-                    *UEnum::GetValueAsString(Kind), *GetName(), *Aim.ToString(), Now);
+                UE_LOG(LogTemp, Verbose, TEXT("%s warning %s focus=%s t=%.3f range=%.0f"),
+                    *UEnum::GetValueAsString(Kind), *GetName(), *Aim.ToString(), Now, Range);
             }
             ForceNetUpdate();
             return;
         }
 
-        if (bSpit && bClear && Now < NextAction)
+        if (bSpit && !bRetreat && bClear && Now < NextAction)
         {
             NextPath = FMath::Min(NextPath, NextAction);
-            if (Range >= 900)
-            {
-                if (AI)
-                {
-                    AI->StopMovement();
-                }
-                SetActorRotation(FRotator(0, Delta.Rotation().Yaw, 0));
-                return;
-            }
+            if (AI) AI->StopMovement();
+            SetActorRotation(FRotator(0, Delta.Rotation().Yaw, 0));
+            return;
         }
 
         // Keep the shoulder wind-up in view instead of walking into a player during recovery.
@@ -333,33 +356,40 @@ void ADreyHeavy::Pursue(double Now)
         }
 
         SteerGoal = Feet;
-        const bool bRetreat = bSpit && Range < 900 && Now < NextAction;
-        if (bFlanking || bRetreat)
+        if (bFlanking || (bSpit && bInRange))
         {
-            // Prefer a reachable offset on one side, then try the other in narrow lanes.
+            // Gallnuts back out even when the shot is ready. With a blocked arc,
+            // move across the lane for a new angle instead of chasing the target.
             const FVector Side(-Forward.Y, Forward.X, 0);
             auto* Nav = UNavigationSystemV1::GetCurrent(GetWorld());
             FNavLocation Projected;
             bool bFound = false;
-            for (float Sign : {FlankSign, -FlankSign})
+            const FVector Here = Feet - Delta;
+            const FVector Centre = bFlanking ? Feet - Forward * 380 :
+                bRetreat ? Here - Forward * 650 : Here + Forward * FMath::Min(350., Range - SpitStandOff);
+            auto TryPoint = [&](const FVector& Point, float Sign)
             {
-                const FVector Point = bRetreat ? Feet - Forward * 1250 + Side * (Sign * 300)
-                    : Feet - Forward * 380 + Side * (Sign * 640);
-                if (Nav && Nav->ProjectPointToNavigation(Point, Projected, FVector(300,300,350)) &&
-                    (!bRetreat || FVector::Dist2D(Projected.Location, Feet) > Range))
-                {
-                    SteerGoal = Projected.Location;
-                    FlankSign = Sign;
-                    bFound = true;
-                    break;
-                }
+                if (!Nav || !Nav->ProjectPointToNavigation(Point, Projected, FVector(300,300,350))) return false;
+                if (bSpit && FVector::Dist2D(Projected.Location, Feet) <
+                    (bRetreat ? Range + 150 : SpitStandOff)) return false;
+                SteerGoal = Projected.Location;
+                if (Sign != 0.f) FlankSign = Sign;
+                return true;
+            };
+            for (float Sign : {FlankSign, -FlankSign, 0.f})
+            {
+                bFound = TryPoint(Centre + Side * (Sign * (bRetreat ? 330 : 640)), Sign);
+                if (bFound) break;
             }
+            // A wall behind a retreating Gallnut can leave only the sides open.
             if (bRetreat && !bFound)
             {
-                if (AI)
-                {
-                    AI->StopMovement();
-                }
+                bFound = TryPoint(Here + Side * (FlankSign * 850), FlankSign) ||
+                    TryPoint(Here - Side * (FlankSign * 850), -FlankSign);
+            }
+            if (bSpit && !bFound)
+            {
+                if (AI) AI->StopMovement();
                 return;
             }
         }
@@ -403,6 +433,11 @@ void ADreyHeavy::OnChargeHit(AActor* SelfActor, AActor* OtherActor, FVector Norm
     if (!Cast<APawn>(OtherActor) && Hit.Normal.Z < .7 && Hit.ImpactNormal.Z < .7 &&
         FVector::DotProduct(ChargeDirection, Hit.ImpactNormal) < -.1)
     {
+        // Only the carried player's own blocking impact qualifies, once per charge.
+        if (auto* Player = Cast<ADreyCharacter>(SelfActor); !bChargeBlocked && Player && Carried.Contains(Player))
+        {
+            Player->Hurt(15, true);
+        }
         bChargeBlocked = true;
         UE_LOG(LogTemp, Verbose, TEXT("%s blocked %s by %s at %s"),
             *UEnum::GetValueAsString(Kind), *GetNameSafe(SelfActor),
@@ -499,7 +534,7 @@ bool ADreyHeavy::Charge(float Elapsed)
         {
             continue;
         }
-        Player->Hurt(Profile(Kind).Damage);
+        Player->Hurt(bQueen ? 45 : Profile(Kind).Damage);
         UE_LOG(LogTemp, Verbose, TEXT("%s contact %s player=%s elapsed=%.3f"),
             *UEnum::GetValueAsString(Kind), *GetName(), *Player->GetName(), Elapsed);
         // The Matriarch stops at the first solid hit. Only a Bulwark carries players.
@@ -705,6 +740,8 @@ void ADreyHeavy::Tick(float DeltaSeconds)
             SetActorTickEnabled(false);
         }
         Glob->SetVisibility(false);
+        if (GlobLight) GlobLight->SetVisibility(false);
+        if (Spray) Spray->SetVisibility(false);
         return;
     }
     const double Now = Game->GetServerWorldTimeSeconds();
@@ -750,10 +787,26 @@ void ADreyHeavy::Tick(float DeltaSeconds)
     if (Kind == EDreyHeavyKind::Gallnut)
     {
         const float T = (Elapsed - SpitTime) / (Profile(Kind).StrikeTime - SpitTime);
-        Glob->SetVisibility(Move.bActing && T >= 0 && T < 1);
-        if (Glob->IsVisible())
+        const bool bFlying = Move.bActing && T >= 0 && T < 1;
+        Glob->SetVisibility(bFlying);
+        if (GlobLight) GlobLight->SetVisibility(bFlying);
+        if (Spray) Spray->SetVisibility(bFlying);
+        if (bFlying && Spray)
         {
-            Glob->SetWorldLocation(SpitArc(HeadLocation(), Move.Focus, T));
+            const FVector Start = HeadLocation();
+            const FVector Direction = FVector(Move.Focus) - Start + FVector(0,0,650 * (1 - 2 * T));
+            Glob->SetWorldLocationAndRotation(SpitArc(Start, Move.Focus, T), Direction.Rotation());
+            const FVector Side = FVector::CrossProduct(FVector::UpVector, Direction).GetSafeNormal();
+            const int32 Count = Spray->GetInstanceCount();
+            for (int32 I = 0; I < Count; ++I)
+            {
+                const float Lag = (I + 1) * .012f;
+                const FVector At = SpitArc(Start, Move.Focus, FMath::Max(0.f, T - Lag))
+                    + Side * (FMath::Sin(4.f * I) * I * 3) - FVector(0,0,I * I * .7);
+                const float Scale = T < Lag ? 0.f : .18f - .019f * I;
+                Spray->UpdateInstanceTransform(I, FTransform(Direction.Rotation(), At,
+                    FVector(1.45,1,1) * Scale), true, I == Count - 1, true);
+            }
         }
     }
 }
@@ -763,14 +816,14 @@ FVector ADreyHeavy::HeadLocation() const
     return Visual->GetHeadLocation();
 }
 
-void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits)
+void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage)
 {
     auto* Game = GetWorld()->GetGameState<ADreyGameState>();
-    if (!HasAuthority() || !Game || Game->Finished() || Health <= 0 || Hits <= 0)
+    if (!HasAuthority() || !Game || Game->Finished() || Health <= 0 || Damage <= 0)
     {
         return;
     }
-    const int32 Applied = FMath::Min(Health, Hits + (bHeadshot ? 2 : 0));
+    const int32 Applied = FMath::Min(Health, Damage);
     Health -= Applied;
     if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
     {
@@ -796,6 +849,12 @@ void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Hits)
         }
         Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, Kind == EDreyHeavyKind::Gallnut);
         UE_LOG(LogTemp, Display, TEXT("Drey heavy %s killed head=%d"), *UEnum::GetValueAsString(Kind), bHeadshot);
+        LeaveBody();
         Destroy();
     }
+}
+
+void ADreyHeavy::LeaveBody_Implementation()
+{
+    if (GetNetMode() != NM_DedicatedServer) Visual->LeaveBody();
 }
