@@ -57,7 +57,9 @@ namespace DreyCrewGear
             auto* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
             for (int32 I = 0; I < Count; ++I)
             {
-                Mesh->GetStaticMaterials().Emplace(Finishes[I], SlotName(I));
+                // Runtime colour-only geometry skips the editor's texture density pass.
+                auto& Material = Mesh->GetStaticMaterials().Emplace_GetRef(Finishes[I], SlotName(I));
+                Material.UVChannelData = FMeshUVChannelInfo(1.f);
             }
             UStaticMesh::FBuildMeshDescriptionsParams Params;
             Params.bFastBuild = true;

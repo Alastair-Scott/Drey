@@ -1,0 +1,33 @@
+DREY    /    BLACKPINE
+Private Windows playtest
+
+Extract the entire ZIP to a local folder before playing. Everyone needs the same build.
+Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
+If Windows reports a missing Visual C++ runtime, use Engine\Extras\Redist\en-us\vc_redist.x64.exe.
+
+STEAM    /    UP TO FOUR PLAYERS
+
+1. Sign in to Steam on separate PCs with separate accounts. Enable the Steam overlay.
+   Everyone should be friends with the host. Launch Drey.exe and stay in Orbital.
+2. Host presses F for Friends, H to host, then I to invite through Steam.
+3. Friends accept the Steam invitation while Drey is already open.
+   Steam calls this test Spacewar (App ID 480). A closed game may launch Spacewar instead.
+4. Back in Orbital, press Esc to close Friends. Use L to pick a role.
+   The host selects Blackpine with Enter. Everyone presses R, then the host presses Enter.
+5. The lobby locks at descent. In Orbital use F then X to leave or close the lobby.
+   Keep the host online throughout the mission. There is no host migration.
+
+If an invite fails, return to solo Orbital and ask for a fresh one.
+If Steam is offline, close Drey, start Steam and reopen Drey.exe.
+
+OFFLINE    /    TRUSTED LAN ONLY
+
+Use Drey Offline.cmd on each PC. Play solo or press ~ to open the console.
+The host enters "open /Game/Orbital/Maps/L_Orbital?listen" without quotes.
+Others enter "open 192.168.1.10:7777" using the host's LAN address instead.
+Direct IP has no Steam access checks. Keep it on a trusted network.
+
+Personal, non-commercial testing only. Please keep this build private.
+Music generated with Suno (suno.com).
+Drey uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc.
+Unreal Engine, Copyright 1998-2026, Epic Games, Inc. All rights reserved.

@@ -11,5 +11,7 @@ class DREY_API ADreyGameMode : public AGameModeBase
 
 public:
     ADreyGameMode();
+    virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId,
+        FString& ErrorMessage) override;
     virtual void BeginPlay() override;
 };

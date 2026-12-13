@@ -38,11 +38,15 @@ A UE 5.9 listen host and three local clients joined Blackpine directly. The host
 
 At matched 1280 x 720 offscreen solo views on an RX 7900 XTX, median GPU time rose from 4.46 to 7.39 ms facing the fork, 3.49 to 5.78 ms at the ridge and 3.87 to 5.60 ms at the creek. These short fixed-step samples include the new lighting and ground material. They do not predict packaged frame rates or swarm performance.
 
+## Steam playtest
+
+See [Steam setup and checks](../Orbital/Steam.md). The Friends panel uses a four-seat Steam lobby when signed in. Use -NoSteam for direct IP and for multiple instances on the same machine.
+
 ## Ownership and travel
 
 - Master owns shared C++, build rules, config, builds and network tests. Close the editor before building. Use separate logs in Saved and stop game processes before regenerating assets.
-- [Orbital](../Orbital/README.md) owns the lobby map, UI, slot allocation, loadout selection and replicated ready state. The host opens `/Game/Orbital/Maps/L_Orbital?listen` with up to three IP clients. Solo omits `?listen`. Only the host can select Blackpine or launch. Everyone connected must ready up, including the host.
-- After four seconds of descent the server calls `ServerTravel(TEXT("/Game/Blackpine/Maps/L_Blackpine?listen"), true)`. Solo omits `?listen`. Absolute, non-seamless travel recreates controllers and pawns. The server records slots and loadouts before travel and resolves them on possession using a game instance subsystem. Readiness ends at launch. Never call OpenLevel to move the group.
+- [Orbital](../Orbital/README.md) owns the lobby map, UI, slot allocation, loadout selection and replicated ready state. For direct IP the host opens `/Game/Orbital/Maps/L_Orbital?listen` with up to three IP clients. Solo omits `?listen`. Only the host can select Blackpine or launch. Everyone connected must ready up, including the host.
+- After four seconds of descent the server calls `ServerTravel(TEXT("/Game/Blackpine/Maps/L_Blackpine?listen?SeamlessTravel"), true)`. Solo omits both options. Networked travel keeps the listener across maps and recreates controllers and pawns. The server records slots and loadouts before travel and resolves them on possession using a game instance subsystem. Readiness ends at launch. Never call OpenLevel to move the group.
 - World Settings leaves GameMode unset. The `L_Orbital` and `L_Blackpine` map prefixes select `/Script/Drey.OrbitalGameMode` and `/Script/Drey.DreyGameMode` respectively. Review levels keep their existing behaviour.
 - [Blackpine](../Blackpine/README.md) owns four PlayerStarts facing the route at Pod Hollow and all mission geometry, collision and markers. GameModeBase chooses an unoccupied start for each 42 cm radius, 96 cm half-height capsule. [Art](../Assets/) owns crew and creature assets. The third-person character uses the animated crew mesh with role-specific gear and slot highlights.
 
@@ -55,9 +59,9 @@ $engine = 'C:\Program Files\Epic Games\UE_5.9\Engine'
 $project = (Resolve-Path .\Drey.uproject).Path
 $editor = "$engine\Binaries\Win64\UnrealEditor.exe"
 & "$engine\Build\BatchFiles\Build.bat" DreyEditor Win64 Development "-Project=$project" -WaitMutex
-& $editor $project '/Game/Orbital/Maps/L_Orbital?listen' -game -windowed -ResX=1280 -ResY=720 -log
+& $editor $project '/Game/Orbital/Maps/L_Orbital?listen' -game -NoSteam -windowed -ResX=1280 -ResY=720 -log
 # Run once per local client, up to three.
-& $editor $project '127.0.0.1:7777' -game -windowed -ResX=960 -ResY=540 -log
+& $editor $project '127.0.0.1:7777' -game -NoSteam -windowed -ResX=960 -ResY=540 -log
 ```
 
 Select Blackpine, ready everyone and launch. Console equivalents are `OrbitalSelect` on the host, `OrbitalReady` on each player, `OrbitalStatus` to check the roster and `OrbitalLaunch` on the host. Walk with WASD, look with the mouse and jump with Space. For a direct traversal test replace the host URL with `/Game/Blackpine/Maps/L_Blackpine`.
@@ -74,11 +78,7 @@ Select Blackpine, ready everyone and launch. Console equivalents are `OrbitalSel
 
 ## Windows staging
 
-```powershell
-& "$engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -unattended -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$PWD\Saved\Integration\Win64"
-```
-
-Use `Drey.exe /Game/Orbital/Maps/L_Orbital?listen` for the host and `Drey.exe 127.0.0.1:7777` for a local peer. On a trusted LAN, substitute the host's LAN address.
+Run **Tools/Steam/Package.ps1** in PowerShell to build, cook and make the playtest ZIP under Saved/Playtests. For direct IP, use Drey.exe /Game/Orbital/Maps/L_Orbital?listen -NoSteam on the host and Drey.exe 127.0.0.1:7777 -NoSteam for a local peer. Substitute the host's LAN address on a trusted network.
 
 ## Creature death effects
 

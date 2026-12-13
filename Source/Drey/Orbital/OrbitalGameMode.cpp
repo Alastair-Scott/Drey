@@ -1,6 +1,7 @@
 #include "OrbitalGameMode.h"
 
 #include "DreyCrewComponent.h"
+#include "../DreySteam.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -48,7 +49,6 @@ AOrbitalGameMode::AOrbitalGameMode()
     GameStateClass = AOrbitalGameState::StaticClass();
     PlayerControllerClass = AOrbitalController::StaticClass();
     DefaultPawnClass = nullptr;
-    bUseSeamlessTravel = false;
 }
 
 FString AOrbitalGameMode::AdmissionError() const
@@ -68,6 +68,8 @@ void AOrbitalGameMode::PreLogin(const FString& Options, const FString& Address, 
     if (ErrorMessage.IsEmpty())
     {
         ErrorMessage = AdmissionError();
+        if (ErrorMessage.IsEmpty())
+            ErrorMessage = GetGameInstance()->GetSubsystem<UDreySteam>()->CheckPeer(Address, UniqueId, false);
     }
 }
 
@@ -79,8 +81,10 @@ FString AOrbitalGameMode::InitNewPlayer(APlayerController* NewPlayerController, 
     return Error.IsEmpty() ? Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal) : Error;
 }
 
-void AOrbitalGameMode::PostLogin(APlayerController* NewPlayer)
+void AOrbitalGameMode::GenericPlayerInitialization(AController* NewPlayer)
 {
+    Super::GenericPlayerInitialization(NewPlayer);
+    // Runs on first login and when the same connection returns from Blackpine.
     auto* PC = CastChecked<AOrbitalController>(NewPlayer);
     auto* State = GetGameState<AOrbitalGameState>();
     EDreyLoadout Loadout;
@@ -94,7 +98,7 @@ void AOrbitalGameMode::PostLogin(APlayerController* NewPlayer)
     }
     Seat.bHost = PC->GetLocalPlayer() != nullptr;
     State->ForceNetUpdate();
-    Super::PostLogin(NewPlayer);
+    if (Seat.bHost) GetGameInstance()->GetSubsystem<UDreySteam>()->SetBoarding(true);
     PC->OrbitalStatus();
 }
 
@@ -124,6 +128,9 @@ void AOrbitalGameMode::Launch(AOrbitalController* Requester)
         return;
     }
 
+    auto* Steam = GetGameInstance()->GetSubsystem<UDreySteam>();
+    if (Steam->Party() != UDreySteam::EParty::Solo && Steam->Party() != UDreySteam::EParty::Host) return;
+    Steam->SetBoarding(false);
     State->LaunchError.Reset();
     State->Phase = EOrbitalPhase::Descent;
     State->LandAt = State->GetServerWorldTimeSeconds() + State->DropSeconds;
@@ -139,12 +146,14 @@ void AOrbitalGameMode::TravelToBlackpine()
     FString URL = MissionMap;
     if (GetNetMode() == NM_ListenServer)
     {
-        URL += TEXT("?listen");
+        // Keep the existing Steam P2P listener alive during the map switch.
+        URL += TEXT("?listen?SeamlessTravel");
     }
     UE_LOG(LogTemp, Display, TEXT("Orbital travel %s"), *URL);
     if (!GetWorld()->ServerTravel(URL, true))
     {
         auto* State = GetGameState<AOrbitalGameState>();
+        GetGameInstance()->GetSubsystem<UDreySteam>()->SetBoarding(true);
         State->Phase = EOrbitalPhase::Bay;
         State->LaunchError = TEXT("Travel failed. Check the host log and retry.");
         State->ForceNetUpdate();

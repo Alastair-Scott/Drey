@@ -33,16 +33,6 @@ ADreyGameState::ADreyGameState()
     Box = Cube.Object;
     Cylinder = Drum.Object;
     Emissive = Light.Object;
-    static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Red(TEXT("/Game/Effects/CreatureDeath/NS_Blood"));
-    static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Burst(TEXT("/Game/Effects/CreatureDeath/NS_Headshot"));
-    static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Core(TEXT("/Game/Effects/CreatureDeath/NS_Rupture"));
-    static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Goo(TEXT("/Game/Effects/CreatureDeath/NS_Gallnut"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Stain(TEXT("/Game/Effects/CreatureDeath/M_Spatter"));
-    Blood = Red.Object;
-    Headshot = Burst.Object;
-    Rupture = Core.Object;
-    Gallnut = Goo.Object;
-    Spatter = Stain.Object;
 }
 
 void ADreyGameState::BeginPlay()
@@ -64,6 +54,12 @@ void ADreyGameState::BeginPlay()
     CreateSpillway();
     if (GetNetMode() != NM_DedicatedServer)
     {
+        // Cooked stateless emitters need Niagara's module templates registered before loading.
+        Blood = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Effects/CreatureDeath/NS_Blood.NS_Blood"));
+        Headshot = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Effects/CreatureDeath/NS_Headshot.NS_Headshot"));
+        Rupture = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Effects/CreatureDeath/NS_Rupture.NS_Rupture"));
+        Gallnut = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Effects/CreatureDeath/NS_Gallnut.NS_Gallnut"));
+        Spatter = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/CreatureDeath/M_Spatter.M_Spatter"));
 #if WITH_EDITOR
         // Warm spatter, streaks and acid on arrival to avoid first-use fallback materials.
         if (FApp::CanEverRender()) ADreyAcidPool::CacheEffectShaders();
@@ -302,7 +298,7 @@ void ADreyGameState::Finish(bool bSuccess)
     GetWorldTimerManager().SetTimer(ReturnTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
     {
         const FString URL = GetNetMode() == NM_Standalone ? TEXT("/Game/Orbital/Maps/L_Orbital")
-            : TEXT("/Game/Orbital/Maps/L_Orbital?listen");
+            : TEXT("/Game/Orbital/Maps/L_Orbital?listen?SeamlessTravel");
         GetWorld()->ServerTravel(URL, true);
     }), DebriefSeconds, false);
 }

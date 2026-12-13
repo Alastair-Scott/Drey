@@ -1,6 +1,8 @@
 #include "OrbitalGameMode.h"
 
 #include "../DreySettings.h"
+#include "../DreySteam.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -134,10 +136,10 @@ namespace Orbital
             Text(117, 72, TEXT("DREY"), 54);
         }
 
-        void Chart(const AOrbitalGameState& State, int32 Mine, bool bListen);
+        void Chart(const AOrbitalGameState& State, int32 Mine, const FString& Connection);
         void Pods(const AOrbitalGameState& State, int32 Mine);
         void Loadout(EDreyLoadout Equipped, const APlayerController* PC);
-        void Overlay(EPanel Panel, bool bListen);
+        void Overlay(EPanel Panel, bool bListen, const UDreySteam& Steam, bool bFull);
     };
 
     FString ReadyLabel(const FOrbitalSeat& Seat)
@@ -149,11 +151,10 @@ namespace Orbital
         return Seat.bReady ? TEXT("READY") : TEXT("WAITING");
     }
 
-    void FScreen::Chart(const AOrbitalGameState& State, int32 Mine, bool bListen)
+    void FScreen::Chart(const AOrbitalGameState& State, int32 Mine, const FString& Connection)
     {
         const bool bHost = State.Seats[Mine].bHost;
-        Text(1540, 76, bListen ? TEXT("DIRECT IP    /    STEAM UNAVAILABLE") :
-            TEXT("SOLO    /    STEAM UNAVAILABLE"), 22, White, 1);
+        Text(1540, 76, Connection, 22, White, 1);
         Box(0, 250, 424, 410, Black.CopyWithNewOpacity(.74f));
         Box(0, 250, 6, 410, Amber);
         Text(50, 301, TEXT("01    /    RECOVERY"), 21, Amber);
@@ -295,7 +296,7 @@ namespace Orbital
         Link(1340, 840, 210, EKeys::Escape, TEXT("[ ESC ]   BACK"));
     }
 
-    void FScreen::Overlay(EPanel Panel, bool bListen)
+    void FScreen::Overlay(EPanel Panel, bool bListen, const UDreySteam& Steam, bool bFull)
     {
         Controls.Reset();
         Box(0, 0, 1600, 900, Black.CopyWithNewOpacity(.65f));
@@ -309,12 +310,29 @@ namespace Orbital
             Text(438, 477, TEXT("02    Link both relays. Hold until the bridge lowers."), 24);
             Text(438, 525, TEXT("03    Bring the archive core to Freight Pad and hold."), 24);
         }
+        else if (Steam.Online() || Steam.Party() != UDreySteam::EParty::Solo)
+        {
+            using Party = UDreySteam::EParty;
+            const Party Mode = Steam.Party();
+            Text(438, 287, TEXT("FRIENDS    /    STEAM PLAYTEST"), 22, Amber);
+            Text(438, 351, Mode == Party::Host ? TEXT("Your crew") :
+                Mode == Party::Guest ? TEXT("Crew joined") : TEXT("Play with friends"), 43);
+            Text(438, 410, Steam.Status().IsEmpty() ? TEXT("Host a four-player lobby or accept a Steam invite.") :
+                Steam.Status(), 23, White, 0, 732, false);
+            Text(438, 453, TEXT("Launch Drey first. Steam shows this test as Spacewar."), 21, Ice, 0, 732, false);
+            if (Mode == Party::Solo)
+                Action(438, 505, 378, EKeys::H, TEXT("[ H ]   HOST LOBBY"));
+            if (Mode == Party::Host)
+                Action(438, 505, 378, bFull ? FKey() : EKeys::I, bFull ? TEXT("CREW FULL") : TEXT("[ I ]   INVITE FRIENDS"));
+            if (Mode == Party::Host || Mode == Party::Guest)
+                Link(850, 540, 315, EKeys::X, Mode == Party::Host ? TEXT("[ X ]   CLOSE LOBBY") : TEXT("[ X ]   LEAVE CREW"));
+        }
         else
         {
-            Text(438, 287, TEXT("FRIENDS    /    INVITE"), 22, Amber);
+            Text(438, 287, TEXT("FRIENDS    /    OFFLINE"), 22, Amber);
             Text(438, 353, TEXT("Steam invites unavailable"), 43);
             Text(438, 425, bListen ? TEXT("Direct IP   /   Share the host's LAN address with friends.") :
-                TEXT("Solo   /   Start the lobby with ?listen to host."), 24);
+                TEXT("For invites, sign in to Steam and relaunch Drey."), 24);
             Text(438, 473, TEXT("On another PC, use the game console to join."), 24);
             Text(438, 526, TEXT("open <host IP>:7777     /     Same PC: open 127.0.0.1:7777"), 23, Ice);
             Text(438, 574, TEXT("Use a trusted network. No friends-only access control."), 21, White, 0, 735, false);
@@ -382,11 +400,16 @@ namespace Orbital
 
             const bool bChart = State->Phase == EOrbitalPhase::Chart;
             const bool bListen = PC->GetNetMode() != NM_Standalone;
+            const auto* Steam = PC->GetGameInstance()->GetSubsystem<UDreySteam>();
+            const bool bOnline = Steam->Online();
             Screen.Backdrop(Brushes[bChart ? Bridge : Bay]);
             Screen.Brand();
             if (bChart)
             {
-                Screen.Chart(*State, PC->SeatIndex, bListen);
+                const FString Connection = bOnline
+                    ? (bListen ? TEXT("STEAM    /    FRIENDS ONLY") : TEXT("SOLO    /    STEAM ONLINE"))
+                    : (bListen ? TEXT("DIRECT IP    /    STEAM OFFLINE") : TEXT("SOLO    /    STEAM OFFLINE"));
+                Screen.Chart(*State, PC->SeatIndex, Connection);
             }
             else
             {
@@ -394,7 +417,12 @@ namespace Orbital
             }
             if (Panel != EPanel::None)
             {
-                Screen.Overlay(Panel, bListen);
+                Screen.Overlay(Panel, bListen, *Steam, State->CrewCount() >= State->Capacity);
+            }
+            else if (!Steam->Status().IsEmpty() && Steam->Party() != UDreySteam::EParty::Host &&
+                Steam->Party() != UDreySteam::EParty::Guest)
+            {
+                Screen.Text(800, 166, Steam->Status(), 23, Amber, .5f, 920);
             }
             return Screen.Layer;
         }
@@ -466,6 +494,14 @@ namespace Orbital
                 }
                 return false;
             }
+            else if (Panel == EPanel::Friends)
+            {
+                auto* Steam = PC->GetGameInstance()->GetSubsystem<UDreySteam>();
+                if (Key == EKeys::H) Steam->Host();
+                else if (Key == EKeys::I && State->CrewCount() < State->Capacity) Steam->Invite();
+                else if (Key == EKeys::X) Steam->Leave();
+                else return false;
+            }
             else if (Panel != EPanel::None)
             {
                 return false;
@@ -498,6 +534,21 @@ namespace Orbital
         mutable TArray<FControl> Controls;
         EPanel Panel = EPanel::None;
     };
+}
+
+void AOrbitalController::OrbitalFriends()
+{
+    if (Lobby) Lobby->Activate(EKeys::F);
+}
+
+void AOrbitalController::OrbitalHost()
+{
+    if (GetLocalPlayer()) GetGameInstance()->GetSubsystem<UDreySteam>()->Host();
+}
+
+void AOrbitalController::OrbitalLeave()
+{
+    if (GetLocalPlayer()) GetGameInstance()->GetSubsystem<UDreySteam>()->Leave();
 }
 
 void AOrbitalController::ReceivedPlayer()

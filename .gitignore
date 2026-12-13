@@ -2,6 +2,7 @@
 /Binaries/
 /DerivedDataCache/
 /Intermediate/
+/Build/Windows/FileOpenOrder/
 /Saved/
 /.vs/
 *.sln

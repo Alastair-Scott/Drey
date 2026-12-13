@@ -2,7 +2,9 @@
 
 `/Game/Orbital/Maps/L_Orbital` uses `/Script/Drey.OrbitalGameMode` via the L_Orbital map prefix. Leave World Settings unset. The level has a login start and renders the interface at play time. Opening the level in edit mode shows an empty scene. Integration now starts the game on Orbital and keeps the editor on CreatureLab.
 
-## Launch and test
+For a private Windows [Steam playtest](Steam.md), run Drey with Steam open. Press F for Friends, H to host, I to invite and X in Friends to leave.
+
+## Direct IP test
 
 Use the master's combined DreyEditor Win64 Development build. From the project root in PowerShell, launch one host.
 
@@ -18,10 +20,10 @@ Omit `?listen` to run solo. For up to three peers in separate processes run the 
 & $editor $project '127.0.0.1:7777' -game -windowed -ResX=960 -ResY=540 -NoSteam
 ```
 
-1. Click Blackpine on the galaxy table or press Enter as host to take everyone to the drop bay. M opens the mission brief. F or an open pod shows direct IP instructions. Steam invitations are unavailable.
+1. Click Blackpine on the galaxy table or press Enter as host to take everyone to the drop bay. M opens the mission brief. With -NoSteam, F or an open pod shows direct IP instructions.
 2. L opens Loadout on either screen. Click any column or press 1 through 4. Escape or L closes the panel. Changing roles clears your readiness and keeps your pod. Repeating a selection leaves readiness alone. The original crew and bay images stay static. The labels show live choices.
 3. Each connected player including the host clicks Ready Up or presses R. Click again or press R to unready. The host can launch with one to four ready players. A late arrival needs to ready up. A departure frees that pod.
-4. Click Launch Pods or press Enter as host. The four-second descent locks admissions and controls. Absolute, non-seamless ServerTravel sends the group to `/Game/Blackpine/Maps/L_Blackpine?listen` (solo omits `?listen`). Mission mode supplies new controllers, pawns and starts. The server restores each slot and role on possession and again on return to Orbital. Readiness resets for the next mission.
+4. Click Launch Pods or press Enter as host. The four-second descent locks admissions and controls. Seamless ServerTravel preserves the listener and sends the group to `/Game/Blackpine/Maps/L_Blackpine?listen?SeamlessTravel` (solo omits both options). Mission mode supplies new controllers, pawns and starts. The server restores each slot and role on possession and again on return to Orbital. Readiness resets for the next mission.
 
 Console checks use `OrbitalSelect` on the host, `OrbitalReady` on every player, `OrbitalStatus` at any step and `OrbitalLaunch` on the host. Try launching early and from a peer. Both should leave the crew in the bay. The log shows seat numbers from zero and pod state as R for ready, W for waiting and - for vacant.
 
@@ -36,7 +38,7 @@ Console checks use `OrbitalSelect` on the host, `OrbitalReady` on every player, 
 
 All four players can choose the same role. Every role can complete every objective. The Medic column reads the current Medkit binding from Settings, initially Q. A new slot starts with its default role. The callsign and highlights follow the slot throughout a mission.
 
-[OrbitalGameMode](../../Source/Drey/Orbital/OrbitalGameMode.cpp) accepts changes from the owning controller on the chart and in the bay. Descent locks the selection. The server records player keys and roles by slot at departure. [UDreyCrewManifest](../../Source/Drey/Orbital/DreyCrewComponent.cpp) persists in the game instance for both non-seamless travels. The lobby checks occupied seats and the mission checks possessed crew. Direct Blackpine starts get the next available slot and default role. The host has a local key. Peers use the network ID with a player name fallback. Missing, changed or duplicate identities can prevent restoration. Reservations end with the server process.
+[OrbitalGameMode](../../Source/Drey/Orbital/OrbitalGameMode.cpp) accepts changes from the owning controller on the chart and in the bay. Descent locks the selection. The server records player keys and roles by slot at departure. [UDreyCrewManifest](../../Source/Drey/Orbital/DreyCrewComponent.cpp) persists in the game instance for both map changes. The lobby checks occupied seats and the mission checks possessed crew. Direct Blackpine starts get the next available slot and default role. The host has a local key. Peers use the network ID with a player name fallback. Missing, changed or duplicate identities can prevent restoration. Reservations end with the server process.
 
 [UDreyCrewComponent](../../Source/Drey/Orbital/DreyCrewComponent.h) replicates slot and loadout. `GetSuitIndex()` remains the zero-based slot and `GetLoadout()` returns the role for gameplay. [DreyCrewGear](../../Source/Drey/Orbital/DreyCrewGear.cpp) builds the transient harness. The crew component attaches the [role-specific PStudio prop](../Integration/CombatArt.md) to the right hand. Both are collision-free. Lead has a raised command fin, Scout has swept blades, Heavy has cooling stacks and broad pauldrons, and Medic has a marked trauma case with side flasks. The original Manny mesh and material packages are unchanged. The [pose layer](../../Source/Drey/Orbital/DreyCrewAnimInstance.cpp) solves both arms over the gait, retracts the held prop during a roll with the component, and blends back to carry or focus. `GetPulseOrigin()` follows the hand prop tip in world centimetres, falling back to the wrist and then the actor. Shared combat owns hit resolution and healing.
 
@@ -68,7 +70,7 @@ The directional blend space runs at normal cadence through 600 cm/s. Higher plan
 
 ## Earlier crew verification
 
-The original [Phase 1 static check](../../Saved/Orbital/Phase1Static.txt) inspected the [Red Mallet pack](../Assets/Packs.md). The [combined Phase 1 results](../Integration/Phase1.md) confirmed editor and game builds, a rendered Finch drop and four retained suits in a different join order. The [Phase 2 pose check](../../Saved/Orbital/Phase2Pose.txt) measured the earlier wrist gesture. Both predate independent loadouts and new gear. [Audio](../../Source/Drey/Audio/DreyAudio.cpp) owns the lobby cues. The [Steam plan](Steam.md) covers invitations and transport.
+The original [Phase 1 static check](../../Saved/Orbital/Phase1Static.txt) inspected the [Red Mallet pack](../Assets/Packs.md). The [combined Phase 1 results](../Integration/Phase1.md) confirmed editor and game builds, a rendered Finch drop and four retained suits in a different join order. The [Phase 2 pose check](../../Saved/Orbital/Phase2Pose.txt) measured the earlier wrist gesture. Both predate independent loadouts and new gear. [Audio](../../Source/Drey/Audio/DreyAudio.cpp) owns the lobby cues. The [Steam playtest guide](Steam.md) covers invitations and transport.
 
 ## Earlier lobby verification, before Phase 1
 

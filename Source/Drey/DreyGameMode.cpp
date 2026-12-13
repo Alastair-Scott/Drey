@@ -1,5 +1,7 @@
 #include "DreyGameMode.h"
 #include "DreyPlayerState.h"
+#include "DreySteam.h"
+#include "Engine/GameInstance.h"
 #include "DreyCharacter.h"
 #include "DreyGameState.h"
 #include "DreyHUD.h"
@@ -15,6 +17,14 @@ ADreyGameMode::ADreyGameMode()
     GameStateClass = ADreyGameState::StaticClass();
     DefaultPawnClass = ADreyCharacter::StaticClass();
     HUDClass = ADreyHUD::StaticClass();
+}
+
+void ADreyGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId,
+    FString& ErrorMessage)
+{
+    Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+    if (ErrorMessage.IsEmpty())
+        ErrorMessage = GetGameInstance()->GetSubsystem<UDreySteam>()->CheckPeer(Address, UniqueId, true);
 }
 
 void ADreyGameMode::BeginPlay()

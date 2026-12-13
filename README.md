@@ -4,7 +4,7 @@ Windows co-op prototype for Unreal Engine 5.9.
 
 ## Play Blackpine
 
-Follow the [host, client and build instructions](Docs/Integration/README.md). Start the Orbital lobby with `/Game/Orbital/Maps/L_Orbital?listen` for direct IP hosting. Select Blackpine, have everyone ready up, then launch. In the valley, use WASD, mouse and Space. Hold right mouse to focus and left mouse to fire. Use E for objectives. See the [Blackpine mission](Docs/Integration/Phase2.md) for controls and testing. Steam invitations and friends-only access are pending.
+Follow the [host, client and build instructions](Docs/Integration/README.md). For a [private Steam playtest](Docs/Orbital/Steam.md), start Drey on each PC, then press F, H and I on the host to invite friends. Use -NoSteam on every PC for LAN play. Select Blackpine, have everyone ready up, then launch. In the valley, use WASD, mouse and Space. Hold right mouse to focus and left mouse to fire. Use E for objectives. See the [Blackpine mission](Docs/Integration/Phase2.md) for controls and testing.
 
 ## Creature reviews
 

@@ -81,6 +81,15 @@ public:
     void OrbitalStatus();
 
     UFUNCTION(Exec)
+    void OrbitalFriends();
+
+    UFUNCTION(Exec)
+    void OrbitalHost();
+
+    UFUNCTION(Exec)
+    void OrbitalLeave();
+
+    UFUNCTION(Exec)
     void OrbitalLoadout(int32 Number);
 
     UFUNCTION(Server, Reliable)
@@ -118,7 +127,7 @@ public:
         FString& ErrorMessage) override;
     virtual FString InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId,
         const FString& Options, const FString& Portal) override;
-    virtual void PostLogin(APlayerController* NewPlayer) override;
+    virtual void GenericPlayerInitialization(AController* NewPlayer) override;
     virtual void Logout(AController* Exiting) override;
     virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override {}
 
