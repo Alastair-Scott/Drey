@@ -40,6 +40,8 @@ class AOrbitalGameState : public AGameStateBase
 public:
     AOrbitalGameState();
     static constexpr int32 Capacity = 4;
+    // One replicated deadline keeps boarding and atmospheric flight in sync for late packets.
+    static constexpr float BoardingSeconds = 3.75f;
     static constexpr float DropSeconds = 4.f;
 
     UPROPERTY(Replicated)
@@ -65,6 +67,8 @@ class AOrbitalController : public APlayerController
     GENERATED_BODY()
 
 public:
+    AOrbitalController();
+
     UPROPERTY(Replicated)
     int32 SeatIndex = INDEX_NONE;
 
@@ -95,8 +99,13 @@ public:
     UFUNCTION(Server, Reliable)
     void ServerChooseLoadout(int32 Index);
 
+    // A hard engine content reference keeps the projection plane in packaged builds.
+    UPROPERTY()
+    TObjectPtr<class UStaticMesh> ProjectionPlane;
+
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     virtual void ReceivedPlayer() override;
+    virtual void PlayerTick(float DeltaTime) override;
     virtual bool InputKey(const FInputKeyEventArgs& Params) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 

@@ -1,7 +1,6 @@
 #include "DreyCrewComponent.h"
 
 #include "DreyCrewAnimInstance.h"
-#include "DreyCrewGear.h"
 #include "OrbitalGameMode.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -18,6 +17,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
+#include "Misc/PackageName.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "ReferenceSkeleton.h"
@@ -41,18 +41,6 @@ namespace
     };
     static_assert(UE_ARRAY_COUNT(Suits) == AOrbitalGameState::Capacity);
     static_assert(int32(EDreyLoadout::Medic) + 1 == AOrbitalGameState::Capacity);
-
-    UStaticMeshComponent* AttachGear(USkeletalMeshComponent* Mesh, FName Bone, const FTransform& Offset)
-    {
-        auto* Part = NewObject<UStaticMeshComponent>(Mesh->GetOwner());
-        Part->SetupAttachment(Mesh, Bone);
-        Part->SetRelativeTransform(Offset);
-        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Part->SetGenerateOverlapEvents(false);
-        Part->SetCanEverAffectNavigation(false);
-        Part->RegisterComponent();
-        return Part;
-    }
 
     FString CrewKey(const APlayerController& Player)
     {
@@ -154,10 +142,6 @@ UDreyCrewComponent::UDreyCrewComponent()
     static FProp Heavy(TEXT("/Game/Pack/B_W_Mini_Gun/skeletal_mesh/b_w_Mini_gun"));
     static FProp Medic(TEXT("/Game/Pack/b_w_smg_mini/skeletal_mesh/SK_b_w_smg_mini"));
     Props = { Lead.Object, Scout.Object, Heavy.Object, Medic.Object };
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Emissive(TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Surface(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    GearMaterial = Surface.Object;
-    GlowMaterial = Emissive.Object;
 }
 
 void UDreyCrewComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -204,11 +188,6 @@ void UDreyCrewComponent::BeginPlay()
     Mesh->SetRelativeLocationAndRotation(Offset, Facing);
     Character->CacheInitialMeshOffset(Offset, Facing);
 
-    // This preset enables the textile mask in addition to the armour tint.
-    if (auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/RetroFuturisticSoldier/DemoAssets/Materials/MI_Soldier_10.MI_Soldier_10")))
-    {
-        Mesh->SetMaterial(0, Material);
-    }
     Mesh->SetAnimInstanceClass(UDreyCrewAnimInstance::StaticClass());
     if (auto* Node = Mesh->GetSingleNodeInstance())
     {
@@ -221,26 +200,11 @@ void UDreyCrewComponent::BeginPlay()
         Mesh->PlayAnimation(Locomotion, true);
     }
 
-    const FName Spine(TEXT("spine_05"));
-    const int32 SpineIndex = Mesh->GetBoneIndex(Spine);
-    if (GearMaterial && GlowMaterial && Mesh->DoesSocketExist(PulseSocket) && SpineIndex != INDEX_NONE)
+    Held = AttachProp(*Mesh);
+    MedicPouch = AttachMedicPouch(*Mesh);
+    if (!Held || !MedicPouch)
     {
-        // The right knuckles run along hand-local -X. Harness geometry is authored
-        // in the upper spine's reference frame with X pointing forward.
-        Held = NewObject<USkeletalMeshComponent>(Character);
-        Held->SetupAttachment(Mesh, PulseSocket);
-        Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Held->SetGenerateOverlapEvents(false);
-        Held->SetCanEverAffectNavigation(false);
-        Held->SetComponentTickEnabled(false);
-        Held->RegisterComponent();
-        const FTransform Ref = Body->GetRefSkeleton().GetBoneAbsoluteTransform(SpineIndex);
-        const FTransform Mount(FRotator(0, 90, 0), Ref.GetLocation());
-        Harness = AttachGear(Mesh, Spine, Mount.GetRelativeTransform(Ref));
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("Crew gear unavailable. Check Manny hand, spine and Engine materials."));
+        UE_LOG(LogTemp, Warning, TEXT("Crew gear unavailable. Check the right hand and thigh on the crew skeleton."));
     }
     ApplySuit();
     AddTickPrerequisiteComponent(Character->GetCharacterMovement());
@@ -272,25 +236,50 @@ void UDreyCrewComponent::ApplySuit()
     {
         return;
     }
+    const FCrewSuit& Suit = Suits[SuitIndex];
+    if (RenderedSlot != SuitIndex)
+    {
+        // A late replicated reservation can arrive after BeginPlay. Keep the same
+        // component, Manny skeleton and attached equipment when changing bodies.
+        const FString Path = FString::Printf(TEXT("/Game/Frontier/SK_%s.SK_%s"), Suit.Name, Suit.Name);
+        USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, *Path);
+        const bool bOriginal = !Body;
+        if (bOriginal)
+        {
+            Body = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/RetroFuturisticSoldier/Meshes/SKM_Soldier_Manny.SKM_Soldier_Manny"));
+        }
+        if (Body)
+        {
+            Mesh->EmptyOverrideMaterials();
+            Mesh->SetSkeletalMesh(Body, false);
+            if (bOriginal)
+            {
+                Mesh->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr,
+                    TEXT("/Game/RetroFuturisticSoldier/DemoAssets/Materials/MI_Soldier_10.MI_Soldier_10")));
+            }
+            if (auto* Node = Mesh->GetSingleNodeInstance())
+            {
+                Node->SetAnimationAsset(Locomotion, true);
+                Node->SetPlaying(true);
+            }
+        }
+    }
     RenderedSlot = SuitIndex;
     RenderedKit = Loadout;
-    const FCrewSuit& Suit = Suits[SuitIndex];
     const FLinearColor Stripe = FLinearColor::FromSRGBColor(Suit.Stripe);
-    const float Width = Loadout == EDreyLoadout::Heavy ? 1.12f : Loadout == EDreyLoadout::Scout ? .94f : 1.f;
-    Mesh->SetRelativeScale3D(FVector(Width, 1, 1));
-    if (auto* Material = Mesh->CreateDynamicMaterialInstance(0))
+    if (Mesh->GetSkeletalMeshAsset()->GetFName() == TEXT("SKM_Soldier_Manny"))
     {
-        Material->SetVectorParameterValue(TEXT("PrimaryColor"), FLinearColor(.44f, .48f, .52f));
-        Material->SetVectorParameterValue(TEXT("FabricColor"), FLinearColor(.035f, .041f, .048f));
-        Material->SetScalarParameterValue(TEXT("EmissionStrength"), .45f);
+        auto* Material = Mesh->CreateDynamicMaterialInstance(0);
+        if (Material)
+        {
+            Material->SetVectorParameterValue(TEXT("PrimaryColor"), Stripe);
+            Material->SetVectorParameterValue(TEXT("FabricColor"), FLinearColor(.035f, .041f, .048f));
+            Material->SetScalarParameterValue(TEXT("EmissionStrength"), .45f);
+        }
     }
-    if (Held && Harness && Props.IsValidIndex(int32(Loadout)))
+    if (Held && MedicPouch)
     {
-        Harness->SetStaticMesh(DreyCrewGear::BuildHarness(this, Loadout, Stripe, GearMaterial, GlowMaterial));
-        Held->EmptyOverrideMaterials();
-        Held->SetSkeletalMeshAsset(Props[int32(Loadout)]);
-        Held->SetVectorParameterValueOnMaterials(TEXT("DreyStripe"), FVector(Stripe));
-        FitProp();
+        Tip = Equip(*Held, *MedicPouch, SuitIndex, Loadout);
     }
     UE_LOG(LogTemp, Display, TEXT("Crew applied actor=%s seat=%d suit=%s mesh=%s role=%s"), *GetOwner()->GetName(),
         SuitIndex, Suit.Name, *Mesh->GetSkeletalMeshAsset()->GetName(), DreyKit::Role(Loadout));
@@ -343,7 +332,75 @@ void UDreyCrewComponent::PlayFlash(UNiagaraSystem* System, float Scale) const
     UE_LOG(LogTemp, Verbose, TEXT("Drey FX %s on %s"), *System->GetName(), *GetOwner()->GetName());
 }
 
-void UDreyCrewComponent::FitProp(float Scale)
+USkeletalMeshComponent* UDreyCrewComponent::AttachProp(USkeletalMeshComponent& Pilot)
+{
+    if (!Pilot.DoesSocketExist(PulseSocket)) return nullptr;
+    auto* Prop = NewObject<USkeletalMeshComponent>(Pilot.GetOwner(), NAME_None, RF_Transient);
+    Prop->SetupAttachment(&Pilot, PulseSocket);
+    Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Prop->SetGenerateOverlapEvents(false);
+    Prop->SetCanEverAffectNavigation(false);
+    Prop->SetComponentTickEnabled(false);
+    Prop->RegisterComponent();
+    return Prop;
+}
+
+UStaticMeshComponent* UDreyCrewComponent::AttachMedicPouch(USkeletalMeshComponent& Pilot)
+{
+    const FName Thigh(TEXT("thigh_r"));
+    if (!Pilot.DoesSocketExist(Thigh)) return nullptr;
+    auto* Part = NewObject<UStaticMeshComponent>(Pilot.GetOwner());
+    Part->SetupAttachment(&Pilot, Thigh);
+    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Part->SetGenerateOverlapEvents(false);
+    Part->SetCanEverAffectNavigation(false);
+    Part->RegisterComponent();
+    return Part;
+}
+
+FVector UDreyCrewComponent::Equip(USkeletalMeshComponent& Prop, UStaticMeshComponent& Pack, int32 Slot, EDreyLoadout Role)
+{
+    const auto* Art = GetDefault<UDreyCrewComponent>();
+    if (!Art->Props.IsValidIndex(int32(Role)) ||
+        Slot < 0 || Slot >= AOrbitalGameState::Capacity) return FVector::ZeroVector;
+    const FLinearColor Stripe = FLinearColor::FromSRGBColor(Suits[Slot].Stripe);
+    if (Role == EDreyLoadout::Medic)
+    {
+        // Measured on each fitted suit, in cm from the right hip joint. The
+        // webbing sits inside the trouser surface, with the flap facing out.
+        static constexpr double OuterThigh[] = {12., 6.5, 14., 12.};
+        static_assert(UE_ARRAY_COUNT(OuterThigh) == AOrbitalGameState::Capacity);
+        const USkeletalMeshComponent* Pilot = CastChecked<USkeletalMeshComponent>(Pack.GetAttachParent());
+        const auto& Bones = Pilot->GetSkeletalMeshAsset()->GetRefSkeleton();
+        const FTransform Ref = Bones.GetBoneAbsoluteTransform(Pilot->GetBoneIndex(Pack.GetAttachSocketName()));
+        const FTransform Mount(FRotator(0, 156, 0), Ref.GetLocation() + FVector(-OuterThigh[Slot], 3, -14));
+        Pack.SetRelativeTransform(Mount.GetRelativeTransform(Ref));
+        Pack.SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Frontier/SM_MedicPouch.SM_MedicPouch")));
+    }
+    else
+    {
+        Pack.SetStaticMesh(nullptr);
+    }
+    Prop.EmptyOverrideMaterials();
+    Prop.SetSkeletalMeshAsset(Art->Props[int32(Role)]);
+    // Override only opaque finishes. Retain the original glass and display materials.
+    FString Prefix = FString(DreyKit::Role(Role)).ToLower();
+    Prefix[0] = FChar::ToUpper(Prefix[0]);
+    for (int32 I = 0; I < Prop.GetNumMaterials(); ++I)
+    {
+        const auto* Original = Prop.GetMaterial(I);
+        if (!Original) continue;
+        const FString Key = FString::Printf(TEXT("/Game/Frontier/Kit/%s_%s"), *Prefix, *Original->GetName());
+        if (FPackageName::DoesPackageExist(Key))
+        {
+            Prop.SetMaterial(I, LoadObject<UMaterialInterface>(nullptr, *(Key + TEXT(".") + FPackageName::GetShortName(Key))));
+        }
+    }
+    Prop.SetVectorParameterValueOnMaterials(TEXT("DreyStripe"), FVector(Stripe));
+    return FitProp(Prop, Role);
+}
+
+FVector UDreyCrewComponent::FitProp(USkeletalMeshComponent& Prop, EDreyLoadout Role, float Scale)
 {
     // Reference pose coordinates in each vendor mesh. Keep the palm fixed during a roll.
     struct FFit { FVector Palm, Tip; float Yaw, Size; };
@@ -354,11 +411,11 @@ void UDreyCrewComponent::FitProp(float Scale)
         {{0,-10,-1}, {0,30.3,8.5}, -90, 1.f}
     };
     static_assert(UE_ARRAY_COUNT(Fits) == int32(EDreyLoadout::Medic) + 1);
-    const auto& Fit = Fits[int32(Loadout)];
-    Tip = Fit.Tip;
+    const auto& Fit = Fits[int32(Role)];
     const FRotator Rotation(0, 180 + Fit.Yaw, 0);
     const FVector Offset = FVector(-8, 3, 0) - Rotation.RotateVector(Fit.Palm * (Scale * Fit.Size));
-    Held->SetRelativeTransform(FTransform(Rotation, Offset, FVector(Scale * Fit.Size)));
+    Prop.SetRelativeTransform(FTransform(Rotation, Offset, FVector(Scale * Fit.Size)));
+    return Fit.Tip;
 }
 
 FVector UDreyCrewComponent::GetPulseOrigin() const
@@ -409,7 +466,7 @@ void UDreyCrewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
             {
                 // Retract the prop into the glove during the tight part of the roll.
                 const float Fold = FMath::SmoothStep(0.f, .2f, FMath::Min(Progress, 1.f - Progress));
-                FitProp(1.f - .82f * Fold);
+                FitProp(*Held, Loadout, 1.f - .82f * Fold);
             }
             if (Progress >= 1.f)
             {

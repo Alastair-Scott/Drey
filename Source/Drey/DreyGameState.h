@@ -165,6 +165,9 @@ private:
     UPROPERTY()
     TObjectPtr<USceneComponent> Shuttle;
 
+    UPROPERTY(Transient)
+    TObjectPtr<USceneComponent> ShuttleRamp;
+
     UPROPERTY()
     TObjectPtr<USceneComponent> CoreVisual;
 

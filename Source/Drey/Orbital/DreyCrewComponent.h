@@ -11,7 +11,6 @@ class APawn;
 class APlayerController;
 class UAnimSequence;
 class UBlendSpace;
-class UMaterialInterface;
 class USkeletalMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -42,6 +41,11 @@ class DREY_API UDreyCrewComponent : public UActorComponent
 
 public:
     UDreyCrewComponent();
+
+    // Shared cosmetics for the mission pawn and the local fitting room.
+    static USkeletalMeshComponent* AttachProp(USkeletalMeshComponent& Pilot);
+    static UStaticMeshComponent* AttachMedicPouch(USkeletalMeshComponent& Pilot);
+    static FVector Equip(USkeletalMeshComponent& Prop, UStaticMeshComponent& Pack, int32 Slot, EDreyLoadout Role);
 
     // Cosmetic hooks. The character owns movement and multicasts accepted rolls.
     void PlayRoll(FVector WorldDirection, float Duration);
@@ -90,19 +94,13 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<class USkeletalMesh>> Props;
 
-    UPROPERTY()
-    TObjectPtr<UMaterialInterface> GlowMaterial;
-
-    UPROPERTY()
-    TObjectPtr<UMaterialInterface> GearMaterial;
-
     UPROPERTY(Transient)
     TObjectPtr<USkeletalMeshComponent> Held;
 
     UPROPERTY(Transient)
-    TObjectPtr<UStaticMeshComponent> Harness;
+    TObjectPtr<UStaticMeshComponent> MedicPouch;
 
-    void FitProp(float Scale = 1.f);
+    static FVector FitProp(USkeletalMeshComponent& Prop, EDreyLoadout Role, float Scale = 1.f);
 
     FVector Tip = FVector::ZeroVector;
     int32 RenderedSlot = INDEX_NONE;

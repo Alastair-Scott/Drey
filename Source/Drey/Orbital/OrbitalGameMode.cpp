@@ -133,10 +133,11 @@ void AOrbitalGameMode::Launch(AOrbitalController* Requester)
     Steam->SetBoarding(false);
     State->LaunchError.Reset();
     State->Phase = EOrbitalPhase::Descent;
-    State->LandAt = State->GetServerWorldTimeSeconds() + State->DropSeconds;
+    const float Duration = State->BoardingSeconds + State->DropSeconds;
+    State->LandAt = State->GetServerWorldTimeSeconds() + Duration;
     State->ForceNetUpdate();
     FTimerHandle Handle;
-    GetWorldTimerManager().SetTimer(Handle, this, &AOrbitalGameMode::TravelToBlackpine, State->DropSeconds);
+    GetWorldTimerManager().SetTimer(Handle, this, &AOrbitalGameMode::TravelToBlackpine, Duration);
     Requester->OrbitalStatus();
 }
 

@@ -45,8 +45,8 @@ UE 5.9 [imported](../../Saved/Audio/MatriarchStage/Audio-Import-20261213-160812-
 
 Each local player gets a random A or B mix for each cue at map load. Players may hear different arrangements. Only the selected mixes load. [Sources and usage](Sources.md) cover all six personal-use Suno tracks.
 
-- In Orbital, the theme plays alone. There is no bay ambience or menu, seat, role or ready sound. It fades on launch and starts again if launch fails. The Music slider controls it independently of Ambience.
-- Walk to the mill. The opening and mutation stay quiet. The original Explore and Tension loops stay on the 20-second grid between fights. These full stereo songs have slightly different tempos, so the mixer crossfades them with the ambient score. The combat edits start 29.8 s into A and 24.5 s into B. Swarms raise the level. The music eases back for six seconds after combat pressure ends and resumes from the saved position next time.
+- In Orbital, the theme plays alone. There is no bay ambience or menu, seat, role or ready sound. It fades as the hatches latch, just before descent and starts again if launch fails. The Music slider controls it independently of Ambience.
+- Walk to the mill. The opening and mutation stay quiet. The original Explore and Tension loops stay on the 20-second grid between fights. These full stereo songs have slightly different tempos, so the mixer crossfades them with the ambient score. The combat edits start 29.8 s into A and 24.5 s into B. Swarms raise the level. The track holds through the mill defence and while carrying the core. Elsewhere it tails off for twelve seconds after combat pressure ends, resuming from the saved position next time.
 - Dock the core at Freight Pad. The finale follows elapsed defence time, including when re-entering the area. It builds with the waves and Matriarch. Boarding softens it and the flight log clears it. Heavy warnings duck both songs and ambient music.
 
 ### Music checks on 13 December 2026

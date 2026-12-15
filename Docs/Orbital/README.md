@@ -1,8 +1,29 @@
 # Orbital lobby
 
-`/Game/Orbital/Maps/L_Orbital` uses `/Script/Drey.OrbitalGameMode` via the L_Orbital map prefix. Leave World Settings unset. The level has a login start and renders the interface at play time. Opening the level in edit mode shows an empty scene. Both the game and the editor start in Orbital.
+`/Game/Orbital/Maps/L_Orbital` uses `/Script/Drey.OrbitalGameMode` via the L_Orbital map prefix. Leave World Settings unset. The level contains a login start. Each local game viewport builds the 3D sets at play time, so the level appears empty in edit mode. Both the game and the editor start in Orbital.
 
 For a private Windows [Steam playtest](Steam.md), run Drey with Steam open. Press F for Friends, H to host, I to invite and X in Friends to leave.
+
+## Frontier sets
+
+[OrbitalStage](../../Source/Drey/Orbital/OrbitalStage.cpp) creates the bridge, boarding deck and descent for the local controller. The camera uses the same 16:9 composition as the Slate interface. The sets are cinematic viewpoints with no walking or collision. The original board textures remain available per screen if a required mesh or material is missing or rendering is disabled.
+
+* **Bridge.** A projected spiral and moving orbital paths surround a rotating forest moon. The camera pivots about the chart. The amber reticle and Blackpine label still use the original host-only click targets. The window uses a ray/sphere intersection to render the distant planet's horizon.
+* **Ready bay.** Each open capsule has its own crash seat, lit step and hinged hatch. Occupied bays show the assigned suit playing the shared idle animation. Select a vacant pod to open Friends. The top right counts ready players against occupied slots.
+* **Loadout.** The fitting room shows the assigned pilot on a lit plinth. Selecting a role equips the same prop as in Blackpine. Only the Medic gets a worn thigh pouch. The pilot shifts their weight and occasionally raises the prop for a look. A separate preview rig keeps the boarding crew free of equipment. Ash, Finch, Rook and Pip each use their own Frontier mesh. Only missing assets fall back to the existing Manny suit. Pod and appearance stay fixed when switching role.
+* **Boarding.** Launch locks controls and starts a 3.75-second shot. Each client tracks their own pod as the crew turn, step up to the sill, pivot, sit and seal the hatches. The split hatch and shell must share the original pivot and import scale. The 340 cm bay capsule has a 24 cm step. The seat cushion sits 44 cm above the floor. The stage drives the in-place `A_Board` animation, root motion and hatches from the same replicated arrival time.
+* **Descent.** Four 3D pods bank toward the valley. Thruster glow, heat wakes, drifting cloud layers and the camera move independently. The far valley is a static crop of the original artwork. Formation and fade use the final four seconds of the server countdown.
+
+Keep `/Game/Frontier`, `/Game/Orbital/Art` and the Manny assets in packaged builds. The optional cable runs and caged work lights reuse the Laboratory and Blackpine assets. To rebuild the eight procedural materials after changing [BuildFrontierMaterials.py](../../Tools/Orbital/BuildFrontierMaterials.py), use an idle editor queue. The compiler needs a renderer.
+
+```powershell
+$editor = 'C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+$project = (Resolve-Path .\Drey.uproject).Path
+$script = (Resolve-Path .\Tools\Orbital\BuildFrontierMaterials.py).Path
+& $editor $project -run=pythonscript "-script=$script" -AllowCommandletRendering -RenderOffscreen -unattended -NoSteam -NoSound -nop4
+```
+
+**Verification.** The renderer-enabled UE 5.9 commandlet saved all eight materials and logged `ORBITAL_MATERIALS_OK`. The eight HLSL functions passed separate DXC pixel shader syntax checks. An initial offscreen run rendered the chart, loadout, ready bay and descent. That review led to a darker marine enamel material, revised lighting, pressure struts and cabling, a lit projector and softer vapour. DreyEditor Win64 Development built successfully. Across 600 sampled camera positions, the moon centre stayed within two pixels of the 1600 x 900 board reticle in the projection calculation. For a combined run, check for `Orbital 3D bridge=1 bay=1 flight=1 boarding=1` in the client log. Watch the chart through one camera move. Open Loadout and change roles, check that the suit stays fixed, then return. Ready a peer, check the amber-to-green change and launch. Verify both players see their own capsule as they step inside and the doors close. Check for a clean camera cut, matching capsules at Pod Hollow, and a fresh chart after returning from the mission. The log flag checks asset availability. It does not verify the rendered result.
 
 ## Direct IP test
 
@@ -21,9 +42,9 @@ Omit `?listen` to run solo. For up to three peers in separate processes run the 
 ```
 
 1. Click Blackpine on the galaxy table or press Enter as host to take everyone to the drop bay. M opens the mission brief. With -NoSteam, F or an open pod shows direct IP instructions.
-2. L opens Loadout on either screen. Click any column or press 1 through 4. Escape or L closes the panel. Changing roles clears your readiness and keeps your pod. Repeating a selection leaves readiness alone. The original crew and bay images stay static. The labels show live choices.
+2. L opens Loadout on either screen. Click a role or press 1 through 4. Escape or L closes the panel. Changing roles clears your readiness and keeps your pod. Repeating a selection leaves readiness alone. Loadout shows your assigned suit independently of the role list. In the bay, occupied seats show the matching crew member and the overhead lamps turn green when ready. Labels show live choices.
 3. Each connected player including the host clicks Ready Up or presses R. Click again or press R to unready. The host can launch with one to four ready players. A late arrival needs to ready up. A departure frees that pod.
-4. Click Launch Pods or press Enter as host. The four-second descent locks admissions and controls. Seamless ServerTravel preserves the listener and sends the group to `/Game/Blackpine/Maps/L_Blackpine?listen?SeamlessTravel` (solo omits both options). Mission mode supplies new controllers, pawns and starts. The server restores each slot and role on possession and again on return to Orbital. Readiness resets for the next mission.
+4. Click Launch or press Enter as host. Boarding and descent lock admissions and controls for 7.75 seconds. Seamless ServerTravel preserves the listener and sends the group to `/Game/Blackpine/Maps/L_Blackpine?listen?SeamlessTravel` (solo omits both options). Mission mode supplies new controllers, pawns and starts. The server restores each slot and role on possession and again on return to Orbital. Readiness resets for the next mission.
 
 Console checks use `OrbitalSelect` on the host, `OrbitalReady` on every player, `OrbitalStatus` at any step and `OrbitalLaunch` on the host. Try launching early and from a peer. Both should leave the crew in the bay. The log shows seat numbers from zero and pod state as R for ready, W for waiting and - for vacant.
 
@@ -36,11 +57,11 @@ Console checks use `OrbitalSelect` on the host, `OrbitalReady` on every player, 
 | `OrbitalLoadout 3` | Heavy | Heavy MG | 2 Rook, gold |
 | `OrbitalLoadout 4` | Medic | Pulse carbine and medkit | 3 Pip, ice white |
 
-All four players can choose the same role. Every role can complete every objective. The Medic column reads the current Medkit binding from Settings, initially Q. A new slot starts with its default role. The callsign and highlights follow the slot throughout a mission.
+All four players can choose the same role. Every role can complete every objective. The Medic row reads the current Medkit binding from Settings, initially Q. A new slot starts with its default role. The callsign and highlights follow the slot throughout a mission.
 
 [OrbitalGameMode](../../Source/Drey/Orbital/OrbitalGameMode.cpp) accepts changes from the owning controller on the chart and in the bay. Descent locks the selection. The server records player keys and roles by slot at departure. [UDreyCrewManifest](../../Source/Drey/Orbital/DreyCrewComponent.cpp) persists in the game instance for both map changes. The lobby checks occupied seats and the mission checks possessed crew. Direct Blackpine starts get the next available slot and default role. The host has a local key. Peers use the network ID with a player name fallback. Missing, changed or duplicate identities can prevent restoration. Reservations end with the server process.
 
-[UDreyCrewComponent](../../Source/Drey/Orbital/DreyCrewComponent.h) replicates slot and loadout. `GetSuitIndex()` remains the zero-based slot and `GetLoadout()` returns the role for gameplay. [DreyCrewGear](../../Source/Drey/Orbital/DreyCrewGear.cpp) builds the transient harness. The crew component attaches the [role-specific PStudio prop](../Integration/CombatArt.md) to the right hand. Both are collision-free. Lead has a raised command fin, Scout has swept blades, Heavy has cooling stacks and broad pauldrons, and Medic has a marked trauma case with side flasks. The original Manny mesh and material packages are unchanged. The [pose layer](../../Source/Drey/Orbital/DreyCrewAnimInstance.cpp) solves both arms over the gait, retracts the held prop during a roll with the component, and blends back to carry or focus. `GetPulseOrigin()` follows the hand prop tip in world centimetres, falling back to the wrist and then the actor. Shared combat owns hit resolution and healing.
+[UDreyCrewComponent](../../Source/Drey/Orbital/DreyCrewComponent.h) replicates slot and loadout. `GetSuitIndex()` remains the zero-based slot and `GetLoadout()` returns the role for gameplay. A [weathered canvas pouch](../../Tools/Frontier/pouch.py) follows the right thigh only on the Medic. The mount uses the measured outer leg width for each suit. Each role has a [PStudio prop](../Integration/CombatArt.md) attached to the right hand. These attachments are collision-free. The original Manny mesh and material packages are unchanged. The [pose layer](../../Source/Drey/Orbital/DreyCrewAnimInstance.cpp) solves both arms over the gait, retracts the held prop during a roll with the component, and blends back to carry or focus. `GetPulseOrigin()` follows the hand prop tip in world centimetres, falling back to the wrist and then the actor. Shared combat owns hit resolution and healing.
 
 **Handoff**. Source and UE 5.9 API inspection only, plus offline reach calculations using the installed Manny reference skeleton. Across 3,300 combinations of kit, pitch, raise and kick, the Heavy needed up to 4.95 cm of adjustment. Resolving the supporting arm first kept both targets within reach in every sample. This covers reference arm lengths only. These measurements predate the new focused poses. See [integration](../Integration/CombatArt.md) for the runtime checks.
 

@@ -1,6 +1,8 @@
 #include "DreyGameState.h"
 
+#include "Blackpine/BlackpineFacilities.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/PointLight.h"
 #include "Engine/StaticMeshActor.h"
@@ -13,6 +15,36 @@
 // Cosmetic only. Derive the approach, landing and carried core from the replicated mission clock.
 void ADreyGameState::CreateRecoveryVisuals()
 {
+    Blackpine::DressFacilities(*this);
+
+    auto FillLight = [this](USceneComponent* Pivot, FVector Offset, FLinearColor Hue, float Power, float Reach)
+    {
+        auto* Light = NewObject<UPointLightComponent>(this);
+        if (Pivot)
+        {
+            Light->SetupAttachment(Pivot);
+        }
+        else
+        {
+            Light->SetMaxDrawDistance(7100);
+            Light->SetMaxDistanceFadeRange(1700);
+        }
+        Light->SetRelativeLocation(Offset);
+        Light->SetCastShadows(false);
+        Light->SetIntensityUnits(ELightUnits::Candelas);
+        Light->SetIntensity(Power);
+        Light->SetLightColor(Hue);
+        Light->SetSourceRadius(14);
+        Light->SetAttenuationRadius(Reach);
+        Light->SetVolumetricScatteringIntensity(.08f);
+        Light->RegisterComponent();
+    };
+    // Bounce from the mill service lamps, freestanding tractor and lab overheads.
+    FillLight(nullptr, {26000,-4970,969}, FLinearColor(1.f,.37f,.09f), 127.f, 678.f);
+    FillLight(nullptr, {34626,-3372,936}, FLinearColor(.28f,.55f,.98f), 108.f, 680.f);
+    for (int Y : {-16670,-15730})
+        FillLight(nullptr, FVector(53600,Y,4010), FLinearColor(.11f,.72f,.86f), 51.f, 686.f);
+
     auto Root = [this]()
     {
         auto* Pivot = NewObject<USceneComponent>(this);
@@ -44,39 +76,87 @@ void ADreyGameState::CreateRecoveryVisuals()
         return Piece;
     };
 
-    for (auto Goal : {EDreyGoal::RelayA, EDreyGoal::RelayB, EDreyGoal::Beacon})
+    for (auto Goal : {EDreyGoal::RelayA, EDreyGoal::RelayB})
     {
-        Lamps.Add(Part(nullptr, Cylinder, LocationOf(Goal) + FVector(0,0,60), {14,14,32}, Amber, true));
+        Lamps.Add(Part(nullptr, Box, LocationOf(Goal) + FVector(16,0,56), {5,80,8}, Amber, true));
     }
+    // The west-facing socket is above the original interaction marker. Reuse
+    // its guide light transform when the cylinder replaces the light on docking.
+    Lamps.Add(Part(nullptr, Cylinder, LocationOf(EDreyGoal::Beacon) + FVector(48,0,107),
+        {22,22,4}, Amber, true, FRotator(90,0,0)));
+
     CoreVisual = Root();
-    Part(CoreVisual, Cylinder, {0,0,0}, {25,25,42}, Ice, true);
-    for (int Side : {-1, 1})
+    if (auto* Core = Blackpine::LoadProp(TEXT("Core")))
     {
-        Part(CoreVisual, Cylinder, FVector(0,0,Side*21), {30,30,8}, Trim);
-        Part(CoreVisual, Box, FVector(0,Side*13,0), {8,5,44}, Paint);
+        const double Scale = 46 / Core->GetBoundingBox().GetSize().Z;
+        Blackpine::PlaceMesh(*this, Core, {0,0,-23}, 180, Scale, CoreVisual);
+        FillLight(CoreVisual, {-18,0,4}, FLinearColor(.06f,.62f,1.f), 3.f, 135.f);
+        Part(CoreVisual, Cylinder, {0,0,23}, {10,10,1.5}, Ice, true);
+    }
+    else
+    {
+        Part(CoreVisual, Cylinder, {0,0,0}, {25,25,42}, Ice, true);
+        for (int Side : {-1, 1})
+        {
+            Part(CoreVisual, Cylinder, FVector(0,0,Side*21), {30,30,8}, Trim);
+            Part(CoreVisual, Box, FVector(0,Side*13,0), {8,5,44}, Paint);
+        }
     }
 
-    // Open below the cabin so the centre of the touchdown marker remains accessible.
     Shuttle = Root();
-    Part(Shuttle, Box, {0,0,396}, {650,370,193}, Hull);
-    Part(Shuttle, Box, {0,0,296}, {590,335,22}, Trim);
-    Part(Shuttle, Box, {345,0,378}, {164,310,144}, Trim, false, FRotator(-23,0,0));
-    Part(Shuttle, Box, {360,0,425}, {150,282,18}, Ice, true, FRotator(-23,0,0));
-    Part(Shuttle, Box, {0,0,281}, {280,162,8}, Ice, true);
-    for (int Side : {-1, 1})
+    if (auto* Lander = Blackpine::LoadProp(TEXT("Shuttle")))
     {
-        Part(Shuttle, Box, FVector(0, Side*190, 403), {570,16,58}, Paint);
-        Part(Shuttle, Box, FVector(-110,Side*263,390), {280,250,62}, Hull, false, FRotator(0,-Side*18,0));
-        for (int End : {-1, 1})
+        // Park west of the boarding marker, with the toe of the gangway on the H.
+        const FBox Bounds = Lander->GetBoundingBox();
+        const double Scale = (FVector(1140,1220,545) / Bounds.GetSize()).GetMin();
+        Blackpine::PlaceMesh(*this, Lander, {Bounds.Min.X*Scale-235,0,-12}, 180, Scale, Shuttle);
+        // The generated hull steps back below the rear hatch. Bridge that recess
+        // with a framed airlock so the ramp hinge is supported throughout travel.
+        const FVector Hinge(-225,0,173);
+        if (auto* Airlock = Blackpine::LoadLayer(TEXT("Airlock")))
+            Blackpine::PlaceMesh(*this, Airlock, Hinge, 0, 1, Shuttle);
+        else
+            Part(Shuttle, Box, {-310,0,314}, {161,214,316}, Trim);
+        Part(Shuttle, Box, {-228,0,309}, {5,174,271}, {.004,.008,.012}, true);
+        Part(Shuttle, Box, {-224,0,449}, {6,137,4}, Ice, true);
+        ShuttleRamp = NewObject<USceneComponent>(this);
+        ShuttleRamp->SetupAttachment(Shuttle);
+        ShuttleRamp->SetRelativeLocation(Hinge);
+        ShuttleRamp->RegisterComponent();
+        if (auto* Gangway = Blackpine::LoadLayer(TEXT("Gangway")))
+            Blackpine::PlaceMesh(*this, Gangway, FVector::ZeroVector, 0, 1, ShuttleRamp);
+        else
+            Part(ShuttleRamp, Box, {154,0,-7}, {308,186,14}, Trim);
+        for (int Side : {-1,1})
         {
-            const FVector Pad(End*208, Side*242, 0);
-            Part(Shuttle, Cylinder, Pad + FVector(0,0,154), {30,30,288}, Trim);
-            Part(Shuttle, Box, Pad + FVector(0,0,12), {129,66,24}, Hull);
-            Part(Shuttle, Cylinder, Pad + FVector(0,0,361), {160,160,205}, Trim);
-            Part(Shuttle, Cylinder, Pad + FVector(0,0,388), {170,170,82}, Hull);
-            Part(Shuttle, Cylinder, Pad + FVector(0,0,321), {166,166,23}, Paint);
-            Part(Shuttle, Cylinder, Pad + FVector(0,0,253), {128,128,16}, Ice, true);
-            Part(Shuttle, Box, Pad + FVector(0,0,468), {36,24,16}, Amber, true);
+            Part(Shuttle, Box, FVector(-225,Side*99,307), {8,4,245}, Amber, true);
+            Part(ShuttleRamp, Box, FVector(154,Side*80,1), {297,3,2}, Amber, true);
+            FillLight(Shuttle, FVector(-202,Side*119,148), FLinearColor(1.f,.31f,.06f), 106.f, 472.f);
+        }
+        FillLight(Shuttle, {-686,0,25}, FLinearColor(.22f,.55f,1.f), 335.f, 825.f);
+    }
+    else
+    {
+        Part(Shuttle, Box, {0,0,396}, {650,370,193}, Hull);
+        Part(Shuttle, Box, {0,0,296}, {590,335,22}, Trim);
+        Part(Shuttle, Box, {345,0,378}, {164,310,144}, Trim, false, FRotator(-23,0,0));
+        Part(Shuttle, Box, {360,0,425}, {150,282,18}, Ice, true, FRotator(-23,0,0));
+        Part(Shuttle, Box, {0,0,281}, {280,162,8}, Ice, true);
+        for (int Side : {-1, 1})
+        {
+            Part(Shuttle, Box, FVector(0, Side*190, 403), {570,16,58}, Paint);
+            Part(Shuttle, Box, FVector(-110,Side*263,390), {280,250,62}, Hull, false, FRotator(0,-Side*18,0));
+            for (int End : {-1, 1})
+            {
+                const FVector Pad(End*208, Side*242, 0);
+                Part(Shuttle, Cylinder, Pad + FVector(0,0,154), {30,30,288}, Trim);
+                Part(Shuttle, Box, Pad + FVector(0,0,12), {129,66,24}, Hull);
+                Part(Shuttle, Cylinder, Pad + FVector(0,0,361), {160,160,205}, Trim);
+                Part(Shuttle, Cylinder, Pad + FVector(0,0,388), {170,170,82}, Hull);
+                Part(Shuttle, Cylinder, Pad + FVector(0,0,321), {166,166,23}, Paint);
+                Part(Shuttle, Cylinder, Pad + FVector(0,0,253), {128,128,16}, Ice, true);
+                Part(Shuttle, Box, Pad + FVector(0,0,468), {36,24,16}, Amber, true);
+            }
         }
     }
     Shuttle->SetVisibility(false, true);
@@ -156,16 +236,26 @@ void ADreyGameState::Tick(float DeltaSeconds)
     Lamps[0]->SetVisibility(!(Relays & 1));
     Lamps[1]->SetVisibility(!(Relays & 2));
     Lamps[2]->SetVisibility(bCoreTaken && DockedAt == 0);
-    const bool bCoreVisible = bBridgeOpen && DockedAt == 0;
+    const bool bCoreVisible = bBridgeOpen;
     if (CoreVisual->IsVisible() != bCoreVisible)
     {
         CoreVisual->SetVisibility(bCoreVisible, true);
     }
     if (bCoreVisible)
     {
-        const FVector Position = IsValid(Carrier) ? Carrier->GetActorTransform().TransformPosition(FVector(-31,0,29))
-            : LocationOf(EDreyGoal::Archive);
-        CoreVisual->SetWorldLocation(Position);
+        FVector Position = LocationOf(EDreyGoal::Archive);
+        FRotator Orientation = FRotator::ZeroRotator;
+        if (DockedAt > 0)
+        {
+            Position = Lamps[2]->GetComponentLocation();
+            Orientation = Lamps[2]->GetComponentRotation();
+        }
+        else if (IsValid(Carrier))
+        {
+            Position = Carrier->GetActorTransform().TransformPosition(FVector(-38,0,29));
+            Orientation.Yaw = Carrier->GetActorRotation().Yaw;
+        }
+        CoreVisual->SetWorldLocationAndRotation(Position, Orientation);
     }
     const double Left = SecondsLeft();
     const bool bArriving = DockedAt > 0 && Left < 8 && !bFailed;
@@ -180,7 +270,13 @@ void ADreyGameState::Tick(float DeltaSeconds)
         {
             LiftOff = GetServerWorldTimeSeconds();
         }
-        const double Lift = bExtracted ? FMath::Square(GetServerWorldTimeSeconds() - LiftOff) : 0;
+        const double SinceBoarding = bExtracted ? GetServerWorldTimeSeconds() - LiftOff : 0;
+        if (ShuttleRamp)
+        {
+            const double Closed = FMath::SmoothStep(0., 1.12, bExtracted ? SinceBoarding : Left);
+            ShuttleRamp->SetRelativeRotation(FRotator(FMath::Lerp(-36.5, 87., Closed), 0, 0));
+        }
+        const double Lift = FMath::Square(SinceBoarding);
         Shuttle->SetWorldLocation(LocationOf(EDreyGoal::Shuttle) + FVector(4200 * Approach, 0, 3600 * Approach + 70 * Lift));
     }
 }

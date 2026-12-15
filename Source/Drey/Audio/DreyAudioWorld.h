@@ -190,6 +190,7 @@ private:
     bool bOrbital = false;
     bool bWarned = false;
     double LandAt = 0;
+    bool bHatchLatched = false;
     double QuietUntil = 0;
     double NextWildlife = 5;
     double NextDrop = 1;

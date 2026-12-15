@@ -427,12 +427,16 @@ void UDreyAudioWorld::Lobby()
     if (State->Phase == EOrbitalPhase::Descent)
     {
         if (State->LandAt <= 0 || LandAt == State->LandAt) return;
+        const float Offset = float(State->GetServerWorldTimeSeconds() - State->LandAt + State->DropSeconds);
+        if (!bHatchLatched && Offset >= -.36f)
+        {
+            bHatchLatched = true;
+            if (LobbyMusic.IsValid()) LobbyMusic->FadeOut(.40f, 0.f);
+            LobbyMusic.Reset();
+            if (Offset < 0.f) Play2D(Effects, TEXT("PodLatch"), .52f, 1.f, Offset + .36f);
+        }
+        if (Offset < 0.f) return;
         LandAt = State->LandAt;
-        if (LobbyMusic.IsValid()) LobbyMusic->FadeOut(.65f, 0.f);
-        LobbyMusic.Reset();
-        const float Offset = FMath::Max(0.f, float(State->GetServerWorldTimeSeconds() - LandAt + State->DropSeconds));
-        if (Offset < .3f)
-            Play2D(Effects, TEXT("PodLatch"), .52f, 1.f, Offset);
         if (Offset < State->DropSeconds)
             Descent = Play2D(Effects, TEXT("Descent"), .68f, 1.f, Offset);
         UE_LOG(LogDreyAudio, Display, TEXT("Descent offset %.3f"), Offset);
@@ -441,6 +445,7 @@ void UDreyAudioWorld::Lobby()
 
     if (Descent.IsValid()) Descent->Stop();
     LandAt = 0;
+    bHatchLatched = false;
     if (!LobbyMusic.IsValid())
     {
         LobbyMusic = Create2D(Score, LobbyTrack);
@@ -1297,16 +1302,18 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
         Stem.Gain = Gain;
     };
 
-    // Bridge brief gaps between attackers. Only the two ambient stems share a grid.
-    if (bFighting) CombatMusicUntil = Now + 6.;
-    const bool bRock = !bPad && Now < CombatMusicUntil;
+    // Keep the same Suno playhead across quiet waves and the escape with the core.
+    // Leave the trail reveal silent and the station approach to the synced ambient pair.
+    const bool bMillDefence = State.Relays == 3 && !State.bBridgeOpen;
+    if (bFighting) CombatMusicUntil = Now + 12.;
+    const bool bRock = !bPad && (Now < CombatMusicUntil || bMillDefence || bCarrying);
     const bool bAmbient = !bPad && !bRock;
     const bool bArchive = Shelter >= .5f && !State.bCoreTaken;
     const double Clock = State.GetServerWorldTimeSeconds();
     Mix(Explore, TEXT("Explore_Loop"), bAmbient ? (bArchive ? .12f : .18f) : 0.f, Clock);
     const float Pulse = bCarrying ? .32f : bTense ? .22f : bArchive ? .14f : 0.f;
     Mix(Tension, TEXT("Tension_Loop"), bAmbient ? Pulse : 0.f, Clock);
-    const float Drive = bSwarm ? .40f : bFighting ? .31f : .18f;
+    const float Drive = bSwarm ? .40f : bFighting ? .31f : bMillDefence ? .23f : .16f;
     Mix(Combat, CombatTrack, bRock ? Drive : 0.f, CombatPlayhead);
 
     // Join at the elapsed defence time even when arriving late at Freight Pad.

@@ -31,9 +31,9 @@ def props(obj,**values):
     return obj
 
 
-def wet(asset,name,source,scale,gain,metallic,rough,relief):
-    m = (assets.load_asset(dest+'/'+name) if assets.does_asset_exist(dest+'/'+name) else
-         ue.AssetToolsHelpers.get_asset_tools().create_asset(name,dest,ue.Material,ue.MaterialFactoryNew()))
+def wet(asset,name,source,scale,gain,metallic,rough,relief,*,folder=dest,mesh_uv=False):
+    m = (assets.load_asset(folder+'/'+name) if assets.does_asset_exist(folder+'/'+name) else
+         ue.AssetToolsHelpers.get_asset_tools().create_asset(name,folder,ue.Material,ue.MaterialFactoryNew()))
     mat.delete_all_material_expressions(m)
     props(m,two_sided=True)
 
@@ -46,13 +46,18 @@ def wet(asset,name,source,scale,gain,metallic,rough,relief):
     def feed(a,key):
         assert mat.connect_material_property(a,'',getattr(ue.MaterialProperty,'MP_'+key)),key
 
-    # These FBXs have vertex tint but no useful tiling UVs. Select the dominant world plane.
-    pos = node('WorldPosition',-1750,0)
-    uv = node('Custom',-1500,0,description='World projection (cm)',
-              output_type=ue.CustomMaterialOutputType.CMOT_FLOAT2,
-              inputs=[props(ue.CustomInput(),input_name='P')],
-              code='float3 n=abs(cross(ddx(P),ddy(P))); return (n.z>=max(n.x,n.y)?P.xy:(n.x>n.y?P.yz:P.xz)) / '+str(float(scale))+';')
-    link(pos,uv,'P')
+    if mesh_uv:
+        # Moving recovery hardware uses authored local UVs in metres.
+        uv = node('Multiply',-1500,0,const_b=100/scale)
+        link(node('TextureCoordinate',-1750,0),uv,'A')
+    else:
+        # These FBXs have vertex tint but no useful tiling UVs. Select the dominant world plane.
+        pos = node('WorldPosition',-1750,0)
+        uv = node('Custom',-1500,0,description='World projection (cm)',
+                  output_type=ue.CustomMaterialOutputType.CMOT_FLOAT2,
+                  inputs=[props(ue.CustomInput(),input_name='P')],
+                  code='float3 n=abs(cross(ddx(P),ddy(P))); return (n.z>=max(n.x,n.y)?P.xy:(n.x>n.y?P.yz:P.xz)) / '+str(float(scale))+';')
+        link(pos,uv,'P')
     def sample(path,coords,y,normal=False):
         tex = asset(path)
         kind = 'NORMAL' if normal else ('COLOR' if tex.get_editor_property('srgb') else 'LINEAR_COLOR')

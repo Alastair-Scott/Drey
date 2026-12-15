@@ -3,11 +3,32 @@
 #include "BroodAnimInstance.h"
 #include "BroodBody.h"
 #include "Animation/AnimSequence.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+    // Heavy bodies ignore the spring arm. Hide only a local foreground intersection
+    // so a charge from behind cannot put the camera inside the creature.
+    bool CoversCamera(const ADreyHeavy& Body)
+    {
+        const APlayerController* Player = Body.GetWorld()->GetFirstPlayerController();
+        if (!Player || !Player->PlayerCameraManager || !Player->GetPawn()) return false;
+        const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+        const FVector ToPawn = Player->GetPawn()->GetActorLocation() - Eye;
+        const FVector Offset = Body.GetActorLocation() - Eye;
+        if (FVector::DotProduct(Offset, ToPawn) >= ToPawn.SizeSquared()) return false;
+        const UCapsuleComponent* Capsule = Body.GetCapsuleComponent();
+        return FMath::Abs(Offset.Z) <= Capsule->GetScaledCapsuleHalfHeight() + 20 &&
+            Offset.SizeSquared2D() < FMath::Square(Capsule->GetScaledCapsuleRadius() + 36.f);
+    }
+}
 
 UHeavyVisualComponent::UHeavyVisualComponent()
 {
@@ -79,7 +100,9 @@ void UHeavyVisualComponent::UpdatePose(EDreyHeavyKind Kind, bool bActing, float 
     // Keep the boss upright and preserve the authored world-space launch socket.
     const bool bConform = Kind != EDreyHeavyKind::Matriarch && !(bActing && Kind == EDreyHeavyKind::Springheel);
     Skin->SetRelativeTransform(Motion.GroundPose(*Body, Scale, bConform, Scale * BakedLiftCm));
-    Motion.UpdateFur(*Skin, Entry->Fur, Entry->FurLengthCm * Scale);
+    const bool bObscured = CoversCamera(*Body);
+    Skin->SetHiddenInGame(bObscured);
+    Motion.UpdateFur(*Skin, Entry->Fur, Entry->FurLengthCm * Scale, bObscured ? 0.f : 1.f);
 
     // The alert idle adds breathing and glances over the smaller species' neutral pose.
     const bool bRunning = !bActing && Body->GetVelocity().SizeSquared2D() > 25.f;

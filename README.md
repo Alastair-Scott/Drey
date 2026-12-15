@@ -12,6 +12,7 @@ Choose a [loadout](Docs/Integration/Loadouts.md) with **L**. The host selects Bl
 
 Install Git LFS before cloning the [private repository](https://github.com/Alastair-Scott/Drey), then run `git lfs pull`. Follow the [Windows build instructions](Docs/Integration/README.md#build-and-play). Both the editor and game start on Orbital. The two playable maps are [Orbital](Docs/Orbital/README.md) and [Blackpine](Docs/Blackpine/README.md).
 
+- [Frontier assets](Docs/Assets/Frontier.md) cover the four crew suits, [boarding](Docs/Assets/Boarding.md), [Blackpine facilities](Docs/Blackpine/Frontier.md) and [creature movement and fur](Docs/Assets/BroodMotion.md).
 - [Creature sources and rigs](Docs/Assets/README.md) cover the six original [GLBs](Assets/Creatures/GLBs/), their [editable derivatives](Assets/Creatures/Rigged/) and the [Matriarch](Docs/Assets/Matriarch.md). Unreal uses [Content/Brood](Content/Brood/).
 - [Environment and crew assets](Docs/Assets/Packs.md), [audio](Docs/Audio/README.md) and [integration notes](Docs/Integration/README.md) include setup and verification.
 - The [cleanup report](Docs/Integration/Cleanup.md) records the dependency and packaging checks. Keep the `project-baseline` Git tag for [restoring original coat materials](Docs/Assets/Coats.md).

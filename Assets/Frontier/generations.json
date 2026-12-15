@@ -1,0 +1,31 @@
+{
+  "endpoint": "fal-ai/trellis-2",
+  "resolution": 1536,
+  "requests": {
+    "Finch": "01a27744-df3c-7fd1-87f8-fe117b7d8ac7",
+    "Rook": "01a27744-df37-7822-94b3-307ae851f65b",
+    "Pip": "01a27744-df7a-7d80-97eb-5828f69e9436",
+    "DropPod": "01a27746-f568-7972-affa-d08f16eb7ba3",
+    "Seat": "01a27746-f582-7f02-9697-0b4d47826ccd",
+    "Shuttle": "01a27746-f55f-7e11-ab17-50b9f8664ea0",
+    "Table": "01a27746-f554-7721-94fc-569080fbb631",
+    "Console": "01a27749-6f18-7921-a082-c7683821160a",
+    "Cradle": "01a27749-6f2c-7c53-a470-4bfb052dea8a",
+    "Locker": "01a27749-6f07-7d52-a2cb-5ae2ab2567d7",
+    "LifeSupport": "01a27749-6f22-77c2-8b99-39bd172a147b",
+    "Trolley": "01a27749-6f1b-7ad0-b85b-808b8c8d4054",
+    "Relay": "01a2774c-b8fc-7102-80eb-26c1a923d138",
+    "Cache": "01a2774c-b8f7-7c43-8469-f15be6de1b5d",
+    "Core": "01a2774c-b8fd-72f0-b943-e5b53b61b27d",
+    "CoreCradle": "01a2774c-b8f9-7a33-93cc-a74369511684",
+    "Mast": "01a2774c-b903-7ae0-ab0b-42e867697890",
+    "Logger": "01a2774e-4302-7cf1-a60a-c4af7d9fe8a5",
+    "Sawmill": "01a2774e-43b6-7402-870d-904d69521d07",
+    "Winch": "01a2774e-43b5-7c13-aa39-0d830e270790",
+    "Generator": "01a2774e-42a5-77b1-a77a-8f112e32877f",
+    "Decon": "01a2774e-42a6-7272-81f7-a86d7df4bfd3",
+    "Tank": "01a2774e-4306-7453-a465-261cf997dd88",
+    "Freezer": "01a2774e-43b7-7ed2-902d-06e70bc83c3e",
+    "Ash": "01a27707-972d-7772-b4a2-ca7bf3452368"
+  }
+}

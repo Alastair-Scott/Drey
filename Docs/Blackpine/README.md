@@ -2,6 +2,10 @@
 
 Open `/Game/Blackpine/Maps/L_Blackpine` in UE 5.9. Keep the level GameMode unset. The shared prefix selects DreyGameMode.
 
+## Recovery facilities, 15 December 2026
+
+See [Frontier](Frontier.md) for the runtime Pod Hollow, mill, laboratory and extraction visuals, rebuild commands and inspection points. The original level retains the collision and navigation.
+
 ## Forest, mist and spillway, 13 December 2026
 
 The [Phase 9 handoff](Weather.md) covers the replacement spruce stands, moving volumetric mist, open gates and the new waterfall.

@@ -25,10 +25,22 @@ def point(p, colour):
     return len(verts) - 1
 
 
-def export(name, collision=True, smooth=False, glow=False):
+def export(name, collision=True, smooth=False, glow=False, bevel=0):
     mesh = bpy.data.meshes.new(name)
     # Reflect into Blender's right handed coordinates before FBX conversion.
     mesh.from_pydata([(x, -y, z) for x, y, z in verts], [], [f[::-1] for f in faces])
+    colour = mesh.color_attributes.new(name='Albedo', type='BYTE_COLOR', domain='POINT')
+    colour.data.foreach_set('color', [v for c in colours for v in c])
+    if bevel:
+        import bmesh
+        edit = bmesh.new()
+        edit.from_mesh(mesh)
+        # Only structural edges. Leave fine fasteners, plates and paint marks intact.
+        edges = [e for e in edit.edges if e.is_manifold and e.calc_face_angle() > .6
+                 and all(adj.calc_length() > 4 * bevel for vert in e.verts for adj in vert.link_edges)]
+        bmesh.ops.bevel(edit,geom=edges,offset=bevel,segments=2,affect='EDGES',clamp_overlap=True)
+        edit.to_mesh(mesh)
+        edit.free()
     if smooth:
         for p in mesh.polygons:
             p.use_smooth = True
@@ -39,8 +51,6 @@ def export(name, collision=True, smooth=False, glow=False):
         for j in f.loop_indices:
             p = mesh.vertices[mesh.loops[j].vertex_index].co
             uv.data[j].uv = (p[(axis+1)%3],p[(axis+2)%3])
-    colour = mesh.color_attributes.new(name='Albedo', type='BYTE_COLOR', domain='POINT')
-    colour.data.foreach_set('color', [v for c in colours for v in c])
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
@@ -333,7 +343,7 @@ def fixed_span():
             box(x,y,6.025,1.6,.17,.02,amber)
 
 
-def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False):
+def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False, frontier=False):
     # Turbine hall faces south across the spillway and the bridge.
     box(295,-67,7,44,23,9,steel)
     box(295,-67,15.3,43,23,8,dark)
@@ -361,6 +371,8 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False):
             drum(x,-71,z,1.86,.8,rust)
         glints.append((x,-71,34,.4,.4,.6,red))
     for x,y in [(255,-62),(278,-21),(260,-54),(350,-38)]:
+        if frontier and x in (260,350):
+            continue
         for i in range(4):
             for j in range(4-i):
                 h = 6.48+i*.84
@@ -372,8 +384,9 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False):
     box(263,-57,20,1.3,21,1,amber)
     box(263,-57,18,2.5,3,2.6,steel)
     board(268,-34,6,180,'SPILLWAY   /   02',amber,6)
-    relay(*cabinets[0],'Relay_A')
-    relay(*cabinets[1],'Relay_B')
+    if not frontier:
+        relay(*cabinets[0],'Relay_A')
+        relay(*cabinets[1],'Relay_B')
     for x,y in [(263,-42),(276,-37),(288,-45),(352,-23)]:
         crate(x,y,6)
     for x in (295,335):
@@ -384,7 +397,7 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False):
     board(349,-32,6,175,'STATION   09   >')
     for x,y in [(268,-48),(287,-39),(278,-51),(339,-31)]:
         mast(x,y,6)
-    export('SM_SpillwayMill')
+    export('SM_SpillwayMill',bevel=.018 if frontier else 0)
 
 
 if __name__ == '__main__':
@@ -393,7 +406,7 @@ if __name__ == '__main__':
     mill()
 
 
-def lab():
+def lab(*, frontier=False):
     box(537,-162,35.57,36,23,1,steel)
     box(537,-162,43,36,23,.7,steel)
     for x,y,w,d in [(537,-173,36,.7),(554.5,-162,.8,22),
@@ -422,15 +435,18 @@ def lab():
     for y in (-169,-155):
         for x in (527,533,539,545):
             drum(x,y,36,1.49,.55,dark)
-            drum(x,y,36.55,1.33,3.83,water)
-            drum(x,y,40.38,1.48,.42,silver)
-            glints.append((x,y,40,2.9,2.9,.12,tint(cold,.35)))
-        for x in (529,545):
-            crate(x,y+(-3 if y==-155 else 3),36.08,3.4)
+            if not frontier:
+                drum(x,y,36.55,1.33,3.83,water)
+                drum(x,y,40.38,1.48,.42,silver)
+                glints.append((x,y,40,2.9,2.9,.12,tint(cold,.35)))
+        if not frontier:
+            for x in (529,545):
+                crate(x,y+(-3 if y==-155 else 3),36.08,3.4)
     drum(539,-164,36,1.3,1.12,dark)
     drum(539,-164,37.12,1.42,.16,silver)
-    box(539,-164,37.56,1.2,.72,.54,rust)
-    glints.append((539,-164,37.75,1.26,.8,.12,cold))
+    if not frontier:
+        box(539,-164,37.56,1.2,.72,.54,rust)
+        glints.append((539,-164,37.75,1.26,.8,.12,cold))
     drum(539,-164,41.1,1.7,.76,steel)
     glints.append((539,-164,41,2.14,2.14,.16,cold))
     light(539,-164,39.8,cold,3400)
@@ -448,10 +464,10 @@ def lab():
         drum(545,-167,h,.94,1,rust)
     glints.append((545,-167,61,.7,.7,1,red))
     board(554,-142,36,-100,'FREIGHT   >',cold)
-    export('SM_Station09')
+    export('SM_Station09',bevel=.018 if frontier else 0)
 
 
-def pad():
+def pad(*, frontier=False):
     drum(620,65,6.25,31,.84,steel,80)
     for r,c in [(15,silver),(29,amber)]:
         for j in range(80):
@@ -476,15 +492,16 @@ def pad():
         box(x,65,7.11,.82,8,.023,silver)
     box(620,65,7.11,6,.86,.023,silver)
     drum(632,65,7,1.64,.65,dark,8)
-    drum(632,65,7.65,.93,4.5,rust,8,.44)
-    glints.append((632,65,12.43,.92,.92,1.6,red))
-    for i in range(4):
-        a = i*pi/2+.785
-        pole((632+2.15*cos(a),65+2.15*sin(a),7.2),(632,65,11),.135,steel)
+    if not frontier:
+        drum(632,65,7.65,.93,4.5,rust,8,.44)
+        glints.append((632,65,12.43,.92,.92,1.6,red))
+        for i in range(4):
+            a = i*pi/2+.785
+            pole((632+2.15*cos(a),65+2.15*sin(a),7.2),(632,65,11),.135,steel)
     light(632,65,12,red,4300)
     scene['markers'].update(Beacon=(630.9,65,8.15),Matriarch=(620,99,8.3),Shuttle=(620,65,7.22))
     board(626,35,7,-90,'FREIGHT   /   04',amber,6)
-    export('SM_FreightPad')
+    export('SM_FreightPad',bevel=.012 if frontier else 0)
 
 
 if __name__ == '__main__':

@@ -272,6 +272,7 @@ namespace
 
         FVector RollDirection = FVector::ZeroVector;
         float RollProgress = 1.f;
+        float FittingTime = -1.f;
         EDreyLoadout Loadout = EDreyLoadout::Lead;
         float Blend = 0.f;
         float ViewPitch = 0.f;
@@ -286,6 +287,23 @@ namespace
                 return false;
             }
 
+            if (FittingTime >= 0.f)
+            {
+                // Keep the idle clip's planted feet. Shift the upper body's balance,
+                // then let the helmet follow the prop as it rises and settles.
+                const float Sway = FMath::Sin(.96f * FittingTime);
+                const float Beat = FMath::Fmod(FittingTime, 9.6f);
+                const float Lift = FMath::SmoothStep(1.65f, 2.72f, Beat) * (1.f - FMath::SmoothStep(3.72f, 4.71f, Beat));
+                const float Nod = FMath::SmoothStep(1.48f, 2.31f, Beat) * (1.f - FMath::SmoothStep(3.54f, 4.49f, Beat));
+                TurnSuit(Output.Pose, TEXT("spine_01"), FVector::RightVector, 4.f * Sway);
+                TurnSuit(Output.Pose, TEXT("spine_04"), FVector::RightVector, -2.f * Sway);
+                TurnSuit(Output.Pose, TEXT("spine_03"), FVector::UpVector, 3.f * Sway - 4.f * Lift);
+                TurnSuit(Output.Pose, TEXT("neck_01"), FVector::ForwardVector, -21.f * Nod);
+                TurnSuit(Output.Pose, TEXT("head"), FVector::UpVector, 5.f * FMath::Sin(1.37f * FittingTime) - 8.f * Nod);
+                const float Carry = .055f + .035f * Sway + (Loadout == EDreyLoadout::Heavy ? .16f : .20f) * Lift;
+                PoseGear(Output.Pose, Loadout, Carry, 1.f, 0, 0, 0);
+                return true;
+            }
             PoseGear(Output.Pose, Loadout, Blend, ViewPitch, PulseKick, ReloadProgress, ReloadWeight);
             if (RollProgress > 0.f && RollProgress < 1.f)
             {
@@ -318,4 +336,11 @@ void UDreyCrewAnimInstance::SetCombatPose(EDreyLoadout Kit, float Weight, float 
     Proxy.PulseKick = Kick;
     Proxy.ReloadProgress = ReloadProgress;
     Proxy.ReloadWeight = ReloadWeight;
+}
+
+void UDreyCrewAnimInstance::SetFittingPose(EDreyLoadout Kit, float Seconds)
+{
+    auto& Proxy = GetProxyOnGameThread<FCrewAnimProxy>();
+    Proxy.Loadout = Kit;
+    Proxy.FittingTime = Seconds;
 }

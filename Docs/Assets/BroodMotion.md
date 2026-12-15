@@ -13,6 +13,8 @@ This pass keeps all six skeletons and 18 authored clips. [BroodAnimInstance](../
 | Gallnut | Alert posture between spits, keeps the pouch light and spit clocks | 5,200 | 10.11 |
 | Matriarch | Speed-linked biped cycle, retains Sentinel, blends out of interrupted actions | 12,800 | 18.00 |
 
+When a heavy creature covers the local third-person camera from behind, its skin and guard hairs hide on that client until the view clears. Collision and animation continue throughout.
+
 ## Skinning corrections
 
 Two areas pulled sharply in opposite directions during movement. The [weight pass](../../Tools/Creatures/GLBs/Quality/refine.py) anchors the centre of the Bulwark's underside to its pelvis. On the Matriarch it transfers some hind leg influence to the small paw controls, then smooths the attachment over connected surface edges. Each change covers all four detail levels. Skeletons, actions, vertex positions at rest, triangle indices, UVs and normals are retained. The previous [Matriarch](Matriarch.md) and [quality](QualityImport.md) package hashes for these two meshes are historical.

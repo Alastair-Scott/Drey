@@ -1,6 +1,6 @@
 # Blackpine loadouts
 
-Press **L** on the Orbital chart or in the bay. Click a column or press **1** through **4**. Changing role clears ready. Press **Esc** or **L** to return, then ready up. Roles can repeat. Every role can interact with every objective.
+Press **L** on the Orbital chart or in the bay. Click a role or press **1** through **4**. Changing role clears ready and updates the held prop. Only the Medic carries a small right-thigh pouch. The pilot still matches the assigned pod. Press **Esc** or **L** to return, then ready up. Roles can repeat. Every role can interact with every objective.
 
 | Key | Role | In Blackpine |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Players have 100 HP and 0.6 s protection after taking damage. A carried wall col
 
 The Medic HUD shows the selected injured teammate and their health. Face a living ally within 12 m with a clear line of sight. Inside 3 m a teammate can also be behind you. **Q** restores up to 60 HP, capped at 100. Only a successful heal starts the 18 second cooldown. Solo Medics can heal themselves. The kit does not revive a fallen player.
 
-The [lobby](../Orbital/README.md) retains the illustrated lineup. In the mission, each role has different armour attachments, held gear and poses on the same animated body. Your slot gives you Ash orange, Finch green, Rook gold or Pip white. Slots and roles persist through travel within a hosted session.
+The [lobby](../Orbital/README.md) and mission use the same four 3D suits. Your slot assigns Ash in orange, Finch in green, Rook in yellow or Pip in white. The role selects the held prop and carry pose. The Medic also wears a small canvas pouch on the right thigh. Slots and roles persist through travel within a hosted session.
 
 ## Creature encounters
 

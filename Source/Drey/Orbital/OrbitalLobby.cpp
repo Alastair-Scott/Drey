@@ -1,9 +1,11 @@
 #include "OrbitalGameMode.h"
+#include "OrbitalStage.h"
 
 #include "../DreySettings.h"
 #include "../DreySteam.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Fonts/FontMeasure.h"
@@ -12,6 +14,7 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Widgets/SLeafWidget.h"
 
 namespace Orbital
@@ -114,9 +117,9 @@ namespace Orbital
             Text(X, Y, Label, 22, bHot ? Amber : White, 0, W - 12);
         }
 
-        void Backdrop(const FSlateBrush& Brush)
+        void Backdrop(const FSlateBrush& Brush, bool bLive)
         {
-            if (Brush.GetResourceObject())
+            if (!bLive && Brush.GetResourceObject())
             {
                 FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(), &Brush);
             }
@@ -131,40 +134,42 @@ namespace Orbital
 
         void Brand()
         {
-            Line(62, 92, 77, 52, 13, Amber);
-            Line(82, 92, 97, 52, 13, Amber);
-            Text(117, 72, TEXT("DREY"), 54);
+            Line(58, 78, 69, 47, 10, Amber);
+            Line(74, 78, 85, 47, 10, Amber);
+            Text(102, 62, TEXT("DREY"), 41);
+        }
+
+        void Navigation()
+        {
+            Box(54, 775, 1492, 1, White.CopyWithNewOpacity(.32f));
+            Link(55, 835, 207, EKeys::L, TEXT("[ L ]  LOADOUT"));
+            Link(269, 835, 178, EKeys::M, TEXT("[ M ]  BRIEF"));
+            Link(450, 835, 195, EKeys::F, TEXT("[ F ]  FRIENDS"));
+            Link(649, 835, 232, EKeys::Escape, TEXT("[ ESC ]  SETTINGS"));
         }
 
         void Chart(const AOrbitalGameState& State, int32 Mine, const FString& Connection);
         void Pods(const AOrbitalGameState& State, int32 Mine);
-        void Loadout(EDreyLoadout Equipped, const APlayerController* PC);
+        void Loadout(const FOrbitalSeat& Seat, const AOrbitalController* PC);
         void Overlay(EPanel Panel, bool bListen, const UDreySteam& Steam, bool bFull);
     };
-
-    FString ReadyLabel(const FOrbitalSeat& Seat)
-    {
-        if (Seat.bHost)
-        {
-            return Seat.bReady ? TEXT("HOST  /  READY") : TEXT("HOST");
-        }
-        return Seat.bReady ? TEXT("READY") : TEXT("WAITING");
-    }
 
     void FScreen::Chart(const AOrbitalGameState& State, int32 Mine, const FString& Connection)
     {
         const bool bHost = State.Seats[Mine].bHost;
-        Text(1540, 76, Connection, 22, White, 1);
-        Box(0, 250, 424, 410, Black.CopyWithNewOpacity(.74f));
-        Box(0, 250, 6, 410, Amber);
-        Text(50, 301, TEXT("01    /    RECOVERY"), 21, Amber);
-        Text(48, 354, TEXT("BLACKPINE"), 58, White, 0, 350);
-        Text(50, 410, TEXT("Station 09 has gone silent."), 25, White, 0, 350, false);
-        Text(50, 446, TEXT("Retrieve the archive core."), 25, White, 0, 350, false);
-        Box(50, 494, 326, 2, White.CopyWithNewOpacity(.44f));
-        Text(50, 534, TEXT("FOREST MOON"), 22, Ice);
-        Text(50, 572, TEXT("Heavy fog   /   12-15 min"), 24, White, 0, 350, false);
-        Text(50, 613, TEXT("Threat    II  /  III"), 22);
+        Text(1545, 62, Connection, 20, White, 1);
+        // Keep the chart clear. Mission details and crew grow up from the lower corners.
+        FSlateDrawElement::MakeGradient(Out, ++Layer, Geo.ToPaintGeometry(), {
+            FSlateGradientStop(FVector2f(0, 0), Black.CopyWithNewOpacity(.79f)),
+            FSlateGradientStop(FVector2f(420, 0), FLinearColor::Transparent),
+            FSlateGradientStop(FVector2f(1170, 0), FLinearColor::Transparent),
+            FSlateGradientStop(FVector2f(1600, 0), Black.CopyWithNewOpacity(.79f))
+        }, Orient_Vertical);
+        Text(55, 562, TEXT("01   /   RECOVERY"), 20, Amber);
+        Text(52, 609, TEXT("BLACKPINE"), 50, White, 0, 318);
+        Text(55, 657, TEXT("Retrieve the archive core"), 23, White, 0, 335, false);
+        Text(55, 687, TEXT("from Station 09."), 23, White, 0, 335, false);
+        Text(55, 735, TEXT("12-15 MIN    /    THREAT  II"), 19, Ice);
 
         const bool bMarker = bHost && Control(975, 350, 118, 118, EKeys::Enter);
         const bool bLabel = bHost && Control(1100, 247, 260, 70, EKeys::Enter);
@@ -184,83 +189,76 @@ namespace Orbital
             Line(1032 + 44 * D, 408, 1032 + 19 * D, 408, 4, Mark);
             Line(1032, 408 + 44 * D, 1032, 408 + 19 * D, 4, Mark);
         }
-        Box(1027, 403, 10, 10, Mark);
         Line(1052, 386, 1130, 303, 3, Mark);
-        Line(1130, 303, 1345, 303, 3, Mark);
-        Text(1132, 277, TEXT("BLACKPINE"), 27, bHot ? Amber : White);
+        Line(1130, 303, 1296, 303, 2, Mark);
+        Text(1130, 279, TEXT("BLACKPINE"), 25, bHot ? Amber : White);
 
-        Box(1190, 426, 410, 300, Black.CopyWithNewOpacity(.82f));
-        Text(1220, 464, FString::Printf(TEXT("CREW    %02d / 04"), State.CrewCount()), 23, Ice);
+        const int32 Occupied = State.CrewCount();
+        const bool bVacant = Occupied < State.Capacity;
+        const float Left = 1236;
+        float Y = 735 - Occupied*51 - (bVacant ? 48 : 0);
+        Text(1545, Y, FString::Printf(TEXT("CREW    %02d / 04"), Occupied), 20, Ice, 1);
         for (int32 I = 0; I < State.Seats.Num(); ++I)
         {
             const auto& Seat = State.Seats[I];
-            const float Y = 520 + I * 56;
-            Box(1220, Y - 28, 323, 2, White.CopyWithNewOpacity(.38f));
-            if (Seat.IsOccupied())
-            {
-                Text(1220, Y - 9, Suits[I], 21);
-                Text(1220, Y + 13, DreyKit::Role(Seat.Loadout), 15, Ice);
-                Text(1320, Y, I == Mine ? FString(TEXT("YOU")) : Seat.Name.Left(10), 17, White, 0, 113);
-                Text(1543, Y, ReadyLabel(Seat), 19, Ice, 1, 98);
-            }
-            else
-            {
-                const bool bInvite = Control(1200, Y - 27, 370, 54, EKeys::F);
-                Text(1220, Y, TEXT("+   INVITE FRIEND"), 22, bInvite ? Amber : White);
-                Text(1543, Y, TEXT("OPEN"), 19, Amber, 1);
-            }
+            if (!Seat.IsOccupied()) continue;
+            Y += 51;
+            Box(Left, Y - 26, 309, 1, White.CopyWithNewOpacity(.32f));
+            Text(Left, Y, I == Mine ? FString(TEXT("YOU")) : Seat.Name.Left(16), 21, White, 0, 130);
+            Text(1545, Y, Seat.bHost ? FString(TEXT("HOST   /   ")) + Suits[I] : FString(Suits[I]),
+                18, Seat.bHost ? Amber : Ice, 1, 170);
         }
-        Link(55, 823, 206, EKeys::L, TEXT("[ L ]   LOADOUT"));
-        Link(275, 823, 265, EKeys::M, TEXT("[ M ]   MISSION BRIEF"));
-        Link(570, 823, 195, EKeys::F, TEXT("[ F ]   FRIENDS"));
-        Link(790, 823, 225, EKeys::Escape, TEXT("[ ESC ]   SETTINGS"));
-        Action(1250, 784, 290, bHost ? EKeys::Enter : FKey(), bHost ? TEXT("DROP BAY") : TEXT("AWAITING HOST"));
+        if (bVacant)
+        {
+            const bool bHover = Control(Left, 711, 309, 47, EKeys::F);
+            Text(1545, 735, TEXT("+   INVITE FRIEND"), 20, bHover ? White : Amber, 1);
+        }
+        Navigation();
+        Action(1196, 800, 350, bHost ? EKeys::Enter : FKey(), bHost ? TEXT("[ ENTER ]  DROP BAY") : TEXT("AWAITING HOST"));
     }
 
     void FScreen::Pods(const AOrbitalGameState& State, int32 Mine)
     {
-        Text(800, 49, TEXT("BLACKPINE"), 39, White, .5f);
-        Text(800, 93, TEXT("STATION 09    /    RECOVERY"), 20, Amber, .5f);
-        Text(1540, 70, FString::Printf(TEXT("%s   %02d / 04"),
-            State.CrewCount() == 4 ? TEXT("SQUAD FULL") : TEXT("CREW"), State.CrewCount()), 23, Ice, 1);
-        constexpr float Centres[] = { 351, 629, 997, 1307 };
+        const auto& Me = State.Seats[Mine];
+        int32 ReadyCount = 0;
+        Text(800, 62, TEXT("BLACKPINE    /    DROP BAY"), 24, White, .5f);
         for (int32 I = 0; I < State.Seats.Num(); ++I)
         {
             const auto& Seat = State.Seats[I];
-            const float X = Centres[I];
+            const float X = PodCentres[I];
             const bool bMe = I == Mine;
             const bool bHot = (bMe || !Seat.IsOccupied()) &&
-                Control(X - 110, 673, 220, 106, bMe ? EKeys::R : EKeys::F);
-            Box(X - 110, 673, 220, 106, Black.CopyWithNewOpacity(.82f));
-            if (bMe || bHot)
+                Control(X-151, 127, 302, 630, bMe ? EKeys::R : EKeys::F);
+            const FLinearColor Accent = bHot ? White : bMe ? Amber : Ice;
+            if (!Seat.IsOccupied())
             {
-                Box(X - 110, 673, 220, 3, bHot ? White : Amber);
+                Text(X, 717, bHot ? TEXT("+  INVITE FRIEND") : TEXT("+  OPEN POD"), 21,
+                    bHot ? Amber : White, .5f, 274);
+                continue;
             }
-            const FString Label = Seat.IsOccupied() ? FString::Printf(TEXT("%s / %s"), Suits[I],
-                DreyKit::Role(Seat.Loadout)) : FString(Suits[I]);
-            Text(X, 695, Label, 26, bHot ? Amber : White, .5f, 205);
-            Text(X, 727, Seat.IsOccupied() ? (bMe ? FString(TEXT("YOU")) : Seat.Name.Left(14)) :
-                FString(TEXT("OPEN POD")), 18, White, .5f, 201);
-            Text(X, 757, Seat.IsOccupied() ? ReadyLabel(Seat) : TEXT("+  INVITE FRIEND"), 19,
-                Seat.IsOccupied() ? Ice : Amber, .5f, 205);
+            ReadyCount += Seat.bReady;
+            Box(X-131, 683, 262, 2, Accent);
+            const FString Pilot = bMe ? FString(TEXT("YOU")) : Seat.Name.Left(14);
+            Text(X, 708, Pilot + TEXT("   /   ") + Suits[I], 23, Accent, .5f, 275);
+            const FString Status = Seat.bReady ? TEXT("READY") : TEXT("WAITING");
+            Text(X, 740, FString(DreyKit::Role(Seat.Loadout)) + TEXT("   /   ") + Status,
+                18, Seat.bReady ? Ice : White, .5f, 274);
         }
-        Link(56, 839, 189, EKeys::M, TEXT("[ M ]   MISSION"));
-        Link(270, 839, 196, EKeys::L, TEXT("[ L ]   LOADOUT"));
-        Link(490, 839, 191, EKeys::F, TEXT("[ F ]   FRIENDS"));
-        Link(705, 839, 225, EKeys::Escape, TEXT("[ ESC ]   SETTINGS"));
-        const auto& Me = State.Seats[Mine];
-        Link(960, 839, 220, EKeys::R, Me.bReady ? TEXT("[ R ]   UNREADY") : TEXT("[ R ]   READY UP"));
+        Text(1545, 62, FString::Printf(TEXT("%d / %d    READY"), ReadyCount, State.CrewCount()), 22, Ice, 1);
+        Navigation();
         if (!Me.bReady)
         {
-            Action(1207, 805, 335, EKeys::R, TEXT("READY UP"));
+            Action(1196, 800, 350, EKeys::R, TEXT("[ R ]  READY UP"));
         }
         else if (Me.bHost && State.CanLaunch())
         {
-            Action(1207, 805, 335, EKeys::Enter, TEXT("LAUNCH PODS"));
+            Link(972, 835, 215, EKeys::R, TEXT("[ R ]  UNREADY"));
+            Action(1196, 800, 350, EKeys::Enter, TEXT("[ ENTER ]  LAUNCH"));
         }
         else
         {
-            Action(1207, 805, 335, FKey(), Me.bHost ? TEXT("AWAITING CREW") : TEXT("AWAITING HOST"));
+            Link(972, 835, 215, EKeys::R, TEXT("[ R ]  UNREADY"));
+            Action(1196, 800, 350, FKey(), ReadyCount < State.CrewCount() ? TEXT("AWAITING CREW") : TEXT("AWAITING HOST"));
         }
         if (!State.LaunchError.IsEmpty())
         {
@@ -269,31 +267,53 @@ namespace Orbital
         }
     }
 
-    void FScreen::Loadout(EDreyLoadout Equipped, const APlayerController* PC)
+    void FScreen::Loadout(const FOrbitalSeat& Seat, const AOrbitalController* PC)
     {
+        // The local pilot retains the same suit through every role change.
+        FSlateDrawElement::MakeGradient(Out, ++Layer, Geo.ToPaintGeometry(), {
+            FSlateGradientStop(FVector2f(630, 0), FLinearColor::Transparent),
+            FSlateGradientStop(FVector2f(875, 0), Black.CopyWithNewOpacity(.9f)),
+            FSlateGradientStop(FVector2f(1600, 0), Black)
+        }, Orient_Vertical);
+        Brand();
+        const int32 Mine = PC->SeatIndex;
+        Text(55, 725, FString::Printf(TEXT("POD  %02d"), Mine+1), 21, Amber);
+        Text(52, 775, Suits[Mine], 53);
+        Text(55, 834, FString(TEXT("EQUIPPED    /    ")) + DreyKit::Role(Seat.Loadout), 21, Ice);
+        Text(891, 135, TEXT("LOADOUT"), 50);
+        Text(893, 195, TEXT("Crew members can share a role."), 22, White, 0, 600, false);
+
         for (int32 I = 0; I < int32(UE_ARRAY_COUNT(LoadoutKeys)); ++I)
         {
             const EDreyLoadout Kit = EDreyLoadout(I);
-            const bool bEquipped = Kit == Equipped;
-            const float X = 200 + 400 * I;
-            const bool bHover = Control(X - 185, 60, 370, 720, LoadoutKeys[I]);
-            Box(X - 155, 676, 310, 102, Black.CopyWithNewOpacity(.87f));
+            const bool bEquipped = Kit == Seat.Loadout;
+            const float Y = 292 + 109 * I;
+            const bool bHover = Control(890, Y-54, 628, 108, LoadoutKeys[I]);
+            const FLinearColor Accent = bEquipped || bHover ? Amber : White;
+            Box(890, Y-54, 628, 1, White.CopyWithNewOpacity(.33f));
             if (bEquipped || bHover)
             {
-                Box(X - 155, 676, 310, 4, bHover ? White : Amber);
+                Box(890, Y-36, 4, 72, Accent);
             }
             FString Equipment = DreyKit::Weapon(Kit);
             if (Kit == EDreyLoadout::Medic)
             {
                 Equipment += FString::Printf(TEXT(" + MEDKIT [ %s ]"), *UDreySettings::KeyLabel(PC, EDreyBind::Medkit));
             }
-            Text(X, 699, DreyKit::Role(Kit), 24, White, .5f);
-            Text(X, 727, Equipment, 18, White, .5f, 290);
-            Text(X, 756, bEquipped ? FString(TEXT("EQUIPPED")) : FString::Printf(TEXT("[ %d ]   SELECT"), I + 1),
-                19, bEquipped ? Ice : Amber, .5f, 290);
+            Text(915, Y, FString::Printf(TEXT("[ %d ]"), I + 1), 23, Accent);
+            Text(998, Y-15, DreyKit::Role(Kit), 28, Accent);
+            Text(998, Y+18, Equipment, 19, White, 0, 392, false);
+            if (bEquipped || bHover)
+            {
+                Text(1515, Y, bEquipped ? TEXT("EQUIPPED") : TEXT("SELECT"), 18, Accent, 1);
+            }
         }
-        Text(55, 840, TEXT("LOADOUT    /    Roles can repeat. All crew can complete every objective."), 23);
-        Link(1340, 840, 210, EKeys::Escape, TEXT("[ ESC ]   BACK"));
+        Box(890, 673, 628, 1, White.CopyWithNewOpacity(.33f));
+        if (Seat.bReady)
+        {
+            Text(890, 721, TEXT("Changing role clears your ready status."), 20, Amber, 0, 630, false);
+        }
+        Action(1196, 800, 350, EKeys::Escape, TEXT("[ ESC ]  BACK"));
     }
 
     void FScreen::Overlay(EPanel Panel, bool bListen, const UDreySteam& Steam, bool bFull)
@@ -304,7 +324,7 @@ namespace Orbital
         Box(383, 227, 6, 446, Amber);
         if (Panel == EPanel::Brief)
         {
-            Text(438, 287, TEXT("01    /    MISSION BRIEF"), 22, Amber);
+            Text(438, 287, TEXT("01    /    RECOVERY    /    FOREST MOON    /    HEAVY FOG"), 22, Amber);
             Text(438, 353, TEXT("BLACKPINE"), 50);
             Text(438, 429, TEXT("01    Take the ridge or creek to Spillway Mill."), 24);
             Text(438, 477, TEXT("02    Link both relays. Hold until the bridge lowers."), 24);
@@ -355,7 +375,18 @@ namespace Orbital
                 Brush.DrawAs = ESlateBrushDrawType::Image;
                 Brush.SetResourceObject(Image);
             }
+            Stage.Build(*Player);
             ForceVolatile(true);
+        }
+
+        void UpdateStage(AOrbitalController& Player, const AOrbitalGameState& State)
+        {
+            Stage.Update(Player, State, Panel == EPanel::Loadout);
+        }
+
+        void CloseStage()
+        {
+            Stage.Close();
         }
 
         virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -365,20 +396,37 @@ namespace Orbital
             FSlateWindowElementList& Out, int32 LayerId, const FWidgetStyle&, bool) const override
         {
             Controls.Reset();
-            FSlateDrawElement::MakeBox(Out, LayerId, View.ToPaintGeometry(),
-                FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, Black);
             const auto* PC = Owner.Get();
             const auto* State = PC ? PC->GetWorld()->GetGameState<AOrbitalGameState>() : nullptr;
-            if (!State || !State->Seats.IsValidIndex(PC->SeatIndex))
+            const bool bValid = State && State->Seats.IsValidIndex(PC->SeatIndex);
+            const bool bPreview = Panel == EPanel::Loadout && State && State->Phase != EOrbitalPhase::Descent;
+            const bool bBoarding = bValid && FStage::IsBoarding(*State);
+            const bool bLive = bValid && Stage.CanShow(bPreview || bBoarding ? EOrbitalPhase::Bay : State->Phase);
+            if (!bLive)
+            {
+                FSlateDrawElement::MakeBox(Out, LayerId, View.ToPaintGeometry(),
+                    FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, Black);
+            }
+            if (!bValid)
             {
                 return LayerId;
             }
 
             const FGeometry Geo = Frame(View);
             FScreen Screen{ Out, Geo, LayerId, Controls, Geo.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos()) };
+            if (bBoarding)
+            {
+                Screen.Backdrop(Brushes[Bay], bLive);
+                const double Left = State->LandAt - State->GetServerWorldTimeSeconds() - State->DropSeconds;
+                Screen.Text(55, 808, FString::Printf(TEXT("POD %02d    /    %s"), PC->SeatIndex+1,
+                    Suits[PC->SeatIndex]), 24, Amber);
+                Screen.Text(1545, 808, Left > .82 ? TEXT("BOARDING") : TEXT("SEALING HATCH"), 25, White, 1);
+                Screen.Box(0, 0, 1600, 900, Black.CopyWithNewOpacity(1-FMath::Clamp(Left*9, 0., 1.)));
+                return Screen.Layer;
+            }
             if (State->Phase == EOrbitalPhase::Descent)
             {
-                Screen.Backdrop(Brushes[Descent]);
+                Screen.Backdrop(Brushes[Descent], bLive);
                 const float Remaining = FMath::Clamp(float(State->LandAt - State->GetServerWorldTimeSeconds()),
                     0.f, State->DropSeconds);
                 Screen.Text(55, 761, TEXT("BLACKPINE    /    01"), 22, Amber);
@@ -393,8 +441,8 @@ namespace Orbital
 
             if (Panel == EPanel::Loadout)
             {
-                Screen.Backdrop(Brushes[Crew]);
-                Screen.Loadout(State->Seats[PC->SeatIndex].Loadout, PC);
+                Screen.Backdrop(Brushes[Crew], bLive);
+                Screen.Loadout(State->Seats[PC->SeatIndex], PC);
                 return Screen.Layer;
             }
 
@@ -402,7 +450,7 @@ namespace Orbital
             const bool bListen = PC->GetNetMode() != NM_Standalone;
             const auto* Steam = PC->GetGameInstance()->GetSubsystem<UDreySteam>();
             const bool bOnline = Steam->Online();
-            Screen.Backdrop(Brushes[bChart ? Bridge : Bay]);
+            Screen.Backdrop(Brushes[bChart ? Bridge : Bay], bLive);
             Screen.Brand();
             if (bChart)
             {
@@ -529,11 +577,18 @@ namespace Orbital
         }
 
     private:
+        FStage Stage;
         TWeakObjectPtr<AOrbitalController> Owner;
         TArray<FSlateBrush> Brushes;
         mutable TArray<FControl> Controls;
         EPanel Panel = EPanel::None;
     };
+}
+
+AOrbitalController::AOrbitalController()
+{
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+    ProjectionPlane = Plane.Object;
 }
 
 void AOrbitalController::OrbitalFriends()
@@ -572,6 +627,18 @@ void AOrbitalController::ReceivedPlayer()
         .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
 }
 
+void AOrbitalController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    if (Lobby)
+    {
+        if (const auto* State = GetWorld()->GetGameState<AOrbitalGameState>())
+        {
+            Lobby->UpdateStage(*this, *State);
+        }
+    }
+}
+
 bool AOrbitalController::InputKey(const FInputKeyEventArgs& Params)
 {
     // Closing the console can return focus to the viewport instead of the lobby.
@@ -592,6 +659,7 @@ void AOrbitalController::EndPlay(const EEndPlayReason::Type Reason)
             SetInputMode(FInputModeGameOnly());
         }
         bShowMouseCursor = false;
+        Lobby->CloseStage();
         Lobby.Reset();
     }
     Super::EndPlay(Reason);
