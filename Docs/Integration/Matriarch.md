@@ -1,6 +1,6 @@
 # Matriarch at Freight Pad
 
-The Matriarch arrives from the south about 50 seconds into the 90-second hold. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. Her facing and aim lock when the warning starts. The boss bonus remains optional, credits the squad, and never delays boarding.
+The Matriarch roars from the south 24 seconds after docking. At 30 seconds she charges straight into the arena. The hold lasts 180 seconds. She has 13,200 HP for each connected pilot at spawn. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. Her facing and aim lock when the warning starts. The boss bonus remains optional, credits the squad, and never delays boarding.
 
 | Move | What to watch and listen for | How to avoid it |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ The Matriarch arrives from the south about 50 seconds into the 90-second hold. S
 | Brood | Her head lifts and her chest opens with a deep inhale. A roar at 1.60 s sends living Nibblers from her mouth, one every 0.18 s. | Move away from the original landing fan. The airborne mutants are vulnerable and cannot bite until at least 0.35 s after landing. |
 | Charge | She lowers her head and stamps before rushing straight ahead at 1.50 s. | Move across her path. A roll protects for its first 0.24 s. A wall or the first damaging contact stops her. She cannot carry a player like a Bulwark. |
 
-The [five clips](../Assets/Matriarch.md) include a breathing idle and a two-footed walk. The [server](../../Source/Drey/DreyHeavy.cpp) chooses the action and replicates its start time. [Animation](../../Source/Drey/Brood/HeavyVisualComponent.cpp) and [audio](../Audio/README.md) follow that clock. Both direct attacks cost 40 health. She starts a swipe within 5.2 m, a charge at 7.5 to 18 m and a brood attack at 7 to 26 m. Charge speed is 12 m/s for up to 1.5 s. The minimum intervals between charge warnings and between brood warnings are 10 and 13 seconds respectively. A brood volley takes priority over a charge when both are available.
+The [five clips](../Assets/Matriarch.md) include a breathing idle and a two-footed walk. The [server](../../Source/Drey/DreyHeavy.cpp) chooses the action and replicates its start time. [Animation](../../Source/Drey/Brood/HeavyVisualComponent.cpp) and [audio](../Audio/README.md) follow that clock. A swipe costs 35 health and a charge costs 45. She starts a swipe within 5.2 m, a charge at 7.5 to 18 m and a brood attack at 7 to 26 m. Charge speed is 12 m/s for up to 1.5 s. The minimum intervals between charge warnings and between brood warnings are 10 and 13 seconds respectively. A brood volley takes priority over a charge when both are available.
 
 The [encounter director](../Blackpine/Encounters.md#matriarch-brood) limits volleys to two, three, four or five animals according to living crew and available swarm slots. One remaining slot allows a single Nibbler. No slots means no roar. A blocked trajectory, invalid landing or elapsed extraction timer can cancel individual launches. Once she has fired, the Nibblers survive their parent.
 

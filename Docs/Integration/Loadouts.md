@@ -29,8 +29,10 @@ Scout damage falls from full through 6 m to half at 12 m, one fifth at 20 m and 
 | Nibbler | 36 | 10 per bite |
 | Springheel | 120 | 25 on landing |
 | Gallnut | 180 | 15 on impact, then 5 per pool tick |
-| Bulwark | 360 | 30 on contact, another 15 if carried into a wall |
-| Matriarch | 1,400 solo, plus 1,100 per extra player at spawn | 35 swipe, 45 charge |
+| Bulwark | 3,300 | 30 on contact, another 15 if carried into a wall |
+| Matriarch | 13,200 per player at spawn | 35 swipe, 45 charge |
+
+The reference rate is 110 sustained body damage per second per player with reloads. At that rate one player needs 30 seconds for a Bulwark and the full squad needs 120 seconds for the Matriarch. Role, distance, accuracy and time spent on other enemies change the result.
 
 Players have 100 HP and 0.6 s protection after taking damage. A carried wall collision is part of the same charge. Rolling breaks the carry. Squirrels in the clearing stay harmless.
 
@@ -43,8 +45,8 @@ The [lobby](../Orbital/README.md) and mission use the same four 3D suits. Your s
 ## Creature encounters
 
 - Hollow Squirrels and the natural stage of the reveal keep the original coat. The four orange mutants use the [grey materials](../Assets/Coats.md). The Matriarch stays unchanged. With UE closed, run `python -B Tools/Creatures/GLBs/Coats/styles.py Original --apply` from the project root to restore the backed-up materials.
-- After the reveal, both routes have three pack sites. Solo targets are 3 to 5, 5 to 8 and 4 to 7 Nibblers. Each additional nearby player adds two per group. The last group can include a Springheel. New groups enter from ahead along the route, first from cover or farther away beyond torch range. The server checks concealment against living players and limits nearby Nibblers to eight solo plus two per nearby teammate. A skipped site never releases a backlog at the mill.
-- Nibblers rush and bite. Springheels try a flank, cry twice and leap at the position they saw when they warned. Gallnuts try to keep 18 to 32 m away and warn every 10 to 15 seconds with a clear shot. Each pool lasts six seconds independently of its caster. Bulwarks commit to a straight rush after a 1.61 second warning, carrying players until blocked or interrupted. Rolling can escape the push.
+- After the reveal, both routes have three pack sites. Solo targets are 3 to 5, 5 to 8 and 4 to 7 Nibblers. Each additional nearby player adds two per group. The last group can include a Springheel. Two animals on the path turn alongside one in a nearby shrub. Reinforcements rush from the verges or beyond torch range. The server checks concealment against living players and stops adding reinforcements at eight nearby Nibblers solo plus two per nearby teammate. A skipped site never releases a backlog at the mill.
+- Nibblers rush and bite. Springheels flank and cry twice. They predict movement at takeoff and commit to a leap from up to 20 m away. Gallnuts try to keep 18 to 32 m away and warn every 10 to 15 seconds with a clear shot. Each pool lasts six seconds independently of its caster. Bulwarks commit to a straight rush after a 1.61 second warning, carrying players until blocked or interrupted. Rolling can escape the push.
 - See [attack timings](../Blackpine/HeavyAttacks.md) and [combat audio](../Audio/README.md). The 28 new sounds use SFX. Shot effects use [Niagara](CombatArt.md). Pools use [M_CombatGlow](../../Content/Effects/CreatureDeath/M_CombatGlow.uasset), a project material with instanced mesh support. The moving [surface film](../../Content/Effects/CreatureDeath/M_AcidFilm.uasset) uses the same normal map as Blackpine Creek. The [generator](../../Tools/Effects/build_combat_glow.py) uses the same Python commandlet as the [death effects](README.md#creature-death-effects).
 
 ## Approach and death checks

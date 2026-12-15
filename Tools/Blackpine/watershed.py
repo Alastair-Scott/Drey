@@ -16,7 +16,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import valley as v
 
 falls = '--falls' in sys.argv
-out = v.OUT/('Phase9' if falls else 'Phase5')
+collision = '--collision' in sys.argv
+out = v.OUT.parent/'Mill' if collision else v.OUT/('Phase9' if falls else 'Phase5')
 out.mkdir(exist_ok=True)
 rng = random.Random(9324)
 rand = rng.uniform
@@ -45,6 +46,8 @@ def wake(x,y,z,r):
 
 
 def emit(name, vertices, faces, colors, uv=None):
+    if collision and name != 'SM_TalusCollider':
+        return
     if (falls or '--water-only' in sys.argv) and name!='SM_Runs':
         return
     data = bpy.data.meshes.new(name)
@@ -253,9 +256,15 @@ def geology():
         a = rand(0,6.283)
         sx,sy = rand(.84,1.21)*r,rand(.81,1.16)*r
         k = rand(.51,.96)
+        # Draw the same random stream as the rendered mesh, but omit gravel from collision.
+        keep = not collision or not small and r >= .42
         for u,w,h in shape:
             verts.append((x+u*sx*cos(a)-w*sy*sin(a),y+u*sx*sin(a)+w*sy*cos(a),z+h*r*flat))
             colors.append((k,sat(h+.03)*rand(.4,.86),sat(.55+h),1))
+        if not keep:
+            del verts[base:]
+            del colors[base:]
+            return
         faces.extend(tuple(i+base for i in f) for f in tris)
     for x,y,z,r in rocks:
         if 30<x<234 and abs(y-stream(x)[0])<2.2:
@@ -301,13 +310,16 @@ def geology():
             placements.append([x,y+d,h,r*1.6,rand(0,360)])
         else:
             stone(x,y+d,h,r,rand(.6,1.1),True)
-    emit('SM_Talus',verts,faces,colors)
+    emit('SM_TalusCollider' if collision else 'SM_Talus',verts,faces,colors)
     print('Original boulders',len(rocks),'Starter rocks',len(placements))
 
 
 if __name__ == '__main__':
     terrain()
     geology()
+    if collision:
+        print('TALUS_COLLIDER_OK')
+        sys.exit(0)
     print("Stone wakes",len(wakes))
     water()
     (out/'wilds.json').write_text(json.dumps(dict(names=['SM_Watershed','SM_Runs','SM_Talus'],rocks=placements,wakes=len(wakes))))

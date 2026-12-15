@@ -6,7 +6,9 @@ Mouse up looks up. Unreal's viewport sends positive Y for upward movement. [Look
 
 ## Pounce
 
-[Watch the six-second gameplay clip](../../Saved/Integration/Creek/Leap/Springheel.mp4). Listen for two rising calls at the mill or freight pad. Move sideways during the warning. The [Springheel](../../Source/Drey/DreyHeavy.cpp) commits to the player's position at the first call, up to 10 m away. It leaps at 0.85 s. Unreal moves the capsule through the world under gravity. The [rig](../Assets/HeavyStudies.md) subtracts the baked lift from the pose. The nominal flight lasts 0.76 s. The [sound](../Audio/README.md) uses that clock for the rush and landing, so the thud can precede contact on uneven ground. The server requires ground contact to resolve a single impact near the actual landing. The usual roll immunity and line of sight checks apply.
+Listen for two calls within 20 m. The Springheel follows a moving target until its launch at 0.55 s. Its aim then locks. Change direction or roll across the path during the 0.76 s flight. The rig reaches forward and pitches through the apex. Ground contact triggers the landing pose, sound and single impact within 1.55 m. The Springheel then circles out for another approach.
+
+### Previous checks before the December 15 changes
 
 Both [editor](../../Saved/Integration/Creek/DreyEditor.log) and [game](../../Saved/Integration/Creek/Drey.log) Win64 Development builds passed. During a scripted 30 Hz pad hold the [first vault](../../Saved/Integration/Creek/Vault/solo.log) began at 37.533 s, launched at 38.400 s and made one contact at action time 1.700 s. The capsule rose from 752.15 cm to a sampled 928.59 cm. [Apex](../../Saved/Integration/Creek/Vault/Arc1164.png). The [follow-up](../../Saved/Integration/Creek/Dodge/solo.log) shows a limitation of strafing in a swarm. The Nibblers completely surrounded the stationary player, preventing sideways movement. [Jumping and strafing](../../Saved/Integration/Creek/Sidestep/solo.log) cleared the swarm and produced zero contacts at the first landing. The player had damage disabled in these scripted checks. The log reports nearby targets, not health removed.
 

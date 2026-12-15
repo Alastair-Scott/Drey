@@ -15,7 +15,7 @@ class UBroodAnimInstance final : public UAnimSingleNodeInstance
     GENERATED_BODY()
 
 public:
-    void Seek(UAnimSequence* Clip, float Seconds, bool bLoop, bool bIdle = false);
+    void Seek(UAnimSequence* Clip, float Seconds, bool bLoop, bool bIdle = false, float VaultAir = 0.f);
     void Freeze(USkeletalMeshComponent& Source);
 
 protected:

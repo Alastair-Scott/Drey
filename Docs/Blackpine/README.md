@@ -110,7 +110,7 @@ Use the editor-only host console in a Blackpine session. The table gives capsule
 | Dock | `Drey.PlaceCrew 0 62950 6500 819 0 0` | 140.1 cm |
 | Board | `Drey.PlaceCrew 0 62000 6500 822 0 0` | 100.0 cm |
 
-Try timing out the first switch, then complete both in either order. Allow 20 s solo, 14 s for two and 8 s for three or four players. Check the gate from both edges during the 60 s descent, including a late join. Expect attacks at +6, +24 and +42 s. Wait until the leaves settle before crossing to the climb and lab. Pick up the core and take the service door. Test dropping and recovering the core without repeating the exit wave. After docking, expect `hold1`, `hold2`, `breach` and `last` at +4, +27, +50 and +73 s, each within a director tick. Check one Matriarch at the southern gap, no new releases at +90 s, and boarding while she lives. In a separate run wipe the crew during the hold and check releases stop. Skipping directly to later gates should retire unfinished upstream budgets.
+Try timing out the first switch, then complete both in either order. Allow 20 s solo, 14 s for two and 8 s for three or four players. Check the gate from both edges during the 60 s descent, including a late join. Expect attacks at +6, +24 and +42 s. Wait until the leaves settle before crossing to the climb and lab. Pick up the core and take the service door. Test dropping and recovering the core without repeating the exit wave. After docking, expect `hold`, `breach`, `siege` and `last` at +2, +30, +78 and +134 s, each within a director tick. Check one Matriarch at the southern gap, no new releases at +180 s, and boarding while she lives. In a separate run wipe the crew during the hold and check releases stop. Skipping directly to later gates should retire unfinished upstream budgets.
 
 ### Opening and split trails
 
@@ -130,7 +130,7 @@ Watch each turn before moving to the yard. Expect one Ridge turn and one Creek t
 1. Start Play from a default Player Start. Four starts face +X at Pod Hollow, with 5 m between adjacent players. Look back for four pods. Follow the left wheel ruts for the high ridge and cache or the right ruts alongside the creek. Both routes end in the mill yard.
 2. Find A at the northwest edge of the yard and B just south of the bridge entrance. Activate both before the timer expires. Hold the yard while the bridge descends for 60 seconds. Cross east on the lit deck and follow the slope through the broken fences to the large 09 on the building.
 3. Enter through the west opening. Walk to the orange core below the examination lamp. Turn right at the far end through the cyan EXIT / PAD opening. Follow the service track downhill to the circular landing surface. The red mast is the dock.
-4. Repeat along the other branch. At 5 m/s, uninterrupted walking takes roughly three minutes. Measure a full session including combat and the 90-second hold against the 12 to 15 minute target.
+4. Repeat along the other branch. At 5 m/s, uninterrupted walking takes roughly three minutes. Measure a full session including combat and the three-minute hold against the 12 to 15 minute target.
 
 ## Encounter data
 

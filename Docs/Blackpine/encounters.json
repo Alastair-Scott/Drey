@@ -34,6 +34,11 @@
       }
     }
   },
+  "trailShrubs": {
+    "ridge": [[94.25, -101.67, 15.38], [149.32, -123.90, 19.68], [207.86, -127.36, 19.19]],
+    "creek": [[128.84, 54.89, -6], [172.99, 41.19, -5.91], [218.13, 37.19, -3.31]]
+  },
+  "yardTurns": [[253, -47.8, 6], [257, -45.1, 6], [263, -29.7, 6], [266, -32.1, 6]],
   "mill": {"boundsMin": [244, -56, 3], "boundsMax": [294, -20, 10], "regroupSeconds": 12, "relaySeconds": [20, 14, 8, 8], "loweringSeconds": 60},
   "groups": {
     "approaches": [[244, -70, 6], [254, -11, 6]],
@@ -127,63 +132,53 @@
       "additionalSpecials": [{"kind": "Gallnut", "minCrew": 2, "second": 7, "group": "archive", "index": 0}]
     },
     {
-      "id": "hold1",
+      "id": "hold",
       "on": "coreDocked",
-      "after": 4,
+      "after": 2,
       "groups": ["west", "east"],
-      "nibblers": [12, 26, 42, 56],
-      "heavy": "Gallnut",
+      "nibblers": [14, 28, 42, 56],
       "cap": [8, 16, 24, 32],
-      "pulses": 21,
-      "additionalSpecials": [
-        {"kind": "Springheel", "minCrew": 2, "second": 7, "group": "east", "index": 0},
-        {"kind": "Bulwark", "minCrew": 4, "second": 14, "group": "west", "index": 1}
-      ]
-    },
-    {
-      "id": "hold2",
-      "on": "coreDocked",
-      "after": 27,
-      "groups": ["east", "north"],
-      "nibblers": [16, 32, 50, 68],
-      "heavy": "Springheel",
-      "cap": [9, 18, 27, 36],
-      "pulses": 21,
-      "additionalSpecials": [
-        {"kind": "Gallnut", "minCrew": 2, "second": 7, "group": "north", "index": 0},
-        {"kind": "Springheel", "minCrew": 4, "second": 14, "group": "east", "index": 1}
-      ]
+      "pulses": 7
     },
     {
       "id": "breach",
       "on": "coreDocked",
-      "after": 50,
-      "groups": ["west", "north"],
-      "nibblers": [14, 30, 46, 64],
+      "after": 30,
+      "groups": ["north", "west"],
       "heavy": "Matriarch",
       "marker": "Blackpine.Matriarch",
+      "nibblers": [24, 48, 72, 96],
       "cap": [10, 20, 30, 40],
-      "pulses": 21,
-      "additionalSpecials": [
-        {"kind": "Springheel", "minCrew": 3, "second": 7, "group": "north", "index": 0},
-        {"kind": "Gallnut", "minCrew": 4, "second": 14, "group": "west", "index": 0}
-      ]
+      "pulses": 12
+    },
+    {
+      "id": "siege",
+      "on": "coreDocked",
+      "after": 78,
+      "groups": ["east", "north"],
+      "nibblers": [35, 70, 105, 140],
+      "cap": [10, 21, 32, 42],
+      "pulses": 14
     },
     {
       "id": "last",
       "on": "coreDocked",
-      "after": 73,
-      "groups": ["east", "west"],
-      "nibblers": [14, 30, 46, 60],
-      "cap": [10, 22, 33, 44],
-      "pulses": 14,
-      "additionalSpecials": [
-        {"kind": "Springheel", "minCrew": 2, "second": 0, "group": "east", "index": 0},
-        {"kind": "Gallnut", "minCrew": 3, "second": 7, "group": "west", "index": 0}
-      ]
+      "after": 134,
+      "groups": ["west", "east"],
+      "nibblers": [33, 66, 99, 132],
+      "cap": [11, 22, 33, 44],
+      "pulses": 11
     }
   ],
-  "shuttle": {"on": "coreDocked", "after": 90, "marker": "Blackpine.Shuttle"},
+  "pad": {
+    "packSeconds": 4,
+    "roarAt": 24,
+    "specialsEveryNPacks": [4, 3, 2, 1],
+    "specialsPerPack": [1, 1, 2, 3],
+    "nonBossSpecialCap": [2, 4, 6, 8],
+    "maxPerPack": [3, 6, 9, 12]
+  },
+  "shuttle": {"on": "coreDocked", "after": 180, "marker": "Blackpine.Shuttle"},
   "pacing": {
     "pulseSeconds": 1,
     "millPulseSeconds": 1.5,

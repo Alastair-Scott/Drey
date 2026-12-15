@@ -13,5 +13,5 @@ namespace Blackpine
     UStaticMesh* LoadLayer(const TCHAR* Name);
     UStaticMeshComponent* PlaceMesh(AActor& Owner, UStaticMesh* Mesh, const FVector& Base,
         double Yaw, double Scale, USceneComponent* Parent = nullptr);
-    void DressFacilities(AActor& Owner);
+    void DressFacilities(AActor& Owner, TWeakObjectPtr<UStaticMeshComponent> (&RelayHandles)[2]);
 }

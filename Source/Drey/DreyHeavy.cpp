@@ -27,11 +27,10 @@ using EQueen = EDreyQueenAction;
 
 namespace
 {
-    // Prepend a still warning to the authored Vault clip. Audio uses the full action clock.
-    constexpr float SpringheelWarning = .40f;
-    constexpr float TakeoffTime = SpringheelWarning + .45f;
-    constexpr float LandingTime = SpringheelWarning + 1.21f;
+    constexpr float SpringGravity = 2.4f;
 
+    // Sustained body-hit damage including reload time, rounded to a typical pilot.
+    constexpr int32 PilotDps = 110;
     constexpr float SpitStandOff = 1800.f;
     constexpr float SpitTime = 1.12f;
     constexpr float ChargeStart = 1.61f;
@@ -55,10 +54,10 @@ namespace
     {
         // Ordered by EDreyHeavyKind, action clocks from the HeavyStudies clips.
         static const FHeavyProfile Profiles[] = {
-            { 34, 41, 440, 120, 1000, LandingTime, SpringheelWarning + 1.74f, 1.0f, 185, 25 },
-            { 65, 78, 200, 360,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 30 },
+            { 34, 41, 545, 120, 2000, DreySpring::Landing, DreySpring::Landing + DreySpring::Settle, 1.2f, 155, 25 },
+            { 65, 78, 200, 30 * PilotDps,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 30 },
             { 24, 43, 335, 180, 3200, 1.79f, 1.92f, 1.6f, 200, 15 },
-            {140,187, 310, 1400,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 35 }
+            {140,187, 310, 120 * PilotDps,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 35 }
         };
         return Profiles[static_cast<uint8>(Kind)];
     }
@@ -79,6 +78,8 @@ ADreyHeavy::ADreyHeavy()
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->MaxAcceleration = 7000;
     GetCharacterMovement()->BrakingDecelerationWalking = 6000;
+    // Springheel is the default kind. A proxy may never receive a change notification for it.
+    GetCharacterMovement()->GravityScale = SpringGravity;
     Visual = CreateDefaultSubobject<UHeavyVisualComponent>(TEXT("HeavyVisual"));
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -109,8 +110,17 @@ void ADreyHeavy::ConfigureBody()
     GetCapsuleComponent()->SetCapsuleSize(Body.RigRadius * Scale, Body.RigHalfHeight * Scale);
     GetCharacterMovement()->MaxWalkSpeed = Body.Speed;
     // A steeper arc clears the swarm while keeping the original 0.76 second airtime.
-    GetCharacterMovement()->GravityScale = Kind == EDreyHeavyKind::Springheel ? 2.4f : 1.f;
+    GetCharacterMovement()->GravityScale = Kind == EDreyHeavyKind::Springheel ? SpringGravity : 1.f;
     GetCharacterMovement()->MaxStepHeight = FMath::Min(44.f, Body.RigHalfHeight * Scale * 0.65f);
+    if (Kind == EDreyHeavyKind::Matriarch)
+    {
+        // The wide capsule can roll onto the lip of a crate even without a step-up.
+        auto* Movement = GetCharacterMovement();
+        Movement->MaxStepHeight = 18.f; // The pad rises 9 cm at the south entrance.
+        Movement->bUseFlatBaseForFloorChecks = true;
+        Movement->PerchRadiusThreshold = Body.RigRadius * Scale * .8f;
+        Movement->SetWalkableFloorAngle(22.f);
+    }
     if (Kind == EDreyHeavyKind::Gallnut)
     {
         if (GetNetMode() == NM_DedicatedServer || GlobLight) return;
@@ -177,14 +187,25 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
     if (Species == EDreyHeavyKind::Matriarch)
     {
         Enemy->Encounters = &Director;
+        // Enter along the clear southern lane. The distant roar is the wind-up.
+        const double Now = World->GetTimeSeconds();
+        Enemy->NextRush = Now + 10.;
+        Enemy->NextAction = Now + 2.;
+        Enemy->SelectTarget(Now);
+        Enemy->SetActorRotation(FRotator(0, -90, 0));
+        Enemy->GetCharacterMovement()->bOrientRotationToMovement = false;
+        Enemy->Move.bActing = true;
+        Enemy->Move.QueenAction = EQueen::Charge;
+        Enemy->Move.Started = Now - DreyQueen::ChargeStart + .25;
+        Enemy->ForceNetUpdate();
         if (auto* Game = World->GetGameState<ADreyGameState>())
         {
-            Enemy->Health += 1100 * FMath::Max(0, World->GetNumPlayerControllers() - 1);
+            Enemy->Health *= FMath::Clamp(World->GetNumPlayerControllers(), 1, 4);
             Game->MatriarchHealthAtSpawn = Enemy->Health;
             Game->UpdateBonus(EDreyBonus::Active);
         }
     }
-    UE_LOG(LogTemp, Display, TEXT("Drey heavy %s spawned %s"), *UEnum::GetValueAsString(Species), *Enemy->GetActorLocation().ToString());
+    UE_LOG(LogTemp, Display, TEXT("Drey heavy %s spawned %s hp=%d"), *UEnum::GetValueAsString(Species), *Enemy->GetActorLocation().ToString(), Enemy->Health);
     return Enemy;
 }
 
@@ -285,13 +306,20 @@ void ADreyHeavy::Pursue(double Now)
             bInRange && !GetWorld()->LineTraceTestByChannel(GetActorLocation(),
             Target->GetActorLocation(), ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(HeavySight), false, this));
 
-        // Give a Springheel a bounded lateral approach, even if it spawns within pounce range.
-        if (bSpring && Range < 1650 && FlankUntil == 0)
+        // Use recovery to circle out for another leap. Keep long, clear approaches open.
+        if (bSpring && Range < 1450 && FlankUntil == 0)
         {
             FlankUntil = Now + 1.2;
             FlankSign = FMath::RandBool() ? 1.f : -1.f;
         }
-        const bool bFlanking = bSpring && Now < FlankUntil && Range > 350;
+        const bool bFlanking = bSpring && (Now < FlankUntil || Range < 500.);
+        if (bSpring && Move.bDisengaging != bFlanking)
+        {
+            // A swarm surrounding the player must not pin a Springheel at their feet.
+            Move.bDisengaging = bFlanking;
+            GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, bFlanking ? ECR_Ignore : ECR_Block);
+            ForceNetUpdate();
+        }
         FVector Aim = Feet;
         if (Now >= NextAction && bClear && !bRetreat && !bFlanking && bCanLeap &&
             (!bRam || (GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Delta.Z) < 100 + Range * .32)) &&
@@ -308,6 +336,7 @@ void ADreyHeavy::Pursue(double Now)
             Move.bActing = true;
             Move.QueenAction = QueenAction;
             Move.Focus = Aim;
+            Move.SpringLanded = 0.f;
             bLaunched = false;
             bStruck = false;
             if (bSpit)
@@ -356,7 +385,44 @@ void ADreyHeavy::Pursue(double Now)
         }
 
         SteerGoal = Feet;
-        if (bFlanking || (bSpit && bInRange))
+        if (bQueen)
+        {
+            // Pad navigation is baked for human-sized agents. Search a short fan
+            // with the queen's own footprint so she can skirt the mast and crates.
+            // Hold the chosen side until the direct line opens again.
+            if (AI) AI->StopMovement();
+            const FVector Start = GetActorLocation();
+            const auto* Capsule = GetCapsuleComponent();
+            const FCollisionShape Hull = FCollisionShape::MakeCapsule(
+                Capsule->GetScaledCapsuleRadius() - 4.f, Capsule->GetScaledCapsuleHalfHeight() - 19.f);
+            const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
+            const double LookAhead = FMath::Clamp(Range - 350., 170., 435.);
+            auto Clear = [&](FVector Direction)
+            {
+                return !GetWorld()->SweepTestByObjectType(Start, Start + Direction * LookAhead,
+                    FQuat::Identity, Terrain, Hull);
+            };
+            if (!Clear(Forward))
+            {
+                const float Side = FlankSign;
+                for (double Angle : {40., 75., 100., 130., 165.})
+                {
+                    bool bFound = false;
+                    for (float Sign : {Side, -Side})
+                    {
+                        const FVector Direction = Forward.RotateAngleAxis(Angle * Sign, FVector::UpVector);
+                        if (!Clear(Direction)) continue;
+                        SteerGoal = Start + Direction * LookAhead;
+                        FlankSign = Sign;
+                        bFound = true;
+                        break;
+                    }
+                    if (bFound) break;
+                }
+            }
+            bSteer = true;
+        }
+        else if (bFlanking || (bSpit && bInRange))
         {
             // Gallnuts back out even when the shot is ready. With a blocked arc,
             // move across the lane for a new angle instead of chasing the target.
@@ -365,7 +431,7 @@ void ADreyHeavy::Pursue(double Now)
             FNavLocation Projected;
             bool bFound = false;
             const FVector Here = Feet - Delta;
-            const FVector Centre = bFlanking ? Feet - Forward * 380 :
+            const FVector Centre = bFlanking ? Feet - Forward * FMath::Max(600., Range) :
                 bRetreat ? Here - Forward * 650 : Here + Forward * FMath::Min(350., Range - SpitStandOff);
             auto TryPoint = [&](const FVector& Point, float Sign)
             {
@@ -393,8 +459,8 @@ void ADreyHeavy::Pursue(double Now)
                 return;
             }
         }
-        const float StandOff = bQueen ? 205.f : 30.f; // Added to the capsule radius.
-        bSteer = !AI || AI->MoveToLocation(SteerGoal, StandOff, true, true, true, false) == EPathFollowingRequestResult::Failed;
+        if (!bQueen)
+            bSteer = !AI || AI->MoveToLocation(SteerGoal, 30.f, true, true, true, false) == EPathFollowingRequestResult::Failed;
     }
     if (bSteer && Target.IsValid())
     {
@@ -485,12 +551,29 @@ bool ADreyHeavy::Charge(float Elapsed)
         {
             return false;
         }
-        bLaunched = true;
         bChargeBlocked = false;
         ChargeDirection = GetActorForwardVector().GetSafeNormal2D();
         LastChargeLocation = GetActorLocation();
+        float Duration = Remaining;
+        if (bQueen)
+        {
+            // Probe the whole run at ankle height before applying root motion. The
+            // round capsule alone can ride up low machinery and other cover.
+            FHitResult Obstacle;
+            const FVector Start = GetCharacterMovement()->GetActorFeetLocation() + FVector(0, 0, 57);
+            const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+            if (GetWorld()->SweepSingleByObjectType(Obstacle, Start, Start + ChargeDirection * ChargeSpeed * Remaining,
+                ChargeDirection.Rotation().Quaternion(), FCollisionObjectQueryParams(ECC_WorldStatic),
+                FCollisionShape::MakeBox(FVector(Radius * .76f, Radius * .76f, 34)),
+                FCollisionQueryParams(SCENE_QUERY_STAT(QueenRun), false, this)))
+            {
+                Duration = (Obstacle.Distance - 10.f) / ChargeSpeed;
+                if (Duration <= 0.f) return false;
+            }
+        }
+        bLaunched = true;
         GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
-        ChargeMotion = Drive(*this, Remaining);
+        ChargeMotion = Drive(*this, Duration);
         UE_LOG(LogTemp, Verbose, TEXT("%s charge %s direction=%s elapsed=%.3f"),
             *UEnum::GetValueAsString(Kind),
             *GetName(), *ChargeDirection.ToString(), Elapsed);
@@ -583,19 +666,56 @@ void ADreyHeavy::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
-void ADreyHeavy::Pounce()
+bool ADreyHeavy::Pounce()
 {
-    // Commit to the position seen at the warning. Leave room for the two capsules at touchdown.
     const auto* Movement = GetCharacterMovement();
-    const FVector Delta = FVector(Move.Focus) - Movement->GetActorFeetLocation();
-    constexpr float FlightTime = LandingTime - TakeoffTime;
-    const double Travel = FMath::Max(0.0, Delta.Size2D() - 95.0);
-    FVector LaunchVelocity = Delta.GetSafeNormal2D() * (Travel / FlightTime);
-    LaunchVelocity.Z = Delta.Z / FlightTime - .5f * Movement->GetGravityZ() * FlightTime;
+    if (!Target.IsValid() || !Target->IsAlive() || !Movement->IsMovingOnGround()) return false;
+
+    // Lead a steady runner once, at release. The trajectory is then fixed.
+    const FVector Start = Movement->GetActorFeetLocation();
+    const FVector Feet = Target->GetCharacterMovement()->GetActorFeetLocation();
+    const FVector Lead = Target->GetVelocity().GetClampedToMaxSize2D(800.) * DreySpring::Flight;
+    const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
+    auto AimAt = [&](FVector Point)
+    {
+        const FVector Direction = (Point - Start).GetSafeNormal2D();
+        // Land just short of the target, leaving the capsules room to separate.
+        Point -= Direction * FMath::Min(85., FVector::Dist2D(Start, Point));
+        FHitResult Floor;
+        const double Travel = FVector::Dist2D(Start, Point);
+        if (Travel < 275. || Travel > 2400. ||
+            !GetWorld()->LineTraceSingleByObjectType(Floor, Point + FVector(0,0,130), Point - FVector(0,0,300), Terrain) ||
+            !Movement->IsWalkable(Floor) || FMath::Abs(Floor.ImpactPoint.Z - Start.Z) > 240.) return false;
+        Move.Focus = Floor.ImpactPoint;
+        return true;
+    };
+    if (!AimAt(Feet + FVector(Lead.X, Lead.Y, 0)) && !AimAt(Feet)) return false;
+
+    FVector LaunchVelocity = (FVector(Move.Focus) - Start) / DreySpring::Flight;
+    LaunchVelocity.Z -= .5f * Movement->GetGravityZ() * DreySpring::Flight;
+    SetActorRotation(FRotator(0, LaunchVelocity.Rotation().Yaw, 0));
+    // Do not bounce off a pack or perch on a player. World collisions still sweep normally.
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+    bLaunched = true;
     LaunchCharacter(LaunchVelocity, true, true);
     ForceNetUpdate();
-    UE_LOG(LogTemp, Verbose, TEXT("Springheel launch %s from=%s velocity=%s t=%.3f"),
-        *GetName(), *GetActorLocation().ToString(), *LaunchVelocity.ToString(), GetWorld()->GetTimeSeconds());
+    UE_LOG(LogTemp, Verbose, TEXT("Springheel launch %s from=%s focus=%s velocity=%s t=%.3f"),
+        *GetName(), *Start.ToString(), *Move.Focus.ToString(), *LaunchVelocity.ToString(), GetWorld()->GetTimeSeconds());
+    return true;
+}
+
+void ADreyHeavy::Landed(const FHitResult& Hit)
+{
+    Super::Landed(Hit);
+    if (!HasAuthority() || Kind != EDreyHeavyKind::Springheel || !Move.bActing || !bLaunched || bStruck) return;
+    bStruck = true;
+    Move.SpringLanded = float(GetWorld()->GetTimeSeconds() - Move.Started);
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+    Impact();
+    ForceNetUpdate();
+    UE_LOG(LogTemp, Verbose, TEXT("Springheel landed %s at=%s elapsed=%.3f"),
+        *GetName(), *Hit.ImpactPoint.ToString(), Move.SpringLanded);
 }
 
 void ADreyHeavy::ReleaseBrood(float Elapsed)
@@ -634,24 +754,32 @@ void ADreyHeavy::Act(float Elapsed)
             return;
         }
     }
-    else if (bSpringheel && !bLaunched && Elapsed >= TakeoffTime)
+    else if (bSpringheel)
     {
-        bLaunched = true;
-        Pounce();
-        return;
-    }
-    else if (!bStruck && Elapsed >= Body.StrikeTime && (!bSpringheel || GetCharacterMovement()->IsMovingOnGround()))
-    {
-        if (bSpringheel)
+        if (!bLaunched)
         {
-            GetCharacterMovement()->StopMovementImmediately();
-            UE_LOG(LogTemp, Verbose, TEXT("Springheel landed %s at=%s elapsed=%.3f"),
-                *GetName(), *GetActorLocation().ToString(), Elapsed);
+            if (Elapsed < DreySpring::Takeoff)
+            {
+                if (Target.IsValid())
+                {
+                    const FVector Aim = Target->GetActorLocation() - GetActorLocation();
+                    SetActorRotation(FRotator(0, Aim.Rotation().Yaw, 0));
+                }
+                return;
+            }
+            if (Pounce()) return;
         }
+        else if (!bStruck || Elapsed < Move.SpringLanded + DreySpring::Settle)
+        {
+            return;
+        }
+    }
+    else if (!bStruck && Elapsed >= Body.StrikeTime)
+    {
         bStruck = true;
         Impact();
     }
-    if (bCharging || Elapsed >= Body.Duration)
+    if (bCharging || bSpringheel || Elapsed >= Body.Duration)
     {
         Move.bActing = false;
         Move.QueenAction = EQueen::None;
@@ -729,7 +857,7 @@ void ADreyHeavy::Tick(float DeltaSeconds)
                 Move.QueenAction = EQueen::None;
                 ForceNetUpdate();
             }
-            if (Kind == EDreyHeavyKind::Bulwark || Kind == EDreyHeavyKind::Matriarch)
+            if (Kind != EDreyHeavyKind::Gallnut)
             {
                 GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
                 if (GetNetMode() != NM_DedicatedServer)
@@ -762,11 +890,13 @@ void ADreyHeavy::Tick(float DeltaSeconds)
     }
     const float Elapsed = FMath::Max(0.0, Now - Move.Started);
     const bool bRunningCharge = Kind == EDreyHeavyKind::Bulwark && Move.bActing && Elapsed >= ChargeStart && Elapsed < ChargeEnd;
-    if (!HasAuthority() && (Kind == EDreyHeavyKind::Bulwark || Kind == EDreyHeavyKind::Matriarch))
+    const bool bVault = Kind == EDreyHeavyKind::Springheel && Move.bActing;
+    if (!HasAuthority() && Kind != EDreyHeavyKind::Gallnut)
     {
         const bool bRush = Move.QueenAction == EQueen::Charge &&
             Elapsed >= DreyQueen::ChargeStart && Elapsed < DreyQueen::ChargeEnd;
-        const auto Response = bRunningCharge || bRush ? ECR_Ignore : ECR_Block;
+        const bool bPouncing = bVault && Elapsed >= DreySpring::Takeoff && Move.SpringLanded == 0.f;
+        const auto Response = bRunningCharge || bRush || bPouncing || Move.bDisengaging ? ECR_Ignore : ECR_Block;
         if (GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Pawn) != Response)
         {
             GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, Response);
@@ -774,16 +904,31 @@ void ADreyHeavy::Tick(float DeltaSeconds)
     }
     // Keep the shared audio clock continuous while the charge switches to a running pose.
     float ClipTime = Elapsed;
-    if (Move.bActing && Kind == EDreyHeavyKind::Springheel)
+    float CueTime = Elapsed;
+    if (bVault)
     {
-        ClipTime = FMath::Max(0.f, Elapsed - SpringheelWarning);
+        // Compress continuously during both cries. Start the landing pose and thud on
+        // replicated contact, including when a ledge shortens or extends the flight.
+        constexpr float Approach = .08f;
+        if (Move.SpringLanded > 0.f)
+        {
+            CueTime = DreySpring::Landing + FMath::Max(0.f, Elapsed - Move.SpringLanded);
+        }
+        else if (Elapsed > DreySpring::Landing - Approach)
+        {
+            const float Remaining = Approach * FMath::Exp((DreySpring::Landing - Approach - Elapsed) / Approach);
+            CueTime = DreySpring::Landing - FMath::Max(.001f, Remaining);
+        }
+        constexpr float ClipTakeoff = .45f;
+        ClipTime = CueTime < DreySpring::Takeoff ? ClipTakeoff * CueTime / DreySpring::Takeoff
+            : ClipTakeoff + (CueTime - DreySpring::Takeoff);
     }
     else if (bRunningCharge)
     {
         ClipTime = (Elapsed - ChargeStart) * 2.25f;
     }
     Visual->UpdatePose(Kind, Move.bActing && !bRunningCharge, ClipTime);
-    DreyAudio::UpdateHeavy(this, Kind, Move.bActing, Elapsed);
+    DreyAudio::UpdateHeavy(this, Kind, Move.bActing, CueTime);
     if (Kind == EDreyHeavyKind::Gallnut)
     {
         const float T = (Elapsed - SpitTime) / (Profile(Kind).StrikeTime - SpitTime);

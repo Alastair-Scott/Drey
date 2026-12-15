@@ -243,7 +243,9 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
             for (const TCHAR* Prefix : {TEXT("Lead"), TEXT("Scout"), TEXT("Heavy"), TEXT("Medic"), TEXT("Bite")})
                 Load(TEXT("Combat"), *FString::Printf(TEXT("%s_0%d"), Prefix, Index));
         }
-        Load(TEXT("Crew"), TEXT("Harness"));
+        for (const TCHAR* Name : {TEXT("Harness"), TEXT("ReloadLead"), TEXT("ReloadHeavy"), TEXT("ReloadMedic"),
+                                  TEXT("LockLead"), TEXT("LockScout"), TEXT("LockHeavy"), TEXT("LockMedic")})
+            Load(TEXT("Crew"), Name);
         Load(TEXT("Mill"), TEXT("StackWarning"));
         Load(TEXT("Mill"), TEXT("Relay"));
         Load(TEXT("Mill"), TEXT("Turbine_Loop"));
@@ -254,7 +256,7 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
                                   TEXT("GallnutCall"), TEXT("GallnutCast"), TEXT("AcidPool")})
             Load(TEXT("Combat"), Name);
         for (const TCHAR* Name : {TEXT("QueenSwipe"), TEXT("QueenBrood"), TEXT("QueenCharge"),
-                                  TEXT("QueenHalt"), TEXT("BroodLaunch")})
+                                  TEXT("QueenHalt"), TEXT("BroodLaunch"), TEXT("QueenApproach")})
             Load(TEXT("Matriarch"), Name);
         CombatTrack = PickMusic(TEXT("BlackpineA_Loop"), TEXT("BlackpineB_Loop"));
         ExtractionTrack = PickMusic(TEXT("MatriarchA_Loop"), TEXT("MatriarchB_Loop"));
@@ -277,6 +279,7 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         Nearby = Range(440.f, 2200.f);
         Reveal = Range(3200.f, 4500.f);
         Yard = Range(2500.f, 6200.f);
+        Approach = Range(6400.f, 12000.f);
         Spillway = Range(900.f, 4300.f);
         PawRange = Range(1600.f, 4500.f);
         ThudRange = Range(1800.f, 5600.f);
@@ -374,7 +377,7 @@ UAudioComponent* UDreyAudioWorld::PlayAt(USoundClass* Channel, USoundWave* Sound
     Audio->SetVolumeMultiplier(Gain);
     Audio->SetPitchMultiplier(Pitch);
     if (Group == HeavyCalls.Get() || Group == SpringheelCalls.Get() ||
-        Group == GallnutCalls.Get() || Range == Yard.Get())
+        Group == GallnutCalls.Get() || Range == Yard.Get() || Range == Approach.Get())
     {
         Audio->bOverridePriority = true;
         Audio->Priority = 4.f;
@@ -975,33 +978,23 @@ void UDreyAudioWorld::Reload(FVector Origin, EDreyLoadout Kit, bool bComplete)
     if (!bBlackpine || bEnded) return;
     const double Now = GetWorld()->GetTimeSeconds();
     const float Duck = Now < QuietUntil ? .25f : Now < WarningUntil ? .42f : 1.f;
-    auto Slice = [&](FName Name, float Gain, float Pitch, float Offset, float Fade)
-    {
-        if (auto* Sound = PlayAt(Effects, Wave(Name), Origin, Gain * Duck, Pitch, Offset, Nearby, Reloads))
-            Sound->FadeOut(Fade, 0.f);
-    };
-
-    // Only the success callback closes the sound. An interrupted action needs no timer cleanup.
+    // The server only confirms completed actions. Scout can start the next
+    // cycle on that same frame, so give each confirmation just one sound.
+    FName Name;
+    float Gain = bComplete ? .56f : .45f;
     switch (Kit)
     {
-    case EDreyLoadout::Lead:
-        if (bComplete) Slice(TEXT("PodLatch"), .26f, 1.43f, 0.f, .12f);
-        else Slice(TEXT("Harness"), .32f, 1.10f, 0.f, .25f);
-        break;
+    case EDreyLoadout::Lead:  Name = bComplete ? TEXT("LockLead") : TEXT("ReloadLead"); break;
+    case EDreyLoadout::Heavy: Name = bComplete ? TEXT("LockHeavy") : TEXT("ReloadHeavy"); break;
+    case EDreyLoadout::Medic: Name = bComplete ? TEXT("LockMedic") : TEXT("ReloadMedic"); break;
     case EDreyLoadout::Scout:
-        // A completion and the next start can arrive together.
-        if (bComplete) Slice(TEXT("Harness"), .24f, FMath::FRandRange(1.21f, 1.34f), .13225f, .10f);
+        if (!bComplete) return;
+        Name = TEXT("LockScout");
+        Gain = .46f;
         break;
-    case EDreyLoadout::Heavy:
-        if (bComplete) Slice(TEXT("Relay"), .33f, .82f, 0.f, .39f);
-        else Slice(TEXT("Harness"), .37f, .62f, 0.f, .54f);
-        break;
-    case EDreyLoadout::Medic:
-        // Isolate the soft pressure release and the steel tap, clear of the heal tone.
-        if (bComplete) Slice(TEXT("Medkit"), .28f, 1.32f, 0.f, .11f);
-        else Slice(TEXT("Medkit"), .38f, .88f, .149f, .22f);
-        break;
+    default: return;
     }
+    PlayAt(Effects, Wave(Name), Origin, Gain * Duck, FMath::FRandRange(.965f, 1.035f), 0.f, Nearby, Reloads);
 }
 
 void UDreyAudioWorld::Heal(FVector Origin)
@@ -1094,10 +1087,10 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
     switch (Kind)
     {
         case EDreyHeavyKind::Springheel:
-            Strike = 1.61f;
+            Strike = DreySpring::Landing;
             At(0.f, TEXT("SpringCry"), .74f, Reveal); // Second yelp at +.215 in the wave.
-            At(.85f, TEXT("SpringFlight"), .68f, Nearby);
-            At(1.61f, TEXT("SpringLand"), .75f, Nearby, false);
+            At(DreySpring::Takeoff, TEXT("SpringFlight"), .68f, Reveal);
+            At(DreySpring::Landing, TEXT("SpringLand"), .75f, Nearby, false);
             break;
         case EDreyHeavyKind::Bulwark:
             Strike = 3.11f;
@@ -1164,7 +1157,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     {
         bEnded = true;
         StopMusic(.65f);
-        for (auto Layer : {Bed, Creek, Falls, Wildlife, Turbine, Alarm})
+        for (auto Layer : {Bed, Creek, Falls, Wildlife, Turbine, Alarm, ApproachCall})
             if (Layer.IsValid()) Layer->FadeOut(.65f, 0.f);
         if (Rain.IsValid()) Rain->FadeOut(1.6f, 0.f);
         for (auto& Pair : Voices)
@@ -1272,6 +1265,21 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     }
 
     const bool bPad = bDocked && FVector::DistSquared(Listener, Shuttle) < FMath::Square(8500.0);
+    // The roar comes from the south gap before the actor exists. Seek when
+    // joining mid-call, and never replay it after a correction to server time.
+    const double Defence = ADreyGameState::ExtractionDuration - Remaining;
+    const double SinceRoar = Defence - (ADreyGameState::MatriarchArrival - 6.);
+    if (bPad && !bHeardApproach && SinceRoar >= 0. && Defence < ADreyGameState::MatriarchArrival)
+    {
+        bHeardApproach = true;
+        USoundWave* Call = Wave(TEXT("QueenApproach"));
+        if (Call && SinceRoar < Call->GetDuration())
+        {
+            ApproachCall = PlayAt(Effects, Call, FVector(62000, 9900, 1100), .83f, 1.f, float(SinceRoar), Approach);
+            WarningUntil = FMath::Max(WarningUntil, Now + 3.2 - SinceRoar);
+            UE_LOG(LogDreyAudio, Display, TEXT("QueenApproach dock +%.2f played=%d"), Defence, ApproachCall.IsValid());
+        }
+    }
     const bool bSwarm = Now < SwarmUntil;
     const bool bFighting = Now < CombatUntil || bSwarm;
     const bool bCarrying = State.bCoreTaken && !bDocked;
@@ -1317,7 +1325,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     Mix(Combat, CombatTrack, bRock ? Drive : 0.f, CombatPlayhead);
 
     // Join at the elapsed defence time even when arriving late at Freight Pad.
-    float Finale = Remaining <= 63 ? .34f : .28f;
+    float Finale = Defence >= 27. ? .34f : .28f;
     if (State.MatriarchBonus != EDreyBonus::Hidden) Finale = .41f;
     if (Remaining <= 17) Finale = .48f;
     if (bArrived) Finale = .14f;

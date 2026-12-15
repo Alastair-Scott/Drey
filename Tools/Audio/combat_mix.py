@@ -5,6 +5,10 @@ from sound import (ASSETS, OUT, ROOT, SR, band, buf, fade, frames, np, peak, put
                    rms, signal, wavfile, write)
 
 cpp = (ROOT / 'Source/Drey/Audio/DreyAudio.cpp').read_text(encoding='utf-8-sig')
+spring = (ROOT / 'Source/Drey/DreyHeavy.h').read_text().split('namespace DreySpring')[1].split('}')[0]
+takeoff = float(re.search(r'Takeoff = ([\d.]+)f;', spring)[1])
+landing = round(takeoff + float(re.search(r'Flight = ([\d.]+)f;', spring)[1]), 5)
+cpp = cpp.replace('DreySpring::Takeoff', f'{takeoff}f').replace('DreySpring::Landing', f'{landing}f')
 samples = {}
 for file in (ASSETS / 'Waves/Combat').glob('*.wav'):
     sr, y = wavfile.read(file)
@@ -19,12 +23,16 @@ assert len(samples) == 27 and len(samples['AcidPool']) == frames(6)
 for role in [*roles, 'Bite']:
     assert len({samples[f'{role}_0{i}'].tobytes() for i in (1, 2, 3)}) == 3
 assert {name: at for name, (at, _) in stages.items() if not name.startswith('Queen')} == {
-    'SpringCry': 0, 'SpringFlight': .85, 'SpringLand': 1.61, 'BulwarkCall': 0,
+    'SpringCry': 0, 'SpringFlight': takeoff, 'SpringLand': landing, 'BulwarkCall': 0,
     'BulwarkRush': 1.61, 'GallnutCall': 0, 'GallnutCast': 1.12}
 
 
 def db(x):
     return 20*np.log10(x)
+
+
+# In game the takeoff cue fades the second cry over 35 ms.
+samples['SpringCry'] = fade(samples['SpringCry'][:frames(takeoff + .035)], 0, .035)
 
 
 def sequence(dst, at, names, pan):
@@ -78,7 +86,7 @@ def audition():
     put(threats, 5.83, samples['BulwarkStop'], .66, .57)
     sequence(threats, 6.64, ['GallnutCall', 'GallnutCast'], -.22)
     put(threats, 8.43, samples['AcidPool'], .59, .55)
-    for name, t, duration in [('Springheel', .4, .7), ('Bulwark', 2.72, 1.59), ('Gallnut', 6.64, 1.11)]:
+    for name, t, duration in [('Springheel', .4, takeoff), ('Bulwark', 2.72, 1.59), ('Gallnut', 6.64, 1.11)]:
         window = slice(frames(t), frames(t+duration))
         def presence(x):
             return rms(band(x[window], 750, 3600))

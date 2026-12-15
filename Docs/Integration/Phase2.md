@@ -6,7 +6,7 @@ Use the [Windows launch instructions](README.md) for Orbital solo or a listen ho
 
 1. Head to Spillway Mill via either trail. Each occupied route can trigger the [4.8-second turn](Phase1.md). Press E within 2.5 m of the yard breaker and spillway switch, in either order. The HUD suggests the nearest outstanding relay. [Link both in time](Spillway.md), then defend the mill for 60 seconds while the bridge lowers.
 2. Cross the bridge and follow the upper trail to Station 09. Press E to take the archive core. The glowing canister follows its carrier. Death or disconnect drops it for another player to recover with E.
-3. Take the service exit and follow the route to Freight Pad. Only the carrier can dock the core at the red mast. Press E and defend for 90 seconds. The shuttle descends in the last eight seconds. Once it lands, E at the touchdown centre extracts the squad. The [flight log](BlackpineNight.md) now runs for 18 seconds before the server returns everyone to Orbital.
+3. Take the service exit and follow the route to Freight Pad. Only the carrier can dock the core at the red mast. Press E and defend for 180 seconds. The shuttle descends in the last eight seconds. Once it lands, E at the touchdown centre extracts the squad. The [flight log](BlackpineNight.md) now runs for 18 seconds before the server returns everyone to Orbital.
 4. When the Matriarch actually spawns, the bonus appears for everyone. Her death completes it for the whole squad. Leaving her alive does not delay arrival or block boarding.
 
 A fallen player returns after three seconds at Pod Hollow, the mill after the first reset, the station after pickup or the pad after docking. There is a brief grace period after a hit and after respawn. A full wipe after docking loses the mission.

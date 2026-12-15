@@ -90,12 +90,12 @@ void UHeavyVisualComponent::UpdatePose(EDreyHeavyKind Kind, bool bActing, float 
     }
     const float Scale = DreySize::HeavyScale(Kind);
     float BakedLiftCm = 0.f;
+    float VaultAir = 0.f;
     if (bActing && Kind == EDreyHeavyKind::Springheel)
     {
         // The capsule flies now. Cancel only the Vault pelvis arc authored in studies.py.
-        constexpr float FlightSeconds = 0.76f;
-        const float Air = FMath::Clamp((Elapsed - 0.45f) / FlightSeconds, 0.f, 1.f);
-        BakedLiftCm = 490.5f * FMath::Square(FlightSeconds) * Air * (1.f - Air);
+        VaultAir = FMath::Clamp((Elapsed - .45f) / DreySpring::Flight, 0.f, 1.f);
+        BakedLiftCm = 490.5f * FMath::Square(DreySpring::Flight) * VaultAir * (1.f - VaultAir);
     }
     // Keep the boss upright and preserve the authored world-space launch socket.
     const bool bConform = Kind != EDreyHeavyKind::Matriarch && !(bActing && Kind == EDreyHeavyKind::Springheel);
@@ -130,7 +130,7 @@ void UHeavyVisualComponent::UpdatePose(EDreyHeavyKind Kind, bool bActing, float 
         {
             Seconds = Motion.Advance(*Body, Entry->StrideCm * Scale) * Clip->GetPlayLength();
         }
-        Player->Seek(Clip, Seconds, bRunning || bQueenIdle, !bRunning && !bActing && !bQueenIdle);
+        Player->Seek(Clip, Seconds, bRunning || bQueenIdle, !bRunning && !bActing && !bQueenIdle, VaultAir);
     }
 }
 

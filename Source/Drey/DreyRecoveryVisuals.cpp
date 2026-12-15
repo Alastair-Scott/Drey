@@ -15,7 +15,7 @@
 // Cosmetic only. Derive the approach, landing and carried core from the replicated mission clock.
 void ADreyGameState::CreateRecoveryVisuals()
 {
-    Blackpine::DressFacilities(*this);
+    Blackpine::DressFacilities(*this, RelayHandles);
 
     auto FillLight = [this](USceneComponent* Pivot, FVector Offset, FLinearColor Hue, float Power, float Reach)
     {

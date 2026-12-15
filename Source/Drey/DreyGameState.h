@@ -56,6 +56,8 @@ public:
     bool bBridgeOpen = false;
 
     static constexpr double BridgeDuration = 60.0;
+    static constexpr double ExtractionDuration = 180.0;
+    static constexpr double MatriarchArrival = 30.0;
     int32 RelayWindow() const;
     double BridgeSecondsLeft() const;
 
@@ -142,6 +144,7 @@ private:
 
     TWeakObjectPtr<AActor> WestLeaf;
     TWeakObjectPtr<AActor> EastLeaf;
+    TWeakObjectPtr<class UStaticMeshComponent> RelayHandles[2];
     double LastBridgeAngle = -1;
 
     void CreateRain();

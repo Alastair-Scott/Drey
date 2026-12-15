@@ -8,12 +8,20 @@ This pass keeps all six skeletons and 18 authored clips. [BroodAnimInstance](../
 |---|---|---:|---:|
 | Squirrel and pre-turn Nibbler | Offset forage cycles, distance-driven fleeing, six-bone tail lag | 4,400 | 6.50 |
 | Mutated Nibbler | Alert posture when stopped, chase linked to speed, shorter lunge blend | 4,700 | 6.50 |
-| Springheel | Alert glances, turn response, retains the airborne pelvis correction | 6,100 | 6.50 |
+| Springheel | Continuous crouch, pitching leap, paw reach, trailing tail and contact-driven landing | 6,100 | 6.50 |
 | Bulwark | Breathing and ears at rest, smoothed transitions into and out of the rush | 7,300 | 8.39 |
 | Gallnut | Alert posture between spits, keeps the pouch light and spit clocks | 5,200 | 10.11 |
 | Matriarch | Speed-linked biped cycle, retains Sentinel, blends out of interrupted actions | 12,800 | 18.00 |
 
 When a heavy creature covers the local third-person camera from behind, its skin and guard hairs hide on that client until the view clears. Collision and animation continue throughout.
+
+## Springheel pounce
+
+In [DreyHeavy](../../Source/Drey/DreyHeavy.cpp) the Springheel can start a leap from 20 m away on a clear approach. At closer range it spends 1.2 seconds circling out, including after a landing. It watches the nearest selected pilot during a 0.55-second double call. At takeoff it projects the pilot's horizontal velocity across a 0.76-second flight and checks for a walkable landing, up to 24 m away. It falls back to the pilot's current position if the lead is unsupported. A change of course after release can avoid the leap. The server checks the existing roll immunity, sightline and 1.55 m impact radius once on landing. The capsule ignores other pawns in flight and still collides with scenery.
+
+The [Vault](HeavyStudies.md) clip uses its entire crouch during the warning. The capsule supplies the height, with its matching baked lift removed. The animation adds body pitch through the apex, a counter-rotation at the neck, reaching front paws and a travelling tail wave. Actual server contact starts the 0.53-second settling pose and impact sound on each machine. The floor can shorten or extend the flight.
+
+Test a stationary pilot, a steady sideways run and a roll across the path after the second cry. On a listen host and client, compare takeoff, the dive and first paw contact. With LogTemp Verbose, compare the launch focus to the landing point and check for one impact per leap. A local trajectory calculation checked 300 unobstructed cases at 24 to 120 Hz across 3.5 to 20 m, with vertical differences up to 1.8 m. All steady lateral runners and stationary targets fell within the radius. A side roll away from the predicted path starting 0.35 seconds before landing cleared it in all cases. This calculation excludes scenery, network latency and character movement corrections.
 
 ## Skinning corrections
 

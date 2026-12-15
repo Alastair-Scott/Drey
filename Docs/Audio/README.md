@@ -1,6 +1,6 @@
 # Blackpine audio
 
-The current build uses 77 SoundWaves, including 27 combat cues and five dedicated Matriarch cues. The original auditions below document earlier mixes. The renderer sends preview-only cues to `Saved/Audio/Preview` so the importer sees only playable sounds. See [cleanup verification](../Integration/Cleanup.md).
+The current build uses 85 SoundWaves, including 27 combat cues, seven crew reload cues and six Matriarch cues. The original auditions below document earlier mixes. The renderer sends preview-only cues to `Saved/Audio/Preview` so the importer sees only playable sounds. See [cleanup verification](../Integration/Cleanup.md).
 
 ## Hostile footsteps
 
@@ -16,18 +16,24 @@ Only the nearest contact in each group can play per movement sample. Two paw voi
 
 ## Reloads and spillway
 
-Call `DreyAudio::PlayReload(World, Origin, Kit, bComplete)` once per rendering machine at start and again only on success. The positional SFX use four voices, duck for the first turn and special warnings, and schedule no delayed cues.
+[Listen to the new foley](../../Saved/Audio/Field.wav). Lead starts at 0.15 s, Scout at 2.65 s, Heavy at 4.20 s and Medic at 9.20 s. The Matriarch calls at 11.00 s. [field.py](../../Tools/Audio/field.py) renders this audition and the eight new mono 48 kHz WAVs.
+
+`DreyAudio::PlayReload` receives a start event and a separate server confirmation. The positional SFX use four voices and duck for the first turn and special warnings. A roll can leave a brief opening sound but never schedules a completion cue.
 
 | Role | Interval | Start | Success |
 | --- | ---: | --- | --- |
-| Lead | 1.8 s | Fast kit rattle | Short latch |
-| Scout | 0.5 s per shell | Silent to avoid doubling the previous finish | One 100 ms tap with slight pitch variation |
-| Heavy | 4.2 s | Slow, low clatter | Two deep knocks |
-| Medic | 1.3 s | Pressure hiss | Light steel tap |
+| Lead | 1.8 s | Dry clacks over a short scrape | Heavy contact, slide and snap |
+| Scout | 0.5 s per cycle | Silent to avoid doubling the previous finish | One 239 ms double click with slight pitch variation |
+| Heavy | 4.2 s | A low clunk and a run of five lighter contacts | Slow metallic closure |
+| Medic | 1.3 s | Light click and a short air release | Bright double snap |
 
 One low-passed `Creek_Loop` follows the nearest point along the five spillway curtains at X 30300 to 32700, Y -4020, Z 150 cm. It uses Ambience, fades with distance from 9 to 43 m and drops 8.2 dB during nearby combat before other ducking.
 
-**Checked offline** against the five installed packages and their mono 48 kHz sources. All seven slices fit, including Scout at maximum pitch. The two mid-clip starts measured below -67 dBFS after gain in source PCM. No imports or score changes. Combined build and playback checks remain with integration. Listen for missing or doubled cues during chained and interrupted reloads, then cross the bridge during a wave and check direction, warning clarity and independent SFX and Ambience mute.
+**Verification.** The [import log](../../Saved/Audio/Audio-Import-20261215-125916-15572.log) reports 85 waves. All eight additions have mono 48 kHz PCM16 source files and matching packages. The highest offline 4x oversampled peak was -2.63 dBFS. Listen for doubled contacts during chained Scout actions and false completions on interrupted actions. Check SFX and Ambience mute separately.
+
+## Matriarch entrance
+
+After docking, the 180-second defence uses the server clock. Within 85 m of the shuttle, listen for a roar from the south gap at +24 s. The call has distant reflections and lowers the score for 3.2 s. Its tail ends before the planned +30 s charge. Entering midway seeks into the call. Leaving and returning does not restart it. Check the log for a single `QueenApproach dock +24` per listener already present. The first three seconds measured 14.9 to 15.5 dB above the ducked score alone in offline mixes with both finale tracks, before distance attenuation. Check the cue in a busy squad.
 
 ## Matriarch attacks
 
@@ -59,7 +65,7 @@ Each local player gets a random A or B mix for each cue at map load. Players may
 
 ## Combat and role selection
 
-[Listen to the 27 s combat reel](../../Saved/Audio/Combat.wav). Lead begins at 0.25 s, Scout 1.93, Heavy 4.31, Medic 6.11, hit and critical 7.58 and 7.92, medkit 8.39, Nibbler 9.64, Springheel 11.00, Bulwark 13.51, Gallnut 17.57 and the earlier Matriarch roar at 22.60. The [squad mix](../../Saved/Audio/CombatSquad.wav) layers all four roles, hits and bites against the warnings. [Springheel](../../Saved/Audio/SpringheelCombat.wav) plays at 0.25 s alone and at 3.10 s over an older extraction recording. All three are offline previews with approximate positioning.
+[Listen to the 26 s combat reel](../../Saved/Audio/Combat.wav). Lead begins at 0.25 s, Scout 1.93, Heavy 4.31, Medic 6.11, hit and critical 7.58 and 7.92, medkit 8.39, Nibbler 9.64, Springheel 11.00, Bulwark 13.51, Gallnut 17.57 with the acid tail at 19.36. The [squad mix](../../Saved/Audio/CombatSquad.wav) layers all four roles, hits and bites against the warnings. [Springheel](../../Saved/Audio/SpringheelCombat.wav) plays at 0.25 s alone and at 3.10 s over an older extraction recording. All three are offline previews with approximate positioning.
 
 - `PlayShot` takes one event per pulse, including all three Lead pulses. Each role has three recorded variations. Lead has a sharp crack, Scout has the longest open-air tail, Heavy layers a metal impact under its accelerating cadence, and Medic has a short dry snap. The reflections are baked into the mono cues, including indoors. Nearby reports share six voices and drop to 42% during special warnings and 25% during the first turn.
 - Only the shooter supplies hit flags. A wet impact confirms damage and a second, deeper break signals criticals. Two voices are reserved for feedback. Rapid ordinary hits space out by at least 105 ms. `PlayHeal` plays a latch, pressure hiss and soft confirmation at the patient. Role changes are silent in Orbital.
@@ -119,7 +125,7 @@ UpdateHeavy takes seconds since the replicated warning began. Each animal advanc
 
 | Creature | Seconds from warning | Audible event |
 | --- | --- | --- |
-| Springheel | 0, 0.215, 0.85, 1.61 | Two bird calls layered with snarls in one recording, moving snarl and air rush, fixed landing thump |
+| Springheel | 0, 0.215, 0.55, contact | The moving air rush fades the second cry at takeoff. The thump follows ground contact, nominally at 1.31 s. |
 | Bulwark | 0, 1.61, stop by 3.11 | Three knocks and a deep bellow, attached pounding rush, detached impact on the first non-acting update after a rush |
 | Gallnut | 0, 1.12, 1.79 | Wet throat rattle, sharp spit, then PlayAcid at the pool for six seconds of splash and fizz |
 | Matriarch swipe | 0, 1.05, end 1.90 | Scrape, arc contact and recoil |
@@ -149,7 +155,7 @@ python -B Tools/Audio/check_mix.py "Saved/Audio/Mixer-PID-GUID.wav"
 
 ## Verification and handoff
 
-The [earlier Springheel log](../../Saved/Integration/Creek/Vault/solo.log) and [recording](../../Saved/Audio/Springheel-UE.wav) used the previous six-layer treatment. The new single-wave warning keeps the 215 ms interval between cries independent of frame rate. Landing audio still follows +1.61 s. Physical contact occurred 34-67 ms later in the earlier test.
+The [earlier Springheel log](../../Saved/Integration/Creek/Vault/solo.log) and [recording](../../Saved/Audio/Springheel-UE.wav) used the previous six-layer treatment. The new single-wave warning keeps the 215 ms interval between cries independent of frame rate. The old landing cue played at +1.61 s, 34-67 ms before contact in the earlier test. The current [Springheel audition](../../Saved/Audio/SpringheelCombat.wav) uses the new takeoff and nominal flight time. The updated warning measured 11.7 dB above the earlier pad mix at 750-3600 Hz.
 
 The [night pass](../Integration/BlackpineNight.md#verification-on-13-december-2026) passed both builds and produced a 146.453 s mixer recording at -10.08 dBFS peak. It predates the new Springheel.
 
@@ -165,7 +171,7 @@ The Phase 1 [rendered solo log](../../Saved/Integration/Phase1/View/solo.log) sh
 
 ## Reproduce
 
-PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. For just the five Matriarch assets use -MatriarchStage in place of -CombatStage. Neither staging option installs files in Drey.
+PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. For just the six Matriarch assets use -MatriarchStage in place of -CombatStage. Neither staging option installs files in Drey.
 
 ~~~powershell
 python -m pip install --target Saved/Audio/lib numpy==2.5.5 scipy==1.18.1 imageio-ffmpeg==0.8.2
@@ -175,6 +181,7 @@ python -B Tools/Audio/combat_mix.py
 python -B Tools/Audio/springheel.py
 python -B Tools/Audio/music.py
 python -B Tools/Audio/queen.py
+python -B Tools/Audio/field.py
 python -B Tools/Audio/queen_mix.py
 python -B Tools/Audio/check.py
 powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Import

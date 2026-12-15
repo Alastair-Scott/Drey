@@ -5,8 +5,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 
-// The level's original combined meshes remain the collision and navigation surfaces.
-// Only the render components change. No new replicated actors or scene ticks.
+// Client render layers. The shared collision setup lives in CreateSpillway.
 namespace Blackpine
 {
     UStaticMesh* LoadProp(const TCHAR* Name)
@@ -43,7 +42,7 @@ namespace Blackpine
         return Piece;
     }
 
-    void DressFacilities(AActor& Owner)
+    void DressFacilities(AActor& Owner, TWeakObjectPtr<UStaticMeshComponent> (&RelayHandles)[2])
     {
         TMap<FName, UStaticMeshComponent*> Surfaces;
         TArray<UStaticMeshComponent*> Logs;
@@ -53,8 +52,8 @@ namespace Blackpine
             UStaticMesh* Mesh = Piece->GetStaticMesh();
             if (!Mesh || !Piece->IsVisible()) continue;
             const FName Name = Mesh->GetFName();
-            if (Name == TEXT("SM_QX_LogWall_01") &&
-                FVector::Dist2D(Piece->Bounds.Origin, FVector(26000,-5400,0)) < 300)
+            // Old end caps overlap the procedural stacks and the two saw houses.
+            if (Name == TEXT("SM_QX_LogWall_01"))
             {
                 Logs.Add(Piece);
             }
@@ -88,6 +87,7 @@ namespace Blackpine
             const double Scale = (Envelope / Mesh->GetBoundingBox().GetSize()).GetMin();
             auto* Piece = PlaceMesh(Owner, Mesh, Base, Yaw, Scale);
             Piece->SetCullDistance(15000);
+            return Piece;
         };
         if (!Replace(TEXT("SM_FacilityLights"), TEXT("FacilitySignals"))) return;
 
@@ -102,17 +102,32 @@ namespace Blackpine
             ++Areas;
         }
 
-        auto* Relay = LoadProp(TEXT("Relay"));
+        auto* Lever = LoadLayer(TEXT("RelayLever"));
+        auto* Relay = Lever ? LoadLayer(TEXT("RelayBody")) : nullptr;
+        if (!Relay)
+        {
+            Lever = nullptr;
+            Relay = LoadProp(TEXT("Relay"));
+        }
         auto* Logger = LoadProp(TEXT("Logger"));
-        auto* Saw = LoadProp(TEXT("Sawmill"));
+        auto* Saw = LoadLayer(TEXT("SawLine"));
+        if (!Saw) Saw = LoadProp(TEXT("Sawmill"));
         if (Relay && Logger && Saw && Replace(TEXT("SM_Headworks"), TEXT("SpillwayMill")))
         {
             for (auto* Log : Logs) Log->SetVisibility(false);
             // Bring the working faces forward of the original cabinet plaques.
-            Fit(Relay, {24858,-5100,624}, 180, {134,164,196});
-            Fit(Relay, {29058,-2400,624}, 180, {134,164,196});
-            for (int X : {25812,26188})
-                Fit(Saw, FVector(X,-5250,600), 90, {392,375,370});
+            const FVector Cabinet[] = {{24858,-5100,624}, {29058,-2400,624}};
+            for (int Index = 0; Index < 2; ++Index)
+            {
+                auto* Body = Fit(Relay, Cabinet[Index], 180, {134,164,196});
+                if (Lever)
+                {
+                    // The spindle in mill.py, reflected on Y for FBX and expressed in local cm.
+                    RelayHandles[Index] = PlaceMesh(Owner, Lever, {25.8,2.3,50.9}, 0, 1, Body);
+                }
+            }
+            for (int X : {25760,26160})
+                Fit(Saw, FVector(X,-5290,600), 90, {392,375,370});
             Fit(Logger, {35000,-3650,598}, 174, {800,420,420});
             if (auto* Winch = LoadProp(TEXT("Winch")))
             {

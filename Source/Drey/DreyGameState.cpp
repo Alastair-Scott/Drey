@@ -108,7 +108,7 @@ void ADreyGameState::UpdateBonus(EDreyBonus Next)
 
 double ADreyGameState::SecondsLeft() const
 {
-    return DockedAt > 0 ? FMath::Max(0.0, DockedAt + 90 - GetServerWorldTimeSeconds()) : 90;
+    return DockedAt > 0 ? FMath::Max(0.0, DockedAt + ExtractionDuration - GetServerWorldTimeSeconds()) : ExtractionDuration;
 }
 
 FVector ADreyGameState::LocationOf(EDreyGoal Goal) const

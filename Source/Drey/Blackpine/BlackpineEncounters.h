@@ -28,8 +28,13 @@ public:
 
 private:
     int32 SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const;
+    using FGroup = TArray<TWeakObjectPtr<ADreyNibbler>>;
+    void StageAnimal(FGroup& Group, FVector Point);
+    int32 StartTurns(FGroup& Group, TConstArrayView<ADreyCharacter*> Crew, bool bForce);
+    void StagePack(int32 Route);
     void UpdateTrails(TConstArrayView<ADreyCharacter*> Crew);
     void UpdatePack(int32 Route, TConstArrayView<ADreyCharacter*> Crew);
+    int32 ReleasePadPack(TConstArrayView<ADreyCharacter*> Crew, int32 Strength, int32 Limit);
     void UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
 
     TWeakObjectPtr<ADreySquirrel> Foragers[4];
@@ -39,6 +44,10 @@ private:
     double PackReady[2] = {};
     TSet<TWeakObjectPtr<APlayerController>> Witnesses;
 
+    FGroup PathAnimals[2];
+    int32 StagedCount[2] = {};
+    FGroup YardAnimals;
+    int32 YardTurns = 0;
     double RegroupUntil = -1;
 
     // One active roster. Later events discard all unused reinforcements.

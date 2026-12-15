@@ -15,6 +15,14 @@ enum class EDreyHeavyKind : uint8 { Springheel, Bulwark, Gallnut, Matriarch };
 UENUM()
 enum class EDreyQueenAction : uint8 { None, Swipe, Brood, Charge };
 
+namespace DreySpring
+{
+    constexpr float Takeoff = .55f;
+    constexpr float Flight = .76f;
+    constexpr float Landing = Takeoff + Flight;
+    constexpr float Settle = .53f;
+}
+
 namespace DreyQueen
 {
     constexpr float SwipeHit = 1.05f;
@@ -58,6 +66,13 @@ struct FDreyHeavyMove
 
     UPROPERTY()
     FVector_NetQuantize Focus = FVector::ZeroVector;
+
+    // Actual time of ground contact relative to Started. Zero until touchdown.
+    UPROPERTY()
+    float SpringLanded = 0.f;
+
+    UPROPERTY()
+    bool bDisengaging = false;
 };
 
 UCLASS()
@@ -139,6 +154,7 @@ private:
     bool FindAcidTarget(FVector& Aim);
     void Pursue(double Now);
     void Act(float Elapsed);
-    void Pounce();
+    bool Pounce();
+    virtual void Landed(const FHitResult& Hit) override;
     void Impact();
 };

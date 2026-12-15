@@ -111,6 +111,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<USoundAttenuation> Yard;
     UPROPERTY(Transient)
+    TObjectPtr<USoundAttenuation> Approach;
+    UPROPERTY(Transient)
     TObjectPtr<USoundAttenuation> Spillway;
     UPROPERTY(Transient)
     TObjectPtr<USoundAttenuation> PawRange;
@@ -158,6 +160,7 @@ private:
     TWeakObjectPtr<UAudioComponent> Descent;
     TWeakObjectPtr<UAudioComponent> Turbine;
     TWeakObjectPtr<UAudioComponent> Alarm;
+    TWeakObjectPtr<UAudioComponent> ApproachCall;
     FStem Explore, Tension, Combat, Extraction;
     TWeakObjectPtr<UAudioComponent> LobbyMusic;
     FName LobbyTrack, CombatTrack, ExtractionTrack;
@@ -171,6 +174,7 @@ private:
     FVector LastDrop = FVector::ZeroVector;
     FVector Station = FVector::ZeroVector;
     bool bWasDocked = false;
+    bool bHeardApproach = false;
     bool bBoarding = false;
     bool bBonusComplete = false;
     bool bEnded = false;

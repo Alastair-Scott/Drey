@@ -343,7 +343,7 @@ def fixed_span():
             box(x,y,6.025,1.6,.17,.02,amber)
 
 
-def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False, frontier=False):
+def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False, frontier=False, collision=False):
     # Turbine hall faces south across the spillway and the bridge.
     box(295,-67,7,44,23,9,steel)
     box(295,-67,15.3,43,23,8,dark)
@@ -371,8 +371,12 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False, f
             drum(x,-71,z,1.86,.8,rust)
         glints.append((x,-71,34,.4,.4,.6,red))
     for x,y in [(255,-62),(278,-21),(260,-54),(350,-38)]:
-        if frontier and x in (260,350):
-            continue
+        if frontier or collision:
+            if x in (260,350):
+                continue
+            if x == 255:
+                # Clear both panels and the hanging cable at the end of the ridge.
+                x = 259.2
         for i in range(4):
             for j in range(4-i):
                 h = 6.48+i*.84
@@ -397,7 +401,15 @@ def mill(span=fixed_span, cabinets=((272,-46),(291,-33)), *, open_gates=False, f
     board(349,-32,6,175,'STATION   09   >')
     for x,y in [(268,-48),(287,-39),(278,-51),(339,-31)]:
         mast(x,y,6)
-    export('SM_SpillwayMill',bevel=.018 if frontier else 0)
+    if collision:
+        # Two saw houses, narrower roller beds and the logger on the east bank.
+        for x in (257.6,261.6):
+            box(x,-53.64,6.75,3.19,2.37,1.5,steel)
+            box(x,-51.72,6.33,1.52,1.52,.66,steel)
+        box(350,-36.5,7.53,6.98,3.81,3.1,steel,-.105)
+        export('SM_MillCollider')
+    else:
+        export('SM_SpillwayMill',bevel=.018 if frontier else 0)
 
 
 if __name__ == '__main__':

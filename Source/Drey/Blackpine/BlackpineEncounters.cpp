@@ -45,6 +45,12 @@ namespace
          {{20400,3890,-440}, {3,-1,0}, 4,7}}
     };
 
+    // A third animal waits in an actual shrub beside each pair (Phase 6 stands).
+    const FVector Shrubs[2][3] = {
+        {{9425,-10167,1538}, {14932,-12390,1968}, {20786,-12736,1919}},
+        {{12884,5489,-600}, {17299,4119,-591}, {21813,3719,-331}}
+    };
+
     // Centreline bends from valley.py, in ascending X. Stop at the mill approaches.
     const FVector RidgeBends[] = {
         {8900,-9000,1400}, {11700,-12300,1900}, {16200,-13100,2000}, {20000,-12900,2000},
@@ -94,7 +100,7 @@ namespace
     const FVector ClimbRear[] = {{36000,-3000,600}, {36700,-3500,700}};
     const FVector LabRear[] = {{49000,-13800,3300}, {50000,-14800,3600}};
 
-    enum EWaveIndex : int32 { MillWave, FirstBridge, SecondBridge, LastBridge, ClimbWave, LabWave, EscapeWave, FirstHold, SecondHold, BreachWave, LastWave };
+    enum EWaveIndex : int32 { MillWave, FirstBridge, SecondBridge, LastBridge, ClimbWave, LabWave, EscapeWave, FirstHold, BreachWave, SiegeWave, LastWave };
 
     struct FSpecial
     {
@@ -110,17 +116,6 @@ namespace
     const FSpecial ClimbPack[] = {{EKind::Gallnut, 1, 0, Climb[0]}};
     const FSpecial LabPack[] = {{EKind::Bulwark, 1, 0, Lab[0]}, {EKind::Springheel, 3, 7, LabRear[0]}};
     const FSpecial EscapePack[] = {{EKind::Springheel, 1, 0, Service[0]}, {EKind::Gallnut, 2, 7, Lab[0]}};
-    const FSpecial FirstPack[] = {
-        {EKind::Gallnut, 1, 0, West[0]}, {EKind::Springheel, 2, 7, East[0]}, {EKind::Bulwark, 4, 14, West[1]}
-    };
-    const FSpecial SecondPack[] = {
-        {EKind::Springheel, 1, 0, East[0]}, {EKind::Gallnut, 2, 7, North[0]}, {EKind::Springheel, 4, 14, East[1]}
-    };
-    const FSpecial BreachPack[] = {
-        {EKind::Matriarch, 1, 0, SouthGap}, {EKind::Springheel, 3, 7, North[0]}, {EKind::Gallnut, 4, 14, West[0]}
-    };
-    const FSpecial LastPack[] = {{EKind::Springheel, 2, 0, East[0]}, {EKind::Gallnut, 3, 7, West[0]}};
-
     struct FWave
     {
         const TCHAR* Name;
@@ -141,10 +136,11 @@ namespace
         {TEXT("climb"), Climb, ClimbRear, ClimbPack, {10,18,26,34}, {7,12,17,22}, 11},
         {TEXT("lab"), Lab, LabRear, LabPack, {8,14,20,26}, {6,10,14,18}, 10},
         {TEXT("escape"), Service, Lab, EscapePack, {12,22,32,42}, {8,14,20,26}, 13},
-        {TEXT("hold1"), West, East, FirstPack, {12,26,42,56}, {8,16,24,32}, 21, 4},
-        {TEXT("hold2"), East, North, SecondPack, {16,32,50,68}, {9,18,27,36}, 21, 27},
-        {TEXT("breach"), West, North, BreachPack, {14,30,46,64}, {10,20,30,40}, 21, 50},
-        {TEXT("last"), East, West, LastPack, {14,30,46,60}, {10,22,33,44}, 14, 73}
+        // Packs alternate entrances every four seconds. Keep the southern lane for the queen.
+        {TEXT("hold"), West, East, {}, {14,28,42,56}, {8,16,24,32}, 7, 2},
+        {TEXT("breach"), North, West, {}, {24,48,72,96}, {10,20,30,40}, 12, ADreyGameState::MatriarchArrival},
+        {TEXT("siege"), East, North, {}, {35,70,105,140}, {10,21,32,42}, 14, 78},
+        {TEXT("last"), West, East, {}, {33,66,99,132}, {11,22,33,44}, 11, 134}
     };
     static_assert(UE_ARRAY_COUNT(Waves) == LastWave + 1);
 
@@ -279,6 +275,16 @@ void ABlackpineEncounters::Tick(float DeltaSeconds)
             }
         }
     }
+    if (CurrentWave < MillWave && CrewNear(Crew, Yard.GetCenter(), 7200))
+    {
+        if (YardAnimals.IsEmpty() && YardTurns == 0)
+        {
+            for (FVector Point : {FVector(25300,-4780,600), FVector(25700,-4510,600),
+                                  FVector(26300,-2970,600), FVector(26600,-3210,600)})
+                StageAnimal(YardAnimals, Point);
+        }
+        YardTurns += StartTurns(YardAnimals, Crew, false);
+    }
     UpdateWaves(Crew, *State, Now);
     if (State->DockedAt <= 0 && !State->bCoreTaken)
     {
@@ -319,6 +325,7 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
             }
 
             Turned[I] = true;
+            if (CurrentWave < MillWave) StagePack(I);
             PackReady[I] = GetWorld()->GetTimeSeconds() + FMath::FRandRange(6.f, 7.5f);
             for (ADreyCharacter* Viewer : Crew)
             {
@@ -336,7 +343,66 @@ void ABlackpineEncounters::UpdateTrails(TConstArrayView<ADreyCharacter*> Crew)
     }
 }
 
-// Both the pulse and the mouth use the same live count, including animals still in the air.
+// Stage foraging animals well before the leader reaches each bend. Use the actual
+// ground rather than the route spline's interpolated height on sloping trails.
+void ABlackpineEncounters::StageAnimal(FGroup& Group, FVector Point)
+{
+    FHitResult Hit;
+    const FVector Lift(0,0,160);
+    if (GetWorld()->LineTraceSingleByObjectType(Hit, Point + Lift, Point - Lift,
+        FCollisionObjectQueryParams(ECC_WorldStatic)) && Hit.ImpactNormal.Z > .74 &&
+        FMath::Abs(Hit.ImpactPoint.Z - Point.Z) < 90.)
+    {
+        if (auto* Animal = ADreyNibbler::Spawn(GetWorld(), Hit.ImpactPoint))
+            Group.Add(Animal);
+    }
+}
+
+void ABlackpineEncounters::StagePack(int32 Route)
+{
+    if (NextPack[Route] >= UE_ARRAY_COUNT(Packs[Route])) return;
+    const auto& Site = Packs[Route][NextPack[Route]];
+    StageAnimal(PathAnimals[Route], PackSample(Route, Site.Centre, 1730, -75));
+    StageAnimal(PathAnimals[Route], PackSample(Route, Site.Centre, 2000, 90));
+    StageAnimal(PathAnimals[Route], Shrubs[Route][NextPack[Route]]);
+    StagedCount[Route] = PathAnimals[Route].Num();
+}
+
+int32 ABlackpineEncounters::StartTurns(FGroup& Group, TConstArrayView<ADreyCharacter*> Crew, bool bForce)
+{
+    int32 Started = 0;
+    for (int32 I = Group.Num() - 1; I >= 0; --I)
+    {
+        auto* Animal = Group[I].Get();
+        if (!Animal)
+        {
+            Group.RemoveAtSwap(I);
+            continue;
+        }
+        ADreyCharacter* Witness = nullptr;
+        double Best = DBL_MAX;
+        for (auto* Player : Crew)
+        {
+            const double Distance = FVector::Dist2D(Player->GetActorLocation(), Animal->GetActorLocation());
+            if (Distance < Best && (bForce || Distance < 1100 || (Distance < 2850 && CanWatch(Player, Animal))))
+            {
+                Best = Distance;
+                Witness = Player;
+            }
+        }
+        if (Witness)
+        {
+            Animal->BeginTurn(Witness);
+            Swarm.Add(Animal);
+            Group.RemoveAtSwap(I);
+            ++Started;
+            UE_LOG(LogTemp, Display, TEXT("Blackpine: visible turn %s at %s range=%.0f"),
+                *Animal->GetName(), *Animal->GetActorLocation().ToString(), Best);
+        }
+    }
+    return Started;
+}
+
 void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacter*> Crew)
 {
     const double Now = GetWorld()->GetTimeSeconds();
@@ -356,8 +422,24 @@ void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacte
             ++Strength;
         }
     }
-    if (Lead > 1600) { ++Index; return; } // Never catch up missed groups at the mill.
-    if (!Strength || Lead < -600) return;
+    if (Lead > 1600)
+    {
+        for (auto& Ref : PathAnimals[Route])
+            if (Ref.IsValid()) Ref->Destroy();
+        PathAnimals[Route].Reset();
+        ++Index;
+        StagePack(Route);
+        return;
+    }
+    if (!Strength || Lead < -1100) return;
+    if (StartTurns(PathAnimals[Route], Crew, Lead >= -450))
+    {
+        // The roadside animal and the pair on the track share one cue.
+        StartTurns(PathAnimals[Route], Crew, true);
+        PackReady[Route] = Now + 2.6;
+        return;
+    }
+    if (!PathAnimals[Route].IsEmpty()) return;
 
     auto* Nav = UNavigationSystemV1::GetCurrent(GetWorld());
     if (!Nav) return;
@@ -365,7 +447,7 @@ void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacte
     int32 Active = 0;
     for (const auto& Ref : Swarm)
         if (Ref.IsValid() && FVector::Dist2D(Ref->GetActorLocation(), Site.Centre) < 6000) ++Active;
-    const int32 Count = FMath::Min(FMath::RandRange(Site.Min, Site.Max) + 2 * (Strength - 1),
+    const int32 Count = FMath::Min(FMath::RandRange(Site.Min, Site.Max) + 2 * (Strength - 1) - StagedCount[Route],
         6 + 2 * Strength - Active);
     const bool bFinal = Index == UE_ARRAY_COUNT(Packs[Route]) - 1;
     int32 Added = 0;
@@ -412,17 +494,19 @@ void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacte
             ++Added;
         }
     }
-    if (!Added && !bSpecial)
+    if (!Added && !bSpecial && Count > 0)
     {
         PackReady[Route] = Now + .65;
         return;
     }
     ++Index;
+    StagePack(Route);
     PackReady[Route] = Now + FMath::FRandRange(5.f, 7.f);
     UE_LOG(LogTemp, Display, TEXT("Blackpine: %s pack %d crew=%d released=%d springheel=%d t=%.2f front=%d rear=%d"),
         Trails[Route].Name, Index, Strength, Added, bSpecial, Now, Front, Added + int32(bSpecial) - Front);
 }
 
+// Both the pulse and the mouth count animals still in the air.
 int32 ABlackpineEncounters::SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const
 {
     Nearby = 0;
@@ -555,6 +639,60 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
     return false;
 }
 
+// Start a pack in one sector. Keep its members together, outside the squad's
+// immediate view, and let surviving specials consume slots on the next pulse.
+int32 ABlackpineEncounters::ReleasePadPack(TConstArrayView<ADreyCharacter*> Crew, int32 Strength, int32 Limit)
+{
+    const FWave& Wave = Waves[CurrentWave];
+    const auto Lane = LastPulse % 2 ? Wave.Flank : Wave.Primary;
+    const int32 First = FMath::RandHelper(Lane.Num());
+    int32 Added = 0;
+    const int32 Before = Specials.Num();
+    const int32 Cadence[] = {4, 3, 2, 1};
+    const int32 Requests = LastPulse % Cadence[Strength - 1] == 0 ? FMath::Max(1, Strength - 1) : 0;
+    const bool bArmoured = LastPulse % 4 == 0 && !Specials.ContainsByPredicate([](const auto& Ref)
+    {
+        return Ref.IsValid() && Ref->Kind == EKind::Bulwark;
+    });
+    for (int32 I = 0; I < Lane.Num(); ++I)
+    {
+        const FVector Anchor = Lane[(First + I) % Lane.Num()];
+        if (!CrewNear(Crew, Anchor, 7800)) continue;
+        // Keep space for the next pack and the boss even when a flank is camped.
+        for (double Offset : {0., -285., 285.})
+        {
+            const int32 Index = Specials.Num() - Before;
+            if (Index >= Requests || Specials.Num() >= 2 * Strength) break;
+            const FVector Site = Anchor + (Lane.GetData() == North ? FVector(Offset,0,0) : FVector(0,Offset,0));
+            if (CrewNear(Crew, Site, 1400) || (CrewNear(Crew, Site, 2800) && !Concealed(Crew, Site, 200)))
+                continue;
+            const EKind Species = bArmoured ? (Index == 0 ? EKind::Bulwark : EKind::Gallnut) :
+                (FMath::RandBool() ? EKind::Springheel : EKind::Gallnut);
+            if (auto* Enemy = ADreyHeavy::Spawn(*this, Site, Species))
+                Specials.Add(Enemy);
+        }
+        for (int32 J = 0; J < 4 && Added < Limit; ++J)
+        {
+            const FVector Feet = Anchor + FVector(J & 1 ? 135 : -135, J & 2 ? 135 : -135, 0);
+            if (CrewNear(Crew, Feet, 1000) || (CrewNear(Crew, Feet, 2800) && !Concealed(Crew, Feet, 53)))
+                continue;
+            FHitResult Floor;
+            if (!GetWorld()->LineTraceSingleByObjectType(Floor, Feet + FVector(0,0,55), Feet - FVector(0,0,45),
+                    FCollisionObjectQueryParams(ECC_WorldStatic)) || Floor.ImpactNormal.Z < .8)
+                continue;
+            if (auto* Animal = ADreyNibbler::Spawn(GetWorld(), Floor.ImpactPoint, true))
+            {
+                Swarm.Add(Animal);
+                ++Added;
+            }
+        }
+    }
+    UE_LOG(LogTemp, Display, TEXT("Blackpine: pad pack %s side=%s crew=%d nibblers=%d specials=%d active=%d"),
+        Wave.Name, Lane.GetData() == West ? TEXT("west") : Lane.GetData() == East ? TEXT("east") : TEXT("north"),
+        Strength, Added, Specials.Num() - Before, Specials.Num());
+    return Added;
+}
+
 void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now)
 {
     // The most advanced eligible event wins, including on a hitch or a split arrival.
@@ -562,6 +700,14 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     double Started = Now;
     if (State.DockedAt > 0)
     {
+        // The entrance has its own clock and retries independently of full packs.
+        if (Now >= State.DockedAt + ADreyGameState::MatriarchArrival &&
+            State.MatriarchBonus == EDreyBonus::Hidden)
+        {
+            const FVector Feet = CrewNear(Crew, SouthGap) ? SouthGap + FVector(0,-1100,9) : SouthGap;
+            if (ADreyHeavy::Spawn(*this, Feet, EKind::Matriarch))
+                UE_LOG(LogTemp, Display, TEXT("Blackpine: Matriarch entry dock +%.2f"), Now - State.DockedAt);
+        }
         Event = LastWave;
         while (Event >= FirstHold && Now < State.DockedAt + Waves[Event].StartOffset)
         {
@@ -640,6 +786,15 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
         const FWave& NewWave = Waves[Event];
         if (Event == MillWave)
         {
+            YardTurns += StartTurns(YardAnimals, Crew, true);
+            Released = YardTurns;
+            TotalReleased += YardTurns;
+            for (auto& Group : PathAnimals)
+            {
+                for (const auto& Ref : Group)
+                    if (Ref.IsValid()) Ref->Destroy();
+                Group.Reset();
+            }
             State.PlayMillWarning(FVector(26000,-5400,650), Now);
             UE_LOG(LogTemp, Display, TEXT("Blackpine: mill warning at %.2f, crew %d, budget %d"),
                 Now, Living, NewWave.Budget[Living - 1]);
@@ -653,7 +808,8 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     }
 
     const FWave& Wave = Waves[CurrentWave];
-    const int32 Pulse = FMath::FloorToInt((Now - WaveStarted) / (CurrentWave == MillWave ? 1.5 : 1.0));
+    const double Interval = CurrentWave >= FirstHold ? 4. : (CurrentWave == MillWave ? 1.5 : 1.);
+    const int32 Pulse = FMath::FloorToInt((Now - WaveStarted) / Interval);
     if (Pulse <= LastPulse)
     {
         return;
@@ -674,40 +830,25 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     const int32 Strength = FMath::Min(WaveCrew, Living);
     const int32 Cap = Wave.Cap[Strength - 1];
 
-    // Specials have their own stagger and a short placement window. The bonus gets its own slot.
+    // Earlier events release individual specials with a short retry window.
     while (Wave.Specials.IsValidIndex(NextSpecial) && Wave.Specials[NextSpecial].Second <= Pulse)
     {
         const FSpecial& Order = Wave.Specials[NextSpecial];
-        const bool bBoss = Order.Kind == EKind::Matriarch;
-        if (WaveCrew < Order.MinCrew || (!bBoss && Pulse >= Order.Second + 3))
+        if (WaveCrew < Order.MinCrew || Pulse >= Order.Second + 3)
         {
             ++NextSpecial;
             continue;
         }
-        FVector Feet = Order.Feet;
-        if (bBoss)
+        const FVector Feet = Order.Feet;
+        const double CoverHeight = Order.Kind == EKind::Springheel ? 100.0 : 200.0;
+        if (Strength < Order.MinCrew || Specials.Num() >= Strength || !CrewNear(Crew, Feet, 8300) ||
+            CrewNear(Crew, Feet, 1400) || (CrewNear(Crew, Feet, 2800) && !Concealed(Crew, Feet, CoverHeight)))
         {
-            if (CrewNear(Crew, SouthGap))
-            {
-                Feet += FVector(0,-1100,9);
-            }
-        }
-        else
-        {
-            // Round up from the capsule crown including the 4 cm spawn lift.
-            const double CoverHeight = Order.Kind == EKind::Springheel ? 100.0 : 200.0;
-            if (Strength < Order.MinCrew || Specials.Num() >= Strength || !CrewNear(Crew, Feet, 8300) ||
-                CrewNear(Crew, Feet, 1400) || (CrewNear(Crew, Feet, 2800) && !Concealed(Crew, Feet, CoverHeight)))
-            {
-                break;
-            }
+            break;
         }
         if (ADreyHeavy* Enemy = ADreyHeavy::Spawn(*this, Feet, Order.Kind))
         {
-            if (!bBoss)
-            {
-                Specials.Add(Enemy);
-            }
+            Specials.Add(Enemy);
             ++NextSpecial;
             UE_LOG(LogTemp, Display, TEXT("Blackpine: %s heavy at %s, time %.2f"), Wave.Name, *Feet.ToString(), Now);
         }
@@ -715,16 +856,18 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     }
 
     int32 Nearby = 0;
-    // Hold 2 grows by only 1..4 slots at breach. Leave one more for a complete first volley.
-    const int32 Reserve = CurrentWave == SecondHold ? 1 :
-        (CurrentWave >= BreachWave && State.MatriarchBonus == EDreyBonus::Active ? Strength + 1 : 0);
+    const int32 Reserve = State.MatriarchBonus == EDreyBonus::Active ? Strength + 1 : 0;
     const int32 Slots = SwarmRoom(Crew, Nearby) - Reserve;
 
     // Meter the roster across its window. A stalled crew can recover only one small group per tick.
     const int32 Due = ((Pulse + 1) * Budget + Wave.Pulses - 1) / Wave.Pulses;
-    const int32 Limit = FMath::Min3(Due - Released, Slots, Strength + 1);
+    const int32 Limit = FMath::Min3(Due - Released, Slots, CurrentWave >= FirstHold ? 3 * Strength : Strength + 1);
     int32 Added = 0;
-    if (Limit > 0)
+    if (CurrentWave >= FirstHold)
+    {
+        Added = ReleasePadPack(Crew, Strength, Limit);
+    }
+    else if (Limit > 0)
     {
         TArray<FVector, TInlineAllocator<8>> Hidden;
         TArray<FVector, TInlineAllocator<8>> Distant;
@@ -772,7 +915,7 @@ void ABlackpineEncounters::UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, AD
     PeakNearby = FMath::Max(PeakNearby, Nearby);
     UE_LOG(LogTemp, Display, TEXT("Blackpine: %s released %d, remaining %d, nearby %d/%d, peak %d, total %d, specials %d, t %.2f"),
         Wave.Name, Added, Budget - Released, Nearby, Cap, PeakNearby, TotalReleased, Specials.Num(), Now);
-    if (Released == Budget && NextSpecial == Wave.Specials.Num())
+    if (CurrentWave < FirstHold && Released == Budget && NextSpecial == Wave.Specials.Num())
     {
         bRetired = true;
     }
