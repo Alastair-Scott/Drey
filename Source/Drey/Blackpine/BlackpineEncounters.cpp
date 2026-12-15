@@ -3,10 +3,12 @@
 #include "../DreyGameState.h"
 #include "../DreyNibbler.h"
 #include "../DreyHeavy.h"
+#include "Algo/Count.h"
 #include "Engine/World.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 namespace
 {
@@ -505,7 +507,7 @@ void ABlackpineEncounters::UpdatePack(int32 Route, TConstArrayView<ADreyCharacte
         Trails[Route].Name, Index, Strength, Added, bSpecial, Now, Front, Added + int32(bSpecial) - Front);
 }
 
-// Both the pulse and the mouth count animals still in the air.
+// Ordinary packs and the entrance escort share the wave limits.
 int32 ABlackpineEncounters::SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const
 {
     Nearby = 0;
@@ -539,11 +541,16 @@ int32 ABlackpineEncounters::BroodCapacity() const
     }
     FBlackpineCrew Crew;
     LivingCrew(GetWorld(), Crew);
-    int32 Nearby = 0;
-    return FMath::Clamp(SwarmRoom(Crew, Nearby), 0, FMath::Min(WaveCrew, Crew.Num()) + 1);
+    const int32 Strength = FMath::Min(WaveCrew, Crew.Num());
+    if (Strength <= 0) return 0;
+
+    // Allow two live volleys on top of a full wave, including animals still in flight.
+    const int32 Volley = Strength + 1;
+    const int32 Live = Algo::CountIf(Brood, [](const auto& Ref) { return Ref.IsValid(); });
+    return FMath::Clamp(2 * Volley - Live, 0, Volley);
 }
 
-bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector Aim, int32 Index, int32 Count)
+bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, const ADreyCharacter& Target, int32 Index, int32 Count)
 {
     if (Count < 1 || Count > 5 || Index < 0 || Index >= Count || !IsValid(&Queen) ||
         Queen.GetWorld() != GetWorld() || Queen.Kind != EKind::Matriarch ||
@@ -556,6 +563,8 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
     auto* Nav = UNavigationSystemV1::GetCurrent(World);
     const double Gravity = -World->GetGravityZ();
     const FVector Origin = Queen.GetActorLocation();
+    const FVector Facing = Queen.GetActorForwardVector();
+    const FVector Aim = Target.GetCharacterMovement()->GetActorFeetLocation();
     const FVector Forward = (Aim - Origin).GetSafeNormal2D();
     if (!Nav || Gravity <= 0 || Forward.IsNearlyZero())
     {
@@ -567,9 +576,20 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
     const FVector Side(-Forward.Y, Forward.X, 0);
     const double Range = FVector::Dist2D(Aim, Origin);
     const double Lane = Index - .5 * (Count - 1);
-    const double Spread = FMath::Clamp(Range * .13, 165., 265.);
-    const double Minimum = FMath::Max(410., FVector::DotProduct(Mouth - Origin, Forward) + 75.);
-    const double Reach = FMath::Min(2400., Range - 235. - FMath::Abs(Lane) * 32.);
+    // Lead around the queen, so a circling runner meets the outside of the fan.
+    // Fire from the trailing edge first and refresh the prediction at each release.
+    const double Lift = 255. + 43. * FMath::Abs(Lane);
+    const double DropEstimate = FMath::Max(0., Mouth.Z - Aim.Z - 32.);
+    const double Flight = (Lift + FMath::Sqrt(Lift * Lift + 2. * Gravity * DropEstimate)) / Gravity;
+    const FVector Runner = Target.GetVelocity().GetClampedToMaxSize2D(800.);
+    const double Across = FVector::DotProduct(Runner, Side);
+    const double Fan = Count == 1 ? 0. : Lane * 2. / (Count - 1);
+    const double Width = FMath::Clamp(Range * .22, 300., 550.);
+    const double Arc = Across * Flight + (Across < 0 ? -Fan : Fan) * Width;
+    const double Angle = FMath::Clamp(Arc / Range, -1.85, 1.85);
+    const FVector Bearing = Forward * FMath::Cos(Angle) + Side * FMath::Sin(Angle);
+    const FVector Lateral(-Bearing.Y, Bearing.X, 0);
+    const double Reach = FMath::Clamp(Range + FVector::DotProduct(Runner, Forward) * Flight - 100., 650., 2700.);
     const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
     const FCollisionShape Body = FCollisionShape::MakeCapsule(19.f, 26.f);
 
@@ -577,9 +597,10 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
     for (const FVector2D Offset : {FVector2D(0,0), FVector2D(-155,0), FVector2D(90,0),
                                    FVector2D(-80,82), FVector2D(-80,-82), FVector2D(-375,0)})
     {
-        const double Along = FMath::Max(Minimum, Reach + Offset.X);
-        FVector Point = Origin + Forward * Along + Side * (Lane * Spread + Offset.Y);
+        FVector Point = Origin + Bearing * (Reach + Offset.X) + Lateral * Offset.Y;
         Point.Z = Aim.Z;
+        // Keep even a tight turn outside the jaw, without losing its sideways spread.
+        Point += Facing * FMath::Max(0., 75. - FVector::DotProduct(Point - Mouth, Facing));
         FHitResult Floor;
         FNavLocation Projected;
         if (!World->LineTraceSingleByObjectType(Floor, Point + FVector(0,0,110), Point - FVector(0,0,260), Terrain) ||
@@ -598,7 +619,6 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
         }
 
         // Solve for flight time at the measured mouth height. Stagger the apex across the fan.
-        const double Lift = 255. + 43. * FMath::Abs(Lane);
         const double Duration = (Lift + FMath::Sqrt(Lift * Lift + 2. * Gravity * Drop)) / Gravity;
         FVector Velocity = (Landing - Mouth) / Duration;
         Velocity.Z = Lift;
@@ -622,14 +642,16 @@ bool ABlackpineEncounters::SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector
 
         if (ADreyNibbler* Animal = ADreyNibbler::LaunchBrood(World, Mouth, Velocity))
         {
-            Swarm.Add(Animal);
+            UE_LOG(LogTemp, Verbose, TEXT("Blackpine: brood aim origin=%s target=%s runner=%s"),
+                *Origin.ToString(), *Aim.ToString(), *Runner.ToString());
+            Brood.RemoveAllSwap([](const auto& Ref) { return !Ref.IsValid(); });
+            Brood.Add(Animal);
             ++TotalReleased;
             int32 Nearby = 0;
             SwarmRoom(Crew, Nearby);
-            PeakNearby = FMath::Max(PeakNearby, Nearby);
-            UE_LOG(LogTemp, Display, TEXT("Blackpine: brood launch %s %d/%d mouth=%s landing=%s flight=%.3f nearby=%d total=%d t=%.3f"),
+            UE_LOG(LogTemp, Display, TEXT("Blackpine: brood launch %s %d/%d mouth=%s landing=%s flight=%.3f nearby=%d brood=%d total=%d t=%.3f"),
                 *Animal->GetName(), Index + 1, Count, *Mouth.ToString(), *Floor.ImpactPoint.ToString(),
-                Duration, Nearby, TotalReleased, World->GetTimeSeconds());
+                Duration, Nearby, Brood.Num(), TotalReleased, World->GetTimeSeconds());
             return true;
         }
         break;
@@ -651,6 +673,7 @@ void ABlackpineEncounters::UpdatePad(TConstArrayView<ADreyCharacter*> Crew, ADre
     const FWave& Wave = Waves[CurrentWave];
     const int32 Strength = FMath::Min(WaveCrew, Crew.Num());
     Prune(Swarm, Crew, LastPulse < 0);
+    Prune(Brood, Crew, LastPulse < 0);
     Prune(Specials, Crew, LastPulse < 0);
     int32 Nearby = 0;
     const int32 Room = SwarmRoom(Crew, Nearby);
@@ -716,8 +739,7 @@ void ABlackpineEncounters::UpdatePad(TConstArrayView<ADreyCharacter*> Crew, ADre
     }
     else
     {
-        const int32 Reserve = State.MatriarchBonus == EDreyBonus::Active ? Strength + 1 : 0;
-        const int32 Limit = FMath::Min3(Wave.Budget[WaveCrew - 1] - Released, Room - Reserve,
+        const int32 Limit = FMath::Min3(Wave.Budget[WaveCrew - 1] - Released, Room,
             FMath::RandRange(2 * Strength, 3 * Strength));
         const int32 Cadence[] = {4, 3, 2, 1};
         const int32 Pulse = LastPulse + 1;

@@ -24,7 +24,7 @@ public:
 
     // The queen owns the warning clock. Each scheduled index requests one real mutant.
     int32 BroodCapacity() const;
-    bool SpitNibbler(ADreyHeavy& Queen, FVector Mouth, FVector Aim, int32 Index, int32 Count);
+    bool SpitNibbler(ADreyHeavy& Queen, FVector Mouth, const ADreyCharacter& Target, int32 Index, int32 Count);
 
 private:
     int32 SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const;
@@ -60,7 +60,8 @@ private:
     int32 NextSpecial = 0;
     int32 Released = 0;
     bool bRetired = false;
-    TArray<TWeakObjectPtr<ADreyNibbler>> Swarm;
+    FGroup Swarm;
+    FGroup Brood;
     TArray<TWeakObjectPtr<ADreyHeavy>> Specials;
     int32 TotalReleased = 0;
     int32 PeakNearby = 0;

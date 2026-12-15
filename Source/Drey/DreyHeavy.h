@@ -139,6 +139,7 @@ private:
     FVector LastChargeLocation = FVector::ZeroVector;
     uint16 ChargeMotion = 0;
     bool bChargeBlocked = false;
+    bool bEntrance = false;
     TSet<TWeakObjectPtr<ADreyCharacter>> Touched;
     TMap<TWeakObjectPtr<ADreyCharacter>, uint16> Carried;
 
@@ -147,6 +148,7 @@ private:
 
     uint16 Drive(ACharacter& Body, float Seconds);
     void Release(ACharacter& Body, uint16 MotionId);
+    void TurnTowardsTarget(float DegreesPerSecond);
     bool Charge(float Elapsed);
     EDreyQueenAction SelectTarget(double Now);
     void ReleaseBrood(float Elapsed);

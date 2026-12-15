@@ -189,6 +189,7 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
         Enemy->Encounters = &Director;
         // Enter along the clear southern lane. The distant roar is the wind-up.
         const double Now = World->GetTimeSeconds();
+        Enemy->bEntrance = true;
         Enemy->NextRush = Now + 10.;
         Enemy->NextAction = Now + 2.;
         Enemy->SelectTarget(Now);
@@ -518,7 +519,10 @@ uint16 ADreyHeavy::Drive(ACharacter& Body, float Seconds)
     Motion->InstanceName = TEXT("DreyCharge");
     Motion->Priority = 4; // A player roll has priority 5.
     Motion->AccumulateMode = ERootMotionAccumulateMode::Override;
-    Motion->Force = ChargeDirection * ChargeSpeed;
+    // Steer the heavy through its replicated yaw. A passenger keeps the impact
+    // heading in world space so looking around cannot steer the Bulwark.
+    Motion->bInLocalSpace = &Body == this;
+    Motion->Force = (Motion->bInLocalSpace ? FVector::ForwardVector : ChargeDirection) * ChargeSpeed;
     Motion->Duration = Seconds;
     Motion->Settings.SetFlag(ERootMotionSourceSettingsFlags::IgnoreZAccumulate);
     Motion->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::SetVelocity;
@@ -532,7 +536,27 @@ void ADreyHeavy::Release(ACharacter& Body, uint16 MotionId)
     Body.GetCharacterMovement()->RemoveRootMotionSourceByID(MotionId);
 }
 
-// Follow actual swept movement, including on a slow frame. Never steer after the warning.
+void ADreyHeavy::TurnTowardsTarget(float DegreesPerSecond)
+{
+    FVector Aim = Target->GetActorLocation() - GetActorLocation();
+    const FVector Runner = Target->GetVelocity().GetClampedToMaxSize2D(800.);
+    if (Move.QueenAction == EQueen::Brood)
+    {
+        // Face across the runner's path by roughly one flight. Keep the mouth
+        // pointing forward even if the player sprints straight towards her.
+        const FVector Side = FVector::CrossProduct(FVector::UpVector, Aim.GetSafeNormal2D());
+        Aim += Side * FVector::DotProduct(Runner, Side) * 1.2;
+    }
+    else
+    {
+        // Predict half the closing time, capped below a Springheel's full flight.
+        Aim += Runner * FMath::Min(.5, .5 * Aim.Size2D() / ChargeSpeed);
+    }
+    const float Yaw = FMath::FixedTurn(GetActorRotation().Yaw, Aim.Rotation().Yaw,
+        DegreesPerSecond * GetWorld()->GetDeltaSeconds());
+    SetActorRotation(FRotator(0, Yaw, 0));
+}
+
 bool ADreyHeavy::Charge(float Elapsed)
 {
     if (!Target.IsValid() || !Target->IsAlive() || !Target->GetController())
@@ -543,8 +567,13 @@ bool ADreyHeavy::Charge(float Elapsed)
     const float Remaining = (bQueen ? DreyQueen::ChargeEnd : ChargeEnd) - Elapsed;
     if (!bLaunched)
     {
-        if (Elapsed < (bQueen ? DreyQueen::ChargeStart : ChargeStart))
+        const float Windup = bQueen ? DreyQueen::ChargeStart : ChargeStart;
+        if (Elapsed < Windup)
         {
+            if (!bEntrance && Elapsed < Windup - .18f)
+            {
+                TurnTowardsTarget(50.f);
+            }
             return true;
         }
         if (Remaining <= 0 || !GetCharacterMovement()->IsMovingOnGround())
@@ -554,26 +583,9 @@ bool ADreyHeavy::Charge(float Elapsed)
         bChargeBlocked = false;
         ChargeDirection = GetActorForwardVector().GetSafeNormal2D();
         LastChargeLocation = GetActorLocation();
-        float Duration = Remaining;
-        if (bQueen)
-        {
-            // Probe the whole run at ankle height before applying root motion. The
-            // round capsule alone can ride up low machinery and other cover.
-            FHitResult Obstacle;
-            const FVector Start = GetCharacterMovement()->GetActorFeetLocation() + FVector(0, 0, 57);
-            const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-            if (GetWorld()->SweepSingleByObjectType(Obstacle, Start, Start + ChargeDirection * ChargeSpeed * Remaining,
-                ChargeDirection.Rotation().Quaternion(), FCollisionObjectQueryParams(ECC_WorldStatic),
-                FCollisionShape::MakeBox(FVector(Radius * .76f, Radius * .76f, 34)),
-                FCollisionQueryParams(SCENE_QUERY_STAT(QueenRun), false, this)))
-            {
-                Duration = (Obstacle.Distance - 10.f) / ChargeSpeed;
-                if (Duration <= 0.f) return false;
-            }
-        }
         bLaunched = true;
         GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
-        ChargeMotion = Drive(*this, Duration);
+        ChargeMotion = Drive(*this, Remaining);
         UE_LOG(LogTemp, Verbose, TEXT("%s charge %s direction=%s elapsed=%.3f"),
             *UEnum::GetValueAsString(Kind),
             *GetName(), *ChargeDirection.ToString(), Elapsed);
@@ -595,8 +607,8 @@ bool ADreyHeavy::Charge(float Elapsed)
     TArray<FHitResult> Contacts;
     const FVector Here = GetActorLocation();
     const auto* Capsule = GetCapsuleComponent();
-    // Her lowered shoulders and forearms lead the body. Extend along the locked
-    // heading only, preserving the lateral dodge window and testing cover from the body.
+    // Sweep the segment just travelled before steering for the next one.
+    // Her lowered shoulders and forearms lead the body without widening the path.
     const FVector Front = bQueen ? Here + ChargeDirection * 155. : Here;
     GetWorld()->SweepMultiByObjectType(Contacts, LastChargeLocation, Front, FQuat::Identity,
         FCollisionObjectQueryParams(ECC_Pawn),
@@ -632,8 +644,35 @@ bool ADreyHeavy::Charge(float Elapsed)
         }
     }
     LastChargeLocation = Here;
-    return !bChargeBlocked && Remaining > 0 && Target.IsValid() && Target->IsAlive() &&
-        GetCharacterMovement()->GetRootMotionSourceByID(ChargeMotion).IsValid();
+    if (bChargeBlocked || Remaining <= 0 || !Target.IsValid() || !Target->IsAlive() ||
+        !GetCharacterMovement()->GetRootMotionSourceByID(ChargeMotion).IsValid())
+    {
+        return false;
+    }
+
+    // Commit up close, on contact (including a roll), and for the scripted entrance.
+    const double Ahead = FVector::DotProduct(Target->GetActorLocation() - Here, ChargeDirection);
+    if (!bEntrance && Touched.IsEmpty() && Ahead > (bQueen ? 600. : 400.))
+    {
+        TurnTowardsTarget(bQueen ? 14.f : 18.f);
+        ChargeDirection = GetActorForwardVector().GetSafeNormal2D();
+    }
+    if (bQueen)
+    {
+        // Probe the next step along the curve. The round capsule can ride up low cover.
+        const FVector Start = GetCharacterMovement()->GetActorFeetLocation() + FVector(0, 0, 57);
+        const float Step = ChargeSpeed * FMath::Min(Remaining, GetWorld()->GetDeltaSeconds()) + 10.f;
+        const float Radius = Capsule->GetScaledCapsuleRadius() * .76f;
+        if (GetWorld()->SweepTestByObjectType(Start, Start + ChargeDirection * Step,
+            GetActorQuat(), FCollisionObjectQueryParams(ECC_WorldStatic),
+            FCollisionShape::MakeBox(FVector(Radius, Radius, 34)),
+            FCollisionQueryParams(SCENE_QUERY_STAT(QueenRun), false, this)))
+        {
+            bChargeBlocked = true;
+            return false;
+        }
+    }
+    return true;
 }
 
 void ADreyHeavy::EndCharge()
@@ -653,9 +692,9 @@ void ADreyHeavy::EndCharge()
             Release(*Player, Pair.Value);
         }
     }
-    UE_LOG(LogTemp, Verbose, TEXT("%s stop %s blocked=%d elapsed=%.3f"),
+    UE_LOG(LogTemp, Verbose, TEXT("%s stop %s blocked=%d elapsed=%.3f direction=%s"),
         *UEnum::GetValueAsString(Kind),
-        *GetName(), bChargeBlocked, GetWorld()->GetTimeSeconds() - Move.Started);
+        *GetName(), bChargeBlocked, GetWorld()->GetTimeSeconds() - Move.Started, *ChargeDirection.ToString());
     Carried.Reset();
     Touched.Reset();
 }
@@ -721,14 +760,15 @@ void ADreyHeavy::Landed(const FHitResult& Hit)
 void ADreyHeavy::ReleaseBrood(float Elapsed)
 {
     auto* Director = Encounters.Get();
-    if (!Director)
+    if (!Director || BroodIndex >= BroodCount || !Target.IsValid() || !Target->IsAlive())
     {
         return;
     }
+    TurnTowardsTarget(100.f);
     // Consume each slot once even if a landing is blocked or a frame spans two launches.
     while (BroodIndex < BroodCount && Elapsed >= DreyQueen::BroodStart + BroodIndex * DreyQueen::BroodInterval)
     {
-        Director->SpitNibbler(*this, Visual->GetMouthLocation(), Move.Focus, BroodIndex, BroodCount);
+        Director->SpitNibbler(*this, Visual->GetMouthLocation(), *Target, BroodIndex, BroodCount);
         ++BroodIndex;
     }
 }
@@ -745,6 +785,7 @@ void ADreyHeavy::Act(float Elapsed)
             return;
         }
         EndCharge();
+        bEntrance = false;
     }
     else if (Move.QueenAction == EQueen::Brood)
     {
