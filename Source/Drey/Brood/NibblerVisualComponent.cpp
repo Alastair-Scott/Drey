@@ -1,9 +1,8 @@
 ﻿#include "NibblerVisualComponent.h"
 
+#include "BroodAnimInstance.h"
 #include "BroodBody.h"
 #include "Animation/AnimSequence.h"
-#include "Animation/AnimSingleNodeInstance.h"
-#include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -27,7 +26,7 @@ namespace NibblerVisual
         return 76.f;
     }
 
-    void Seek(USkeletalMeshComponent* Skin, UAnimSequence* Clip, float Time, bool bLoop)
+    void Seek(USkeletalMeshComponent* Skin, UAnimSequence* Clip, float Time, bool bLoop, bool bIdle = false)
     {
         if (Skin->IsVisible() != (Clip != nullptr))
         {
@@ -39,16 +38,9 @@ namespace NibblerVisual
             return;
         }
 
-        if (UAnimSingleNodeInstance* Player = Skin->GetSingleNodeInstance())
+        if (UBroodAnimInstance* Player = Cast<UBroodAnimInstance>(Skin->GetAnimInstance()))
         {
-            if (Player->GetCurrentAsset() != Clip)
-            {
-                // Authoritative phase time drives playback, including late relevance and rewinds.
-                Player->SetAnimationAsset(Clip, bLoop, 0.f);
-                Player->SetPlaying(false);
-            }
-            const float Length = Clip->GetPlayLength();
-            Player->SetPosition(bLoop ? FMath::Fmod(Time, Length) : FMath::Min(Time, Length), false);
+            Player->Seek(Clip, Time, bLoop, bIdle);
         }
     }
 }
@@ -61,6 +53,8 @@ UNibblerVisualComponent::UNibblerVisualComponent()
     const FString MutantPath = TEXT("/Game/Brood/Mutant/SK_Mutant/SkeletalMeshes/SK_Mutant");
     BaseMesh = ConstructorHelpers::FObjectFinder<USkeletalMesh>(*BasePath).Object;
     MutantMesh = ConstructorHelpers::FObjectFinder<USkeletalMesh>(*MutantPath).Object;
+    BaseFur = ConstructorHelpers::FObjectFinder<USkeletalMesh>(TEXT("/Game/Brood/Fur/SK_Fur_Base")).Object;
+    MutantFur = ConstructorHelpers::FObjectFinder<USkeletalMesh>(TEXT("/Game/Brood/Fur/SK_Fur_Mutant")).Object;
     auto Sequence = [](const FString& Path)
     {
         return ConstructorHelpers::FObjectFinder<UAnimSequence>(*Path).Object.Get();
@@ -82,7 +76,7 @@ USkeletalMeshComponent* UNibblerVisualComponent::CreateSkin(USkeletalMesh* Mesh,
     Skin->SetGenerateOverlapEvents(false);
     Skin->SetCanEverAffectNavigation(false);
     Skin->SetSkeletalMeshAsset(Mesh);
-    Skin->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+    Skin->SetAnimInstanceClass(UBroodAnimInstance::StaticClass());
     Skin->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     Skin->SetVisibility(false);
     Skin->RegisterComponent();
@@ -119,23 +113,33 @@ void UNibblerVisualComponent::UpdatePose(EDreyNibblerPhase Phase, float Elapsed)
 
     using PhaseType = EDreyNibblerPhase;
     const float Time = FMath::Max(Elapsed, 0.f);
-    const float HalfHeight = CastChecked<ACharacter>(GetOwner())->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+    const ADreyNibbler& Body = *CastChecked<ADreyNibbler>(GetOwner());
     const float Scale = DreySize::SmallScale(Phase, Time);
     // Both reveal masks use mesh-local centimetres. Keep their ground pivots and scale identical.
-    const FTransform GroundPose(FRotator(0, -90, 0), FVector(0, 0, -HalfHeight), FVector(Scale));
+    const FTransform GroundPose = Motion.GroundPose(Body, Scale, !Body.IsBroodAirborne());
     Base->SetRelativeTransform(GroundPose);
 
     UAnimSequence* Ordinary = nullptr;
     UAnimSequence* Changed = nullptr;
     float Position = Time;
     float Radius = 0.f;
+    const bool bMoving = Body.GetVelocity().SizeSquared2D() > 25.f;
+    bool bIdle = false;
     switch (Phase)
     {
     case PhaseType::Forage:
-        Ordinary = Forage;
-        break;
     case PhaseType::Flee:
-        Ordinary = Flee;
+        if (Phase == PhaseType::Flee && bMoving && Flee)
+        {
+            Ordinary = Flee;
+            Position = Motion.Advance(Body, 150.f) * Flee->GetPlayLength();
+        }
+        else
+        {
+            Ordinary = Forage;
+            // Stagger wildlife so the four squirrels don't eat in unison.
+            Position += (Body.GetUniqueID() % 127) * .019f;
+        }
         break;
     case PhaseType::Turn:
         if (Time < DreyTurn::Stare)
@@ -156,7 +160,17 @@ void UNibblerVisualComponent::UpdatePose(EDreyNibblerPhase Phase, float Elapsed)
         }
         break;
     case PhaseType::Chase:
-        Changed = Chase;
+        bIdle = !bMoving;
+        if (bIdle && Attack)
+        {
+            Changed = Attack;
+            Position = Attack->GetPlayLength();
+        }
+        else if (Chase)
+        {
+            Changed = Chase;
+            Position = Motion.Advance(Body, 150.f * Scale) * Chase->GetPlayLength();
+        }
         Radius = 76.f;
         break;
     case PhaseType::Attack:
@@ -176,7 +190,18 @@ void UNibblerVisualComponent::UpdatePose(EDreyNibblerPhase Phase, float Elapsed)
     if (Mutant)
     {
         Mutant->SetRelativeTransform(GroundPose);
-        NibblerVisual::Seek(Mutant, Changed, Position, Phase == PhaseType::Chase);
+        NibblerVisual::Seek(Mutant, Changed, Position, Phase == PhaseType::Chase && !bIdle, bIdle);
+    }
+    // Retract before the wave and regrow only on the fully revealed rig.
+    if (Mutant && Radius >= 76.f)
+    {
+        const float Growth = Phase == PhaseType::Turn ? FMath::SmoothStep(2.54f, 2.84f, Time - DreyTurn::Stare) : 1.f;
+        Motion.UpdateFur(*Mutant, MutantFur, 2.3f * Scale, Growth);
+    }
+    else
+    {
+        const float Growth = Phase == PhaseType::Turn ? 1.f - FMath::SmoothStep(1.1f, DreyTurn::Stare, Time) : 1.f;
+        Motion.UpdateFur(*Base, BaseFur, 2.1f * Scale, Growth);
     }
 }
 

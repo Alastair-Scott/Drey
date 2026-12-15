@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "BroodMotion.h"
 #include "Components/ActorComponent.h"
 #include "../DreyNibbler.h"
 #include "NibblerVisualComponent.generated.h"
@@ -25,12 +26,18 @@ protected:
     virtual void BeginPlay() override;
 
 private:
+    FBroodMotion Motion;
+
     USkeletalMeshComponent* CreateSkin(USkeletalMesh* Mesh, FName Name);
 
     UPROPERTY()
     TObjectPtr<USkeletalMesh> BaseMesh;
     UPROPERTY()
     TObjectPtr<USkeletalMesh> MutantMesh;
+    UPROPERTY()
+    TObjectPtr<USkeletalMesh> BaseFur;
+    UPROPERTY()
+    TObjectPtr<USkeletalMesh> MutantFur;
     UPROPERTY()
     TObjectPtr<UAnimSequence> Forage;
     UPROPERTY()

@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "BroodMotion.h"
 #include "Components/ActorComponent.h"
 #include "../DreyHeavy.h"
 #include "HeavyVisualComponent.generated.h"
@@ -17,6 +18,12 @@ struct FDreyHeavyArt
 
     UPROPERTY()
     TObjectPtr<USkeletalMesh> Mesh;
+
+    UPROPERTY()
+    TObjectPtr<USkeletalMesh> Fur;
+
+    UPROPERTY()
+    float FurLengthCm = 0.f;
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> Pursuit;
@@ -41,6 +48,8 @@ public:
     FVector GetMouthLocation() const;
 
 private:
+    FBroodMotion Motion;
+
     void UpdatePouches(float Elapsed, bool bSpitting);
 
     UPROPERTY(Transient)

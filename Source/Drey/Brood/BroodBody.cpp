@@ -1,6 +1,6 @@
 #include "BroodBody.h"
 
-#include "Animation/AnimSingleNodeInstance.h"
+#include "BroodAnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -100,16 +100,14 @@ void ABroodBody::StartFall(USkeletalMeshComponent& Skin, float RevealCm)
     Falling->SetCollisionObjectType(ECC_PhysicsBody);
     Falling->SetCollisionResponseToAllChannels(ECR_Ignore);
     Falling->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-    Falling->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+    Falling->SetAnimInstanceClass(UBroodAnimInstance::StaticClass());
     Falling->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     Falling->RegisterComponent();
 
-    // Reproduce exactly the single-node pose, including the airborne Vault ground offset.
-    // Evaluate it before creating physics bodies, otherwise Chaos starts from the bind pose.
-    if (UAnimSingleNodeInstance* Player = Skin.GetSingleNodeInstance())
+    // Copy the blended pose, including any tail lag, before Chaos creates its bodies.
+    if (UBroodAnimInstance* Player = Cast<UBroodAnimInstance>(Falling->GetAnimInstance()))
     {
-        Falling->SetAnimation(Player->GetCurrentAsset());
-        Falling->SetPosition(Player->GetCurrentTime(), false);
+        Player->Freeze(Skin);
         Falling->TickAnimation(0.f, false);
         Falling->RefreshBoneTransforms();
     }
