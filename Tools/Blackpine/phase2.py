@@ -148,7 +148,7 @@ def verify(world,starts,plan,scene,path,report):
     path('Boarding',(629.5,65,7.1),centre)
     path('Breach',(620,99,7),centre)
     for group,to in [('climb',(370.93,-42.11,8.12)),('archive',core),('service',exit_door),
-                     ('west',centre),('east',centre),('north',centre)]:
+                     ('padRing',centre)]:
         for i,feet in enumerate(plan['groups'][group]):
             path(group+str(i),feet,to)
     report['heavyClearance'] = []

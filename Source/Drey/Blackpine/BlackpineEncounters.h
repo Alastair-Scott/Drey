@@ -34,7 +34,7 @@ private:
     void StagePack(int32 Route);
     void UpdateTrails(TConstArrayView<ADreyCharacter*> Crew);
     void UpdatePack(int32 Route, TConstArrayView<ADreyCharacter*> Crew);
-    int32 ReleasePadPack(TConstArrayView<ADreyCharacter*> Crew, int32 Strength, int32 Limit);
+    void UpdatePad(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
     void UpdateWaves(TConstArrayView<ADreyCharacter*> Crew, ADreyGameState& State, double Now);
 
     TWeakObjectPtr<ADreySquirrel> Foragers[4];
@@ -53,6 +53,8 @@ private:
     // One active roster. Later events discard all unused reinforcements.
     int32 CurrentWave = -1;
     double WaveStarted = 0;
+    double NextPadPack = 0;
+    FVector PreviousApproach = FVector::ZeroVector;
     int32 WaveCrew = 0;
     int32 LastPulse = -1;
     int32 NextSpecial = 0;

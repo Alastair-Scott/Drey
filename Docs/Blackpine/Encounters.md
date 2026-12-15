@@ -65,7 +65,7 @@ The two reference points inside the yard are 362 m and 309 m along the paths. Ru
 
 See [heavy attacks and co-op checks](HeavyAttacks.md) for action timing, damage and interruption rules.
 
-The four budgets in each cell are for one, two, three and four living players. A budget limits releases across the event. A cap limits concurrent nearby hostile Nibblers when the server admits the next group. The first heavy is due when its event starts. Additional specials list their required crew size and event-relative time. Directions and world positions are in [encounters.json](encounters.json).
+The four budgets in each cell are for one, two, three and four living players. A budget limits releases across the event. A cap limits concurrent nearby hostile Nibblers when the server admits the next group. Before the pad, the first heavy is due when its event starts. Additional specials list their required crew size and event-relative time. Directions and world positions are in [encounters.json](encounters.json).
 
 | Event and trigger | Nibbler budget | Nearby cap | Pulses | Specials |
 | --- | --- | --- | --- | --- |
@@ -76,18 +76,24 @@ The four budgets in each cell are for one, two, three and four living players. A
 | Climb, bridge open and east-bank bend | 10 / 18 / 26 / 34 | 7 / 12 / 17 / 22 | 11 | Gallnut |
 | Lab, bridge open and Station 09 approach | 8 / 14 / 20 / 26 | 6 / 10 / 14 / 18 | 10 | Bulwark, then Springheel with 3+ at +7 s |
 | Escape, core taken and service door | 12 / 22 / 32 / 42 | 8 / 14 / 20 / 26 | 13 | Springheel, then Gallnut with 2+ at +7 s |
-| Hold, dock +2 s | 14 / 28 / 42 / 56 | 8 / 16 / 24 / 32 | 7 | West and east. Roar from the south at +24 s |
-| Breach, dock +30 s | 24 / 48 / 72 / 96 | 10 / 20 / 30 / 40 | 12 | North and west. Matriarch charges in from the south |
-| Siege, dock +78 s | 35 / 70 / 105 / 140 | 10 / 21 / 32 / 42 | 14 | East and north |
-| Last, dock +134 s | 33 / 66 / 99 / 132 | 11 / 22 / 33 / 44 | 11 | West and east |
+| Hold, dock +2 s | 14 / 28 / 42 / 56 | 8 / 16 / 24 / 32 | Variable | Keep the south gap clear. Roar at +24 s |
+| Breach, dock +30 s | 24 / 48 / 72 / 96 | 10 / 20 / 30 / 40 | Variable | Matriarch charges from the south with an escort |
+| Siege, dock +78 s | 35 / 70 / 105 / 140 | 10 / 21 / 32 / 42 | Variable | Full perimeter |
+| Last, dock +134 s | 33 / 66 / 99 / 132 | 11 / 22 / 33 / 44 | Variable | Full perimeter until boarding |
 
 ### Release rules
 
 - Each event fixes its roster at activation. Caps and pack sizes use the smaller of that crew size and the current living squad. Survivors within 90 m consume nearby slots. At the first pulse of each event, remove ordinary wave enemies more than 110 m from everyone. The global wave limit is 44 Nibblers.
 - The mill releases every 1.5 s. The bridge, climb, lab and escape release every second. Each pulse admits at most 2 / 3 / 4 / 5 Nibblers. Up to one special per living player can be active before the pad. Retry blocked special orders for up to three pulses. Each wave ends when its budget, time or location limit is reached. Docking ends the previous schedule.
-- At Freight Pad, alternate entrances every four seconds. Allow up to 3 / 6 / 9 / 12 new Nibblers on a pulse, subject to the roster and live limits. Starting with the first pack of each phase, request 1 / 1 / 2 / 3 specials every 4 / 3 / 2 / 1 packs. Allow 2 / 4 / 6 / 8 active ordinary specials. Every fourth pack starting with the first can include a Bulwark if none is active, with Gallnuts in the remaining slots. Other packs mix Springheels and Gallnuts.
 - Keep new arrivals at least 10 m away, 14 m for specials. Within 28 m require cover or a position outside every living player's forward cone. Exposed mill Nibblers can appear from 20 m. Blocked sites can reduce actual counts.
-- Reserve the south gap for the Matriarch. If a player camps within 8 m of her marker she shifts 11 m inward. She bypasses the ordinary limits. Reveal the bonus only on spawn. The final scheduled pack is at +174 s. All releases stop on a wipe, extraction or +180 s. Boarding is possible whether she survives or dies.
+
+### Freight Pad
+
+- The first pack starts at +2 s. The server draws each subsequent interval in whole seconds. Most are 4 to 8 s. The chance of a 9 to 20 s interval is 30%, 25%, 20% or 15% for one through four living pilots, subject to the phase roster. Leave four seconds clear before the Matriarch. Her entrance counts as a pack. Neither later phase boundary resets the timer. If full or blocked, retry in one second until there is room. Never bank missed waves.
+- Pick a random bearing on a 35.5 m radius, at least 60 degrees away from the previous approach. Reserve the south gap until the charge. Check the route to the centre, floor, navigation and player clearance before admitting a group. The sixteen padRing points in the layout file sample the continuous ring for geometry checks.
+- Each ordinary pack rolls two to three Nibblers per pilot within the budget and live caps. Starting with the first pack of each phase, request 1 / 1 / 2 / 3 specials every 4 / 3 / 2 / 1 packs. Allow 2 / 4 / 6 / 8 active ordinary specials. Every fourth pack starting with the first can include a Bulwark if none is active, with Gallnuts in the remaining slots. Other packs mix Springheels and Gallnuts.
+- At +30 s the Matriarch replaces the ordinary pack. She brings 2 / 4 / 6 / 8 Nibblers and 1 / 1 / 2 / 2 Springheels. Hold back special slots during the opening and use the increased breach cap for the Nibblers. Try wider flanks if the squad covers her entrance. The escort respects placement and population limits. The boss has a separate slot and shifts 11 m inward if a player camps within 8 m of her marker. Reveal the bonus only on spawn.
+- All releases stop on a wipe, extraction or +180 s. Boarding is possible whether she survives or dies.
 
 ### Matriarch Brood
 
@@ -103,13 +109,15 @@ The [Matriarch](../../Source/Drey/DreyHeavy.cpp) picks a visible target 7 to 26 
 ### Integration checks
 
 1. Use the [host positions](README.md#host-checks) for solo, a 2+2 split and four together. Activate either relay first, allow it to expire and retry in reverse order. Hold the yard for 60 s after linking the relays, then stay at the climb, lab and exit gates for 11, 10 and 13 s respectively. Check that a late join, return, drop or repeated reset never creates another roster. A short teleport script may bypass the relay response.
-2. For a no-fire load test use four living, invulnerable players on the pad with distinct positions around (620, 65, 7.12). Keep the entrances open. Check host log fields `nearby`, `peak`, `total`, `specials` and `t` in `Blackpine:` release lines. Peak is sampled after each pulse and successful mouth release. Total includes brood and excludes reveals and heavies. With no earlier survivors and free sites, expect 32 by +14 s. Reaching 40 at Breach and 44 during Last depends on actual volleys or killing the boss. The last solo phase allows eleven. Check frame time, AI movement and client replication at peak.
+2. For a no-fire load test use four living, invulnerable players on the pad with distinct positions around (620, 65, 7.12). Keep the entrances open. Check the host log for `pad pack` lines with time, yaw, number of arrivals, nearby population and next delay. Check the entry line for one escort. With no earlier survivors, the opening phase can reach 32 before the Matriarch. Reaching 40 at Breach and 44 during Last depends on actual volleys or killing the boss. The last solo phase allows eleven. Check frame time, AI movement and client replication at peak.
 3. Repeat with active clearing. Verify releases resume from changing directions after kills, with no burst over three Nibblers per living pilot per pad pack. Check any exposed arrivals and whether 200+ actual four-player releases are sustainable. Camp a flank, down a player, split the team and rejoin. Compare proximity and spawn coverage with all four on the pad.
 4. Verify one boss, with the bonus hidden before arrival and optional afterwards. Check both boarding outcomes, no spawns after the cutoff, and a separate early wipe. Time an unassisted session at normal speed. Scripted placement and invulnerability only establish scheduling and load.
 5. With one and four players, keep a target in sight at 7 m then 26 m. Match each server log entry for `Blackpine: brood launch` to a distinct actor on host and peer. Check one launch sound, a visible arc and no pursuit or bite until touchdown. Match `Blackpine: brood landed` by actor name. Kill one in flight and confirm it cannot land or score twice.
 6. Repeat beside cover, with a full swarm, on a player death and across dock +180 s. Check skipped lanes with LogTemp Verbose (`no safe brood arc`). No delayed retries or new releases after the cutoff. Investigate any `brood flight expired` line.
 
-**15 December verification.** Scripted solo runs on both routes reached boarding with the Matriarch alive. A listen host and three local clients reported 52,800 HP. The opening west pack comprised eight Nibblers, one Bulwark and two Gallnuts, followed by an east pack four seconds later. The boss entered at +30.05 s. These accelerated runs used invulnerability and scripted positions. They verify the schedule and replicated health. Normal-speed survival and time to kill still need playtesting.
+**15 December verification.** A listen host and three local clients filled the opening cap of 32. The Matriarch charged in at +30.05 s with eight Nibblers and two Springheels, bringing the nearby Nibbler count to 40. Across the session, packs approached from all eight compass sectors. The three clients left during the siege. The host continued with solo limits. A separate solo run camping the south marker still received two Nibblers and one Springheel at +30 s and reached boarding. That run recorded gaps from 4 to 20 seconds. Offline geometry checks passed at all sixteen sample points.
+
+These tests used scripted positions, invulnerability, accelerated time and periodic removal of Nibblers to free up slots. Normal-speed combat difficulty still needs a playtest.
 
 ## Creature scale and clearance
 

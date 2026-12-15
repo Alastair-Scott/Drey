@@ -1,6 +1,6 @@
 # Matriarch at Freight Pad
 
-The Matriarch roars from the south 24 seconds after docking. At 30 seconds she charges straight into the arena. The hold lasts 180 seconds. She has 13,200 HP for each connected pilot at spawn. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. Her facing and aim lock when the warning starts. The boss bonus remains optional, credits the squad, and never delays boarding.
+The Matriarch roars from the south 24 seconds after docking. At 30 seconds she charges straight into the arena with two Nibblers per pilot. One Springheel joins her for one or two pilots, and two for three or four. If players cover the gap, the escort tries wider approaches within the live limits. The hold lasts 180 seconds. She has 13,200 HP for each connected pilot at spawn. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. Her facing and aim lock when the warning starts. The boss bonus remains optional, credits the squad, and never delays boarding.
 
 | Move | What to watch and listen for | How to avoid it |
 | --- | --- | --- |
