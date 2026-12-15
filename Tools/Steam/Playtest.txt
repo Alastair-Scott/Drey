@@ -1,5 +1,5 @@
 DREY    /    BLACKPINE
-Private Windows playtest
+Windows playtest 3
 
 Extract the entire ZIP to a local folder before playing. Everyone needs the same build.
 Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
@@ -27,7 +27,8 @@ The host enters "open /Game/Orbital/Maps/L_Orbital?listen" without quotes.
 Others enter "open 192.168.1.10:7777" using the host's LAN address instead.
 Direct IP has no Steam access checks. Keep it on a trusted network.
 
-Personal, non-commercial testing only. Please keep this build private.
+Personal, non-commercial testing only.
+Sound effects generated with ElevenLabs (elevenlabs.io).
 Music generated with Suno (suno.com).
 Drey uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc.
 Unreal Engine, Copyright 1998-2026, Epic Games, Inc. All rights reserved.

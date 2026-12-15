@@ -1,6 +1,6 @@
 # Steam playtest
 
-Use the Windows Development package only for private, non-commercial testing. App ID 480 belongs to Valve's Spacewar sample and is shared by developers. Steam can show Spacewar in the friends list. Register a Drey App ID before shipping. The personal-use [music credit](../Audio/Sources.md) travels with the ZIP.
+Use the Windows Development package only for personal, non-commercial testing. App ID 480 belongs to Valve's Spacewar sample and is shared by developers. Steam can show Spacewar in the friends list. Register a Drey App ID before shipping. The [music and effects credit](../Audio/Sources.md) travels with the ZIP.
 
 ## Connect
 

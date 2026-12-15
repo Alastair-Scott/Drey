@@ -20,7 +20,7 @@ if (!$ZipOnly) {
 
 $manifest = Get-Content "$stage\Manifest_UFSFiles_Win64.txt"
 if ($manifest -match 'Drey/Config/User.*\.ini') { throw 'Per-machine settings in staged game' }
-foreach ($asset in 'L_Orbital.umap','L_Blackpine.umap','NS_Blood.uasset','OrbitalA_Loop.uasset') {
+foreach ($asset in 'L_Orbital.umap','L_Blackpine.umap','NS_Blood.uasset','OrbitalA_Loop.uasset','QueenDeath.uasset','Breathing_Loop.uasset') {
     if (!($manifest -like "*/$asset*")) { throw "Missing cooked asset $asset" }
 }
 
@@ -32,7 +32,8 @@ if (!($files -like '*/steam_api64.dll') -or !($files -like '*/Drey-Windows.ucas'
     $files -match '(\.\./|\.pdb$|steam_appid\.txt|/Saved/|/User.*\.ini)') { throw 'Unexpected staging manifest' }
 Copy-Item -LiteralPath "$PSScriptRoot\Playtest.txt" -Destination "$stage\Playtest.txt"
 Set-Content -LiteralPath "$stage\Drey Offline.cmd" -Encoding Ascii -Value '@echo off','start "" "%~dp0Drey.exe" -NoSteam'
-$files += 'Playtest.txt','Drey Offline.cmd'
+Copy-Item -LiteralPath "$root\Docs\Audio\Credits.txt" -Destination "$stage\Audio-Credits.txt"
+$files += 'Playtest.txt','Drey Offline.cmd','Audio-Credits.txt'
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $dir = New-Item -ItemType Directory -Force -Path "$root\Saved\Playtests"
