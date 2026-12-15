@@ -1,0 +1,198 @@
+[
+  {
+    "name": "original",
+    "triangles": 480358,
+    "vertices": 375559,
+    "bytes": 19548724,
+    "boundary": 15,
+    "overused": 2336,
+    "textures": [
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ]
+    ],
+    "views": {
+      "front": {
+        "overlap": 100.0,
+        "error": 0.0
+      },
+      "back": {
+        "overlap": 100.0,
+        "error": 0.0
+      },
+      "left": {
+        "overlap": 100.0,
+        "error": 0.0
+      },
+      "right": {
+        "overlap": 100.0,
+        "error": 0.0
+      },
+      "quarter": {
+        "overlap": 100.0,
+        "error": 0.0
+      },
+      "rear-quarter": {
+        "overlap": 100.0,
+        "error": 0.0
+      }
+    },
+    "overlap": 100.0,
+    "error": 0.0
+  },
+  {
+    "name": "blender-80k",
+    "triangles": 80000,
+    "vertices": 88391,
+    "bytes": 17515520,
+    "boundary": 0,
+    "overused": 0,
+    "textures": [
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ]
+    ],
+    "views": {
+      "front": {
+        "overlap": 99.674,
+        "error": 2.496
+      },
+      "back": {
+        "overlap": 99.674,
+        "error": 2.105
+      },
+      "left": {
+        "overlap": 99.819,
+        "error": 2.31
+      },
+      "right": {
+        "overlap": 99.789,
+        "error": 2.413
+      },
+      "quarter": {
+        "overlap": 99.783,
+        "error": 2.185
+      },
+      "rear-quarter": {
+        "overlap": 99.833,
+        "error": 1.909
+      }
+    },
+    "overlap": 99.76,
+    "error": 2.24
+  },
+  {
+    "name": "blender-30k",
+    "triangles": 30000,
+    "vertices": 40043,
+    "bytes": 14670468,
+    "boundary": 0,
+    "overused": 0,
+    "textures": [
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ]
+    ],
+    "views": {
+      "front": {
+        "overlap": 99.242,
+        "error": 4.227
+      },
+      "back": {
+        "overlap": 99.229,
+        "error": 3.481
+      },
+      "left": {
+        "overlap": 99.44,
+        "error": 3.799
+      },
+      "right": {
+        "overlap": 99.457,
+        "error": 3.759
+      },
+      "quarter": {
+        "overlap": 99.559,
+        "error": 3.318
+      },
+      "rear-quarter": {
+        "overlap": 99.479,
+        "error": 3.305
+      }
+    },
+    "overlap": 99.4,
+    "error": 3.65
+  },
+  {
+    "name": "hyper3d",
+    "triangles": 9533,
+    "vertices": 5794,
+    "bytes": 13299844,
+    "boundary": 61,
+    "overused": 57,
+    "textures": [
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ]
+    ],
+    "views": {
+      "front": {
+        "overlap": 96.2,
+        "error": 13.043
+      },
+      "back": {
+        "overlap": 96.216,
+        "error": 11.261
+      },
+      "left": {
+        "overlap": 96.854,
+        "error": 11.529
+      },
+      "right": {
+        "overlap": 96.872,
+        "error": 11.445
+      },
+      "quarter": {
+        "overlap": 97.418,
+        "error": 10.985
+      },
+      "rear-quarter": {
+        "overlap": 97.527,
+        "error": 9.949
+      }
+    },
+    "overlap": 96.85,
+    "error": 11.37
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "request_id": "01a27720-a058-7d32-af12-3763d04ba16d",
+  "endpoint": "hyper3d/lowpoly/mesh-to-3d",
+  "input": {
+    "model_url": "../../01/ash.glb",
+    "face_count": 10000,
+    "mesh_mode": "Quad",
+    "resolution": "Basic",
+    "transfer_texture": true,
+    "geometry_file_format": "glb",
+    "rigging": true,
+    "rigging_bone_template": "human",
+    "rigging_skinning_method": "core"
+  },
+  "ash.glb": "6a706b0100fd7256523e29f6f8fc1247b4056e9df41da06d8a48fad91218fe0c",
+  "ash-rigged.glb": "5568da71bc533c638d8d78a75c24fb0ecd1683e41d95adf86152febcd2e891e3"
+}

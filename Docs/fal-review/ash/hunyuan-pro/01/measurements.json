@@ -1,0 +1,35 @@
+{
+  "meshes": 1,
+  "triangles": 499746,
+  "vertices": 326175,
+  "materials": 1,
+  "textures": [
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ],
+    [
+      4096,
+      4096
+    ]
+  ],
+  "rigged": false,
+  "polygons": 499746,
+  "quads": 0,
+  "unique_positions": 249839,
+  "boundary_edges": 0,
+  "overused_edges": 0,
+  "islands": 1,
+  "largest_island_pct": 100.0,
+  "silhouette_iou_pct": {
+    "front": 90.45,
+    "back": 91.43,
+    "left": 90.93,
+    "right": 91.13
+  },
+  "avg_iou_pct": 90.98
+}

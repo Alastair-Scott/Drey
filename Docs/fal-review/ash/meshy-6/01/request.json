@@ -1,0 +1,15 @@
+{
+  "endpoint": "fal-ai/meshy/v6/image-to-3d",
+  "request_id": "01a27706-d883-7bb2-acf5-d31d3dd2b88a",
+  "input": {
+    "image_url": "front.png",
+    "should_texture": true,
+    "enable_pbr": true
+  },
+  "returned_seeds": {
+    "seed": 1717927348
+  },
+  "source_field": ".model_glb",
+  "bytes": 13551340,
+  "sha256": "58c269951ff1f28cd56c6852ad6078d8b1091c62f09368b8c2b10b81e7cf0fe4"
+}

@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drey | Ash comparison</title>
+<style>
+html{background:#000;color-scheme:dark;padding:12px}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1100px;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#fff);font-variant-numeric:tabular-nums}button,select{color:inherit;font:inherit;background:var(--background,#000);border:1px solid var(--border,#444);cursor:pointer;border-radius:3px;padding:4px 7px}button[aria-pressed=true]{background:var(--foreground,#fff);color:var(--background,#000)}nav{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0 10px}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}figure{margin:0;min-width:0;text-align:center}select{width:100%;font-size:13px}figcaption{height:32px;display:flex;align-items:center;justify-content:center;margin-bottom:5px;font-weight:600}img{width:100%;display:block;aspect-ratio:2/3;object-fit:contain}img[hidden],aside{display:none}section{display:grid;grid-template-columns:1.35fr 1.4fr 52px 83px 80px;align-items:center;gap:9px;min-height:33px;border-bottom:1px solid var(--border,#333)}.num{text-align:right}.track{display:flex;height:10px;background:var(--secondary,#272727)}.track i{background:var(--chart-2,#57cdb6)}.track i:nth-child(2){background:var(--chart-1,#6caaff)}.track i:nth-child(3){background:var(--chart-4,#ffae52)}.track i:nth-child(4){background:var(--chart-5,#cc96ff)}header{margin:12px 0 3px}small,footer{font-size:12px;color:var(--muted-foreground,#aaa)}footer{margin:8px 0}article{min-height:62px;margin-top:7px;font-size:12px}article p{margin:2px 0}section:first-of-type{font-size:12px} @media(max-width:540px){body{font-size:12px}section{grid-template-columns:1fr 45px 64px 58px;gap:4px}.track,.space{display:none}select,nav button{font-size:11px;padding:4px 2px}figcaption{font-size:11px}article{min-height:96px}}
+</style><body><nav><button aria-pressed="true" onclick="switchView(0)">Front</button><button aria-pressed="false" onclick="switchView(1)">Back</button><button aria-pressed="false" onclick="switchView(2)">Left side</button><button aria-pressed="false" onclick="switchView(3)">Right side</button><button aria-pressed="false" onclick="switchView(4)">Front ¾</button><button aria-pressed="false" onclick="switchView(5)">Rear ¾</button></nav>
+
+<aside>
+<img alt="" id="i0-0" src="ash/references/front.png">
+<img alt="" id="i0-1" src="ash/references/back.png">
+<img alt="" id="i0-2" src="ash/references/right.png">
+<img alt="" id="i0-3" src="ash/references/left.png">
+<img alt="" id="i1-0" src="ash/hunyuan-pro/01/front.png">
+<img alt="" id="i1-1" src="ash/hunyuan-pro/01/back.png">
+<img alt="" id="i1-2" src="ash/hunyuan-pro/01/left.png">
+<img alt="" id="i1-3" src="ash/hunyuan-pro/01/right.png">
+<img alt="" id="i1-4" src="ash/hunyuan-pro/01/quarter.png">
+<img alt="" id="i1-5" src="ash/hunyuan-pro/01/rear-quarter.png">
+<img alt="" id="i2-0" src="ash/meshy-6/01/front.png">
+<img alt="" id="i2-1" src="ash/meshy-6/01/back.png">
+<img alt="" id="i2-2" src="ash/meshy-6/01/left.png">
+<img alt="" id="i2-3" src="ash/meshy-6/01/right.png">
+<img alt="" id="i2-4" src="ash/meshy-6/01/quarter.png">
+<img alt="" id="i2-5" src="ash/meshy-6/01/rear-quarter.png">
+<img alt="" id="i3-0" src="ash/trellis-2/01/front.png">
+<img alt="" id="i3-1" src="ash/trellis-2/01/back.png">
+<img alt="" id="i3-2" src="ash/trellis-2/01/left.png">
+<img alt="" id="i3-3" src="ash/trellis-2/01/right.png">
+<img alt="" id="i3-4" src="ash/trellis-2/01/quarter.png">
+<img alt="" id="i3-5" src="ash/trellis-2/01/rear-quarter.png">
+<img alt="" id="i4-0" src="ash/trellis/01/front.png">
+<img alt="" id="i4-1" src="ash/trellis/01/back.png">
+<img alt="" id="i4-2" src="ash/trellis/01/left.png">
+<img alt="" id="i4-3" src="ash/trellis/01/right.png">
+<img alt="" id="i4-4" src="ash/trellis/01/quarter.png">
+<img alt="" id="i4-5" src="ash/trellis/01/rear-quarter.png">
+<img alt="" id="i5-0" src="ash/tripo-h3.1/01/front.png">
+<img alt="" id="i5-1" src="ash/tripo-h3.1/01/back.png">
+<img alt="" id="i5-2" src="ash/tripo-h3.1/01/left.png">
+<img alt="" id="i5-3" src="ash/tripo-h3.1/01/right.png">
+<img alt="" id="i5-4" src="ash/tripo-h3.1/01/quarter.png">
+<img alt="" id="i5-5" src="ash/tripo-h3.1/01/rear-quarter.png"></aside>
+<main><figure><figcaption><span id="label">Reference</span></figcaption><img alt="Ash" id="pic0"></figure>
+<figure><figcaption><select aria-label="Comparison 1" onchange="refresh()"><option value="1" selected>Hunyuan 3D Pro 3.1</option><option value="2" >Meshy 6</option><option value="3" >TRELLIS 2</option><option value="4" >TRELLIS</option><option value="5" >Tripo H3.1</option></select></figcaption><img alt="Ash" id="pic1"></figure>
+<figure><figcaption><select aria-label="Comparison 2" onchange="refresh()"><option value="1" >Hunyuan 3D Pro 3.1</option><option value="2" selected>Meshy 6</option><option value="3" >TRELLIS 2</option><option value="4" >TRELLIS</option><option value="5" >Tripo H3.1</option></select></figcaption><img alt="Ash" id="pic2"></figure>
+</main>
+<article></article><header><strong>Ash · One run per model</strong></header>
+<section><b>Quality rank</b><span class="space">Score out of 100</span><div class="num">Score</div><div class="num">Est. USD</div><div class="num">Pts / $</div></section>
+
+<section><span>1. Hunyuan 3D Pro 3.1</span><div class="track"><i title="Front 25" style="width:25%"></i><i title="Rear and profiles 28" style="width:28%"></i><i title="Materials 17" style="width:17%"></i><i title="Mesh 12" style="width:12%"></i></div><b class="num">82</b><div class="num">0.675*</div><div class="num">121</div></section>
+<section><span>2. Meshy 6</span><div class="track"><i title="Front 28" style="width:28%"></i><i title="Rear and profiles 17" style="width:17%"></i><i title="Materials 18" style="width:18%"></i><i title="Mesh 17" style="width:17%"></i></div><b class="num">80</b><div class="num">0.80</div><div class="num">100</div></section>
+<section><span>3. TRELLIS 2</span><div class="track"><i title="Front 24" style="width:24%"></i><i title="Rear and profiles 17" style="width:17%"></i><i title="Materials 15" style="width:15%"></i><i title="Mesh 7" style="width:7%"></i></div><b class="num">63</b><div class="num">0.35</div><div class="num">180</div></section>
+<section><span>4. TRELLIS</span><div class="track"><i title="Front 16" style="width:16%"></i><i title="Rear and profiles 10" style="width:10%"></i><i title="Materials 7" style="width:7%"></i><i title="Mesh 12" style="width:12%"></i></div><b class="num">45</b><div class="num">0.02</div><div class="num">2,250</div></section>
+<section><span>5. Tripo H3.1</span><div class="track"><i title="Front 21" style="width:21%"></i><i title="Rear and profiles 4" style="width:4%"></i><i title="Materials 15" style="width:15%"></i><i title="Mesh 2" style="width:2%"></i></div><b class="num">42</b><div class="num">0.65</div><div class="num">65</div></section>
+
+<footer>Front 30 · Rear and profiles 30 · Materials 20 · Mesh 20<br>* Hunyuan uses the published price. At $0.90 it would score 91 pts/$. Costs exclude cleanup.</footer>
+<script>
+const data = [["hunyuan-pro","Hunyuan 3D Pro 3.1",[25,28,17,12],0.675,"Best match for the pack, helmet and stance. Missing knee stripes. Needs a lighter mesh."],["meshy-6","Meshy 6",[28,17,18,17],0.8,"Sharp straps, visor and knee stripes at 30k triangles. The invented twin-loop pack changes the rear silhouette."],["trellis-2","TRELLIS 2",[24,17,15,7],0.35,"Convincing plates and folds. Soft markings, a broken belt clip and many disconnected parts."],["trellis","TRELLIS",[16,10,7,12],0.02,"Useful silhouette at 10k triangles. Blocky pouches, mitten-like fingers and dark textures."],["tripo-h3.1","Tripo H3.1",[21,4,15,2],0.65,"Excellent surface detail, but the boots point backwards relative to the chest. Check both angled views."]];
+let view = 0;
+const selectors = [...document.querySelectorAll("select")];
+function switchView(index) {
+  view = index;
+  document.querySelectorAll("button").forEach((button, i) => {
+    button.setAttribute("aria-pressed", i === index);
+  });
+  refresh();
+}
+function refresh() {
+  const picks = [0, ...selectors.map(select => Number(select.value))];
+  picks.forEach((model, column) => {
+    const angle = model === 0 && view >= 4 ? view - 4 : view;
+    const image = document.getElementById("pic" + column);
+    image.src = document.getElementById("i" + model + "-" + angle).src;
+    image.alt = (model ? data[model - 1][1] : "Reference") + " " +
+      document.querySelectorAll("button")[angle].textContent;
+  });
+  document.getElementById("label").textContent =
+    view === 4 ? "Front reference" : view === 5 ? "Rear reference" : "Reference";
+  document.querySelector("article").innerHTML = picks.slice(1).map(n =>
+    "<p><b>" + data[n - 1][1] + "</b> " + data[n - 1][4] + "</p>"
+  ).join("");
+}
+refresh();
+</script>
+</body></html>

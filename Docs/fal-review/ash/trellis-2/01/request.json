@@ -1,0 +1,12 @@
+{
+  "endpoint": "fal-ai/trellis-2",
+  "request_id": "01a27707-972d-7772-b4a2-ca7bf3452368",
+  "input": {
+    "image_url": "front.png",
+    "resolution": 1536
+  },
+  "returned_seeds": {},
+  "source_field": ".model_glb",
+  "bytes": 19548724,
+  "sha256": "d0d20d4d240bae1123f9e086c2e6176fe55ee7dd5970a21ac82b8a01ab57dbf3"
+}

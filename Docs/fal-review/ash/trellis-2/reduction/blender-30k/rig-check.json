@@ -1,0 +1,24 @@
+{
+  "joints": 161,
+  "weighted_bones": 23,
+  "unweighted_vertices": 0,
+  "max_influences": 4,
+  "max_sum_error": 1.2759119272232056e-07,
+  "poses": {
+    "rest": {
+      "stretched_pct": 0.0,
+      "compressed_pct": 0.0,
+      "p99_ratio": 1.0
+    },
+    "reach": {
+      "stretched_pct": 1.721,
+      "compressed_pct": 0.756,
+      "p99_ratio": 1.327
+    },
+    "step": {
+      "stretched_pct": 2.277,
+      "compressed_pct": 1.152,
+      "p99_ratio": 1.441
+    }
+  }
+}

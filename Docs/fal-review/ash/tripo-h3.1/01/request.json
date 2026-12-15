@@ -1,0 +1,21 @@
+{
+  "endpoint": "tripo3d/h3.1/multiview-to-3d",
+  "request_id": "01a27706-db3f-7b73-8a28-a9e4f49f1cc4",
+  "input": {
+    "image_urls": [
+      "front.png",
+      "left.png",
+      "back.png",
+      "right.png"
+    ],
+    "texture": true,
+    "pbr": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "quad": true
+  },
+  "returned_seeds": {},
+  "source_field": ".model_mesh",
+  "bytes": 12000700,
+  "sha256": "1a9520caeb76628a2deb9b70f4298e4cf27a34c33262a9442d7f9bcb2cbb6523"
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ash · Mesh comparison</title>
+<style>
+html{color-scheme:dark;background:#000;padding:12px}body{max-width:1280px;margin:auto}
+*{box-sizing:border-box}body{font:14px/1.42 var(--font-sans,system-ui);color:var(--foreground,#fff);font-variant-numeric:tabular-nums}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}button{background:transparent;color:inherit;border:1px solid var(--border,#565656);padding:4px 8px;font:inherit;cursor:pointer;border-radius:3px}
+button[aria-pressed=true]{color:var(--background,#000);background:var(--foreground,#fff)}
+main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:9px 0 12px}
+figure{margin:0;text-align:center;font-weight:600;font-size:13px}
+figure div{overflow:hidden;aspect-ratio:2/3;margin-top:5px}
+img,video{display:block;width:100%}img[hidden]{display:none}img{transform-origin:50% 0}
+header{display:flex;gap:5px;justify-content:space-between;flex-wrap:wrap}
+section{display:grid;grid-template-columns:1.3fr 1.2fr 1.55fr 1fr 1fr;align-items:center;gap:9px;min-height:31px;border-bottom:1px solid var(--border,#333)}
+section span{text-align:right}i{display:block;height:9px;background:var(--chart-2,#55d1bd)}small{display:block;margin:8px 0;color:var(--muted-foreground,#ccc);font-size:12px}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:850px;margin:12px auto}
+h2{font-size:18px;margin:22px 0 5px}a{color:inherit}video{max-width:1024px;margin:auto}
+@media(max-width:550px){main{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:12px;padding:3px 5px}section{font-size:11px;grid-template-columns:1.3fr .95fr .6fr .9fr .75fr;gap:4px}}
+</style>
+<body><h2>Ash · TRELLIS 2 reduction</h2>
+<header><nav id="angles"><button data-i="0" aria-pressed="true">Front</button><button data-i="1" aria-pressed="false">Front ¾</button><button data-i="2" aria-pressed="false">Left</button><button data-i="3" aria-pressed="false">Back</button><button data-i="4" aria-pressed="false">Rear ¾</button><button data-i="5" aria-pressed="false">Right</button></nav>
+<nav id="zoom"><button data-i="0" aria-pressed="true">Full</button><button data-i="1" aria-pressed="false">Helmet</button><button data-i="2" aria-pressed="false">Belt</button><button data-i="3" aria-pressed="false">Knees</button></nav></header>
+<main><figure>Original<div><img  src="../01/front.png" alt="Original front"><img hidden src="../01/quarter.png" alt="Original quarter"><img hidden src="../01/left.png" alt="Original left"><img hidden src="../01/back.png" alt="Original back"><img hidden src="../01/rear-quarter.png" alt="Original rear-quarter"><img hidden src="../01/right.png" alt="Original right"></div></figure>
+<figure>Blender 80k<div><img  src="blender-80k/front.png" alt="Blender 80k front"><img hidden src="blender-80k/quarter.png" alt="Blender 80k quarter"><img hidden src="blender-80k/left.png" alt="Blender 80k left"><img hidden src="blender-80k/back.png" alt="Blender 80k back"><img hidden src="blender-80k/rear-quarter.png" alt="Blender 80k rear-quarter"><img hidden src="blender-80k/right.png" alt="Blender 80k right"></div></figure>
+<figure>Blender 30k<div><img  src="blender-30k/front.png" alt="Blender 30k front"><img hidden src="blender-30k/quarter.png" alt="Blender 30k quarter"><img hidden src="blender-30k/left.png" alt="Blender 30k left"><img hidden src="blender-30k/back.png" alt="Blender 30k back"><img hidden src="blender-30k/rear-quarter.png" alt="Blender 30k rear-quarter"><img hidden src="blender-30k/right.png" alt="Blender 30k right"></div></figure>
+<figure>Hyper3D<div><img  src="hyper3d/front.png" alt="Hyper3D front"><img hidden src="hyper3d/quarter.png" alt="Hyper3D quarter"><img hidden src="hyper3d/left.png" alt="Hyper3D left"><img hidden src="hyper3d/back.png" alt="Hyper3D back"><img hidden src="hyper3d/rear-quarter.png" alt="Hyper3D rear-quarter"><img hidden src="hyper3d/right.png" alt="Hyper3D right"></div></figure></main>
+<section><b>Mesh</b><span>Triangles</span><div></div><span>Overlap</span><span>RGB error</span></section>
+<section><b>Original</b><span>480,358</span><div><i style="width:100%"></i></div><span>100%</span><span>0</span></section>
+<section><b>Blender 80k</b><span>80,000</span><div><i style="width:16.654245375324237%"></i></div><span>99.76%</span><span>2.24</span></section>
+<section><b>Blender 30k</b><span>30,000</span><div><i style="width:6.245342015746589%"></i></div><span>99.40%</span><span>3.65</span></section>
+<section><b>Hyper3D</b><span>9,533</span><div><i style="width:1.9845615145370745%"></i></div><span>96.85%</span><span>11.37</span></section>
+<small>Six views against the original. Higher silhouette overlap and lower colour error (0–255) are better. Bars show triangle count.</small>
+<h2>Rig checks</h2>
+<nav id="pose"><button data-i="0" aria-pressed="true">Rest</button><button data-i="1" aria-pressed="false">Reach</button><button data-i="2" aria-pressed="false">Step</button></nav>
+<aside><figure>Manny · 30k<img  src="blender-30k/rest.png" alt="Manny · 30k rest"><img hidden src="blender-30k/reach.png" alt="Manny · 30k reach"><img hidden src="blender-30k/step.png" alt="Manny · 30k step"></figure>
+<figure>Hyper3D · 9.5k<img  src="hyper3d/rest.png" alt="Hyper3D · 9.5k rest"><img hidden src="hyper3d/reach.png" alt="Hyper3D · 9.5k reach"><img hidden src="hyper3d/step.png" alt="Hyper3D · 9.5k step"></figure></aside>
+<h2>30k · Drey jog in Blender</h2><video src="blender-30k/ash-jog.mp4" controls loop muted playsinline></video><p><a href="README.md">Test notes and files</a></p>
+<script>
+function group(id, update) {
+  const buttons = document.querySelectorAll('#' + id + ' button');
+  buttons.forEach((b,i) => b.onclick = () => {
+    buttons.forEach((button,j) => button.setAttribute('aria-pressed', i===j));
+    update(i);
+  });
+}
+function selectView(selector,index) {
+  document.querySelectorAll(selector+' figure').forEach(figure => {
+    figure.querySelectorAll('img').forEach((img,i) => img.hidden = i !== index);
+  });
+}
+group('angles', i => selectView('main',i));
+group('pose', i => selectView('aside',i));
+group('zoom', i => {
+  document.querySelectorAll('main img').forEach(img => {
+    img.style.transform = ['none','scale(3.15)','translateY(-46%) scale(2.3)','translateY(-109%) scale(2.35)'][i];
+  });
+});
+</script></body></html>

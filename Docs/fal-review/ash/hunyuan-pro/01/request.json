@@ -1,0 +1,17 @@
+{
+  "endpoint": "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d",
+  "request_id": "01a27706-db6c-7342-a21a-1e9542b58a54",
+  "input": {
+    "input_image_url": "front.png",
+    "back_image_url": "back.png",
+    "left_image_url": "left.png",
+    "right_image_url": "right.png",
+    "enable_pbr": true
+  },
+  "returned_seeds": {
+    "seed": null
+  },
+  "source_field": ".model_glb",
+  "bytes": 66536464,
+  "sha256": "52764272e2e9262088dfaaa8af9cf94257835198e202bcedffef426dd2e75014"
+}
