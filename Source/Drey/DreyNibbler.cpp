@@ -382,5 +382,9 @@ void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Dam
 
 void ADreyNibbler::LeaveBody_Implementation()
 {
-    if (GetNetMode() != NM_DedicatedServer) Visual->LeaveBody();
+    if (GetNetMode() != NM_DedicatedServer)
+    {
+        DreyAudio::PlayDeathCall(this);
+        Visual->LeaveBody();
+    }
 }

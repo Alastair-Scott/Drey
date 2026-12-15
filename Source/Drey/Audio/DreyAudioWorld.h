@@ -39,6 +39,8 @@ public:
     void Shot(FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);
     void Reload(FVector Origin, EDreyLoadout Kit, bool bComplete);
     void Heal(FVector Origin);
+    void Pain(FVector Origin, bool bHeavy);
+    void DeathCall(ACharacter* Creature);
     void Pool(FVector Origin);
     void Impact(FName Name, FVector Origin, float Gain);
 
@@ -181,6 +183,13 @@ private:
     double ThreatUntil = 0;
     double SwarmUntil = 0;
     double WarningUntil = 0;
+    TMap<FName, double> NextTurnCue;
+    double NextPain = 0;
+    double NextYelp = 0;
+    double LastHurt = -1;
+    TWeakObjectPtr<ADreyCharacter> ListenerPawn;
+    TWeakObjectPtr<UAudioComponent> Breathing;
+    bool bTorchOn = true;
     double NextHit = 0;
     double NextRattle = 0;
     double NextPounce = 0;
@@ -213,6 +222,7 @@ private:
         float Pitch, float Offset, USoundAttenuation* Range, USoundConcurrency* Group = nullptr,
         AActor* Follow = nullptr);
     void Lobby();
+    void Suit(ADreyCharacter* Player);
     void Forest(const FVector& Listener, float DeltaTime);
     void WaterContact(USoundClass* Channel, FVector Position, float Gain, float Pitch);
     void Mission(const ADreyGameState& State, const FVector& Listener);

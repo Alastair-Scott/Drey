@@ -5,6 +5,9 @@
 #include "DreyLoadout.h"
 #include "DreyCharacter.generated.h"
 
+UENUM()
+enum class EDreyPain : uint8 { Silent, Nibbler, Heavy };
+
 UCLASS()
 class DREY_API ADreyCharacter : public ACharacter
 {
@@ -19,6 +22,7 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
     bool IsAlive() const { return Health > 0; }
+    bool IsTorchOn() const { return bTorchEnabled; }
     int32 GetHealth() const { return Health; }
     void Hurt(int32 Damage, bool bCarriedImpact = false);
     bool CanBeHit(bool bCarriedImpact = false) const;
@@ -122,7 +126,7 @@ private:
     void ServerTrigger(bool bPressed, FVector_NetQuantizeNormal Aim);
 
     UFUNCTION(NetMulticast, Unreliable)
-    void ShowShot(const TArray<FVector_NetQuantize>& Ends, uint16 Impacts, uint16 Hits, bool bCritical, bool bAcid);
+    void ShowShot(const TArray<FVector_NetQuantize>& Ends, uint16 Impacts, uint16 Hits, bool bCritical, bool bAcid, EDreyPain Pain);
 
     UPROPERTY()
     TObjectPtr<class UDreyCrewComponent> Crew;

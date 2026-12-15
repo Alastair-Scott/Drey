@@ -80,6 +80,18 @@ namespace DreyAudio
         }
     }
 
+    void PlayDeathCall(ACharacter* Creature)
+    {
+        if (auto* Mix = Mixer(Creature->GetWorld()))
+            Mix->DeathCall(Creature);
+    }
+
+    void PlayPain(UWorld* World, FVector Origin, bool bHeavy)
+    {
+        if (auto* Mix = Mixer(World))
+            Mix->Pain(Origin, bHeavy);
+    }
+
     void PlayAcid(UWorld* World, FVector Origin)
     {
         if (auto* Mix = Mixer(World))
@@ -234,28 +246,33 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
         for (const TCHAR* Name : {TEXT("Flee"), TEXT("TurnCracks"), TEXT("TurnRattle"), TEXT("TurnBreath")})
             Load(TEXT("Nibbler"), Name);
         for (int32 Index = 1; Index <= 4; ++Index)
+        {
             Load(TEXT("Crew"), *FString::Printf(TEXT("ForestStep_0%d"), Index));
+            Load(TEXT("Crew"), *FString::Printf(TEXT("SteelStep_0%d"), Index));
+        }
         for (int32 Index = 1; Index <= 3; ++Index)
         {
+            Load(TEXT("Crew"), *FString::Printf(TEXT("Hurt_0%d"), Index));
             Load(TEXT("Wilds"), *FString::Printf(TEXT("Birds_0%d"), Index));
             for (const TCHAR* Prefix : {TEXT("Forage"), TEXT("Chitter"), TEXT("Rattle")})
                 Load(TEXT("Nibbler"), *FString::Printf(TEXT("%s_0%d"), Prefix, Index));
-            for (const TCHAR* Prefix : {TEXT("Lead"), TEXT("Scout"), TEXT("Heavy"), TEXT("Medic"), TEXT("Bite")})
+            for (const TCHAR* Prefix : {TEXT("Lead"), TEXT("Scout"), TEXT("Heavy"), TEXT("Medic"), TEXT("Bite"), TEXT("Paw"), TEXT("Stomp")})
                 Load(TEXT("Combat"), *FString::Printf(TEXT("%s_0%d"), Prefix, Index));
         }
-        for (const TCHAR* Name : {TEXT("Harness"), TEXT("ReloadLead"), TEXT("ReloadHeavy"), TEXT("ReloadMedic"),
+        for (const TCHAR* Name : {TEXT("Switch"), TEXT("Breathing_Loop"), TEXT("Harness"), TEXT("ReloadLead"), TEXT("ReloadHeavy"), TEXT("ReloadMedic"),
                                   TEXT("LockLead"), TEXT("LockScout"), TEXT("LockHeavy"), TEXT("LockMedic")})
             Load(TEXT("Crew"), Name);
         Load(TEXT("Mill"), TEXT("StackWarning"));
         Load(TEXT("Mill"), TEXT("Relay"));
         Load(TEXT("Mill"), TEXT("Turbine_Loop"));
         Load(TEXT("Station"), TEXT("CoreAlarm_Loop"));
-        for (const TCHAR* Name : {TEXT("Hit"), TEXT("Critical"), TEXT("Medkit"),
+        for (const TCHAR* Name : {TEXT("PawPain"), TEXT("HeavyPain"), TEXT("PawDeath"), TEXT("HeavyDeath"),
+                                  TEXT("Hit"), TEXT("Critical"), TEXT("Medkit"),
                                   TEXT("SpringCry"), TEXT("SpringFlight"), TEXT("SpringLand"),
                                   TEXT("BulwarkCall"), TEXT("BulwarkRush"), TEXT("BulwarkStop"),
                                   TEXT("GallnutCall"), TEXT("GallnutCast"), TEXT("AcidPool")})
             Load(TEXT("Combat"), Name);
-        for (const TCHAR* Name : {TEXT("QueenSwipe"), TEXT("QueenBrood"), TEXT("QueenCharge"),
+        for (const TCHAR* Name : {TEXT("QueenDeath"), TEXT("QueenSwipe"), TEXT("QueenBrood"), TEXT("QueenCharge"),
                                   TEXT("QueenHalt"), TEXT("BroodLaunch"), TEXT("QueenApproach")})
             Load(TEXT("Matriarch"), Name);
         CombatTrack = PickMusic(TEXT("BlackpineA_Loop"), TEXT("BlackpineB_Loop"));
@@ -317,7 +334,7 @@ void UDreyAudioWorld::OnWorldEndPlay(UWorld& World)
 #endif
     bBlackpine = bOrbital = false;
     StopMusic(0.f);
-    for (auto Layer : {Bed, Rain, Creek, Falls, Wildlife, Descent, Turbine, Alarm, LobbyMusic})
+    for (auto Layer : {Bed, Rain, Creek, Falls, Wildlife, Descent, Turbine, Alarm, LobbyMusic, Breathing})
     {
         if (Layer.IsValid()) Layer->Stop();
     }
@@ -353,7 +370,11 @@ UAudioComponent* UDreyAudioWorld::Play2D(USoundClass* Channel, FName Name, float
     float Offset, USoundConcurrency* Group)
 {
     auto* Audio = Create2D(Channel, Name, Gain, Pitch, Group);
-    if (Audio) Audio->Play(Offset);
+    if (Audio)
+    {
+        Audio->Play(Offset);
+        UE_LOG(LogDreyAudio, VeryVerbose, TEXT("Local %s"), *Name.ToString());
+    }
     return Audio;
 }
 
@@ -385,6 +406,7 @@ UAudioComponent* UDreyAudioWorld::PlayAt(USoundClass* Channel, USoundWave* Sound
     Audio->bAllowSpatialization = Params.ShouldUseAttenuation();
     Audio->bAutoDestroy = true;
     Audio->Play(Offset);
+    UE_LOG(LogDreyAudio, VeryVerbose, TEXT("Spatial %s"), *Sound->GetName());
     return Audio;
 }
 
@@ -418,7 +440,44 @@ void UDreyAudioWorld::Tick(float DeltaTime)
         if (Pawn) Shelter = DreyAudio::StationShelter(Pawn->GetActorLocation());
         if (State && (Pawn || State->Finished()))
             Mission(*State, Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector);
+        Suit(bEnded ? nullptr : Cast<ADreyCharacter>(Pawn));
         if (Pawn && !bEnded) Forest(Pawn->GetActorLocation(), DeltaTime);
+    }
+}
+
+void UDreyAudioWorld::Suit(ADreyCharacter* Player)
+{
+    if (ListenerPawn.Get() != Player)
+    {
+        ListenerPawn = Player;
+        LastHurt = Player ? Player->LastHurt : -1.;
+        bTorchOn = Player && Player->IsTorchOn();
+    }
+    if (Player && Player->IsTorchOn() != bTorchOn)
+    {
+        bTorchOn = Player->IsTorchOn();
+        Play2D(Effects, TEXT("Switch"), .19f, bTorchOn ? 1.f : .79f);
+    }
+    if (Player && Player->LastHurt > LastHurt)
+    {
+        LastHurt = Player->LastHurt;
+        Play2D(Effects, DreyAudio::Variant(TEXT("Hurt")), .32f, FMath::FRandRange(.93f, 1.04f), 0.f, Confirmations);
+    }
+    const bool bLow = Player && Player->IsAlive() && Player->GetHealth() <= 25;
+    if (bLow && !Breathing.IsValid())
+    {
+        Breathing = Create2D(Effects, TEXT("Breathing_Loop"));
+        if (Breathing.IsValid())
+        {
+            Breathing->FadeIn(.6f, .21f);
+            UE_LOG(LogDreyAudio, Verbose, TEXT("Critical breathing started"));
+        }
+    }
+    else if (!bLow && Breathing.IsValid())
+    {
+        Breathing->FadeOut(.38f, 0.f);
+        Breathing.Reset();
+        UE_LOG(LogDreyAudio, Verbose, TEXT("Critical breathing stopped"));
     }
 }
 
@@ -615,10 +674,10 @@ void UDreyAudioWorld::Roll(FVector Origin)
         Step.Distance = 0;
     }
 
-    // 730 ms of ground contact and 460 ms of kit both resolve in half a second.
+    // The ground contact and kit movement finish within the roll.
     const bool bInside = DreyAudio::StationShelter(Origin) >= .5f;
     const float Gain = (Roller && Roller->IsLocallyControlled() ? .31f : .18f) * FMath::Max(.35f, Ambience);
-    PlayAt(Effects, Wave(bInside ? TEXT("ForestStep_02") : TEXT("ForestStep_03")), Origin,
+    PlayAt(Effects, Wave(bInside ? TEXT("SteelStep_02") : TEXT("ForestStep_03")), Origin,
         Gain, 1.46f, 0.f, Nearby, Rolls);
     if (Roller)
         PlayAt(Effects, Wave(TEXT("Harness")), Roller->GetActorLocation(),
@@ -659,8 +718,8 @@ void UDreyAudioWorld::Footsteps(const FVector& Listener)
         const float Gain = (bLocal ? .14f : .07f) * FMath::Max(Ambience, .35f)
             * (Now < WarningUntil ? .5f : 1.f) * (1.f + .18f * float(Sprint));
         const float Cover = DreyAudio::StationShelter(Feet);
-        const int32 Ground = Cover >= .5f ? 2 : Step.Index % 4 + 1;
-        const FName Name(*FString::Printf(TEXT("ForestStep_0%d"), Ground));
+        const TCHAR* Surface = Cover >= .5f ? TEXT("SteelStep") : TEXT("ForestStep");
+        const FName Name(*FString::Printf(TEXT("%s_0%d"), Surface, Step.Index % 4 + 1));
         PlayAt(Effects, Wave(Name), Feet,
             Gain, FMath::FRandRange(.92f, 1.04f) + .08f * float(Sprint), 0.f, Nearby, Steps);
         // A sparse, short spray under the local boot. Keep the crew and swarm budgets unchanged.
@@ -743,8 +802,8 @@ void UDreyAudioWorld::CreatureFootsteps(const FVector& Listener, double Now)
     if (Paw && !bQuiet && Now >= NextPaw)
     {
         NextPaw = Now + (Now < SwarmUntil ? .11 : .065);
-        const FName Name = bFore ? TEXT("ForestStep_01") : TEXT("ForestStep_03");
-        const float Pitch = (bLanding ? 1.17f : bFore ? 1.82f : 1.54f) * FMath::FRandRange(.96f, 1.04f);
+        const FName Name = DreyAudio::Variant(TEXT("Paw"));
+        const float Pitch = (bLanding ? .81f : bFore ? 1.09f : .96f) * FMath::FRandRange(.96f, 1.04f);
         const FVector Feet = Paw->GetCharacterMovement()->GetActorFeetLocation();
         if (auto* Tap = PlayAt(Effects, Wave(Name), Feet, (bLanding ? .48f : .43f) * Duck, Pitch, 0.f, PawRange, Paws))
         {
@@ -787,7 +846,8 @@ void UDreyAudioWorld::CreatureFootsteps(const FVector& Listener, double Now)
     if (!Heavy || bQuiet || Now < NextThud) return;
     NextThud = Now + .12;
     const FVector Feet = Heavy->GetCharacterMovement()->GetActorFeetLocation();
-    auto Thump = [&](FName Name, float Gain, float Pitch, float Fade)
+    const FName Name = DreyAudio::Variant(TEXT("Stomp"));
+    auto Thump = [&](float Gain, float Pitch, float Fade)
     {
         Gain *= Duck * (bHeavyLanding ? 1.32f : 1.f);
         Pitch *= FMath::FRandRange(.94f, 1.06f);
@@ -800,10 +860,10 @@ void UDreyAudioWorld::CreatureFootsteps(const FVector& Listener, double Now)
     };
     switch (Heavy->Kind)
     {
-    case EDreyHeavyKind::Springheel: Thump(TEXT("SpringLand"), .27f, 1.31f, .17f); break;
-    case EDreyHeavyKind::Bulwark:    Thump(TEXT("QueenHalt"), .37f, 1.22f, .30f); break;
-    case EDreyHeavyKind::Gallnut:    Thump(TEXT("SpringLand"), .32f, .92f, .24f); break;
-    case EDreyHeavyKind::Matriarch:  Thump(TEXT("QueenHalt"), .46f, .91f, .40f); break;
+    case EDreyHeavyKind::Springheel: Thump(.27f, 1.31f, .17f); break;
+    case EDreyHeavyKind::Bulwark:    Thump(.37f, .88f, .30f); break;
+    case EDreyHeavyKind::Gallnut:    Thump(.32f, 1.06f, .24f); break;
+    case EDreyHeavyKind::Matriarch:  Thump(.46f, .67f, .40f); break;
     }
 }
 
@@ -841,6 +901,13 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
     {
         USoundWave* Sound = Wave(Name);
         if (!Sound || Offset >= Sound->GetDuration()) return nullptr;
+        // The mill pack turns together. Avoid stacking identical waveforms at the same offset.
+        if (bPriority && (Phase == PhaseType::Turn || bFirstLeap))
+        {
+            double& Next = NextTurnCue.FindOrAdd(Name);
+            if (Now < Next) return nullptr;
+            Next = Now + .10;
+        }
         USoundConcurrency* Group = Phase == PhaseType::Attack ? Pounces.Get() : Calls.Get();
         auto* Audio = PlayAt(Effects, Sound, Subject->GetActorLocation(),
             Gain, 1.f, Offset, (bPriority || bTrailForage) ? Reveal.Get() : Nearby.Get(), bPriority ? nullptr : Group, Subject);
@@ -1012,6 +1079,35 @@ void UDreyAudioWorld::Pool(FVector Origin)
     // Fixed six-second splash and fizz. Pitch changes would move the end of the hazard.
     if (auto* Sound = PlayAt(Effects, Wave(TEXT("AcidPool")), Origin, .59f, 1.f, 0.f, Nearby, Acid))
         Pools.Add(Sound);
+}
+
+void UDreyAudioWorld::Pain(FVector Origin, bool bHeavy)
+{
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (!bBlackpine || bEnded || Now < QuietUntil || Now < WarningUntil || Now < NextPain) return;
+    if (PlayAt(Effects, Wave(bHeavy ? TEXT("HeavyPain") : TEXT("PawPain")), Origin,
+        bHeavy ? .40f : .29f, FMath::FRandRange(.88f, 1.13f), 0.f, Nearby, Calls))
+        NextPain = Now + (bHeavy ? .84 : .34);
+}
+
+void UDreyAudioWorld::DeathCall(ACharacter* Creature)
+{
+    if (!bBlackpine || bEnded) return;
+    const auto* Heavy = Cast<ADreyHeavy>(Creature);
+    const FVector Origin = Creature->GetActorLocation();
+    // Detach from the dying pawn so the final breath survives actor destruction.
+    if (Heavy && Heavy->Kind == EDreyHeavyKind::Matriarch)
+    {
+        PlayAt(Effects, Wave(TEXT("QueenDeath")), Origin, .78f, 1.f, 0.f, Yard);
+        WarningUntil = FMath::Max(WarningUntil, GetWorld()->GetTimeSeconds() + 2.5);
+        return;
+    }
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (!Heavy && Now < NextYelp) return;
+    const float Duck = Now < WarningUntil || Now < QuietUntil ? .35f : 1.f;
+    if (PlayAt(Effects, Wave(Heavy ? TEXT("HeavyDeath") : TEXT("PawDeath")), Origin,
+        (Heavy ? .52f : .30f) * Duck, FMath::FRandRange(.90f, 1.09f), 0.f, Heavy ? Reveal : Nearby, Calls))
+        NextYelp = Now + .32;
 }
 
 void UDreyAudioWorld::Impact(FName Name, FVector Origin, float Gain)
@@ -1207,12 +1303,17 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     };
 
     // The first replicated snapshot restores continuous sound without replaying past interactions.
+    if (bHaveSnapshot)
+    {
+        // A relay can turn while the mill pack mutates. Retain quieter tactile feedback.
+        const float RelayGain = bQuiet ? .32f : .62f;
+        const uint8 Raised = State.Relays & ~LastRelays;
+        if (Raised & 1) Cue(TEXT("Relay"), RelayA, RelayGain, .93f);
+        if (Raised & 2) Cue(TEXT("Relay"), RelayB, RelayGain, 1.08f);
+        if (LastRelays && !State.Relays) Play2D(Effects, TEXT("Unready"), .36f, .72f);
+    }
     if (bHaveSnapshot && !bQuiet)
     {
-        const uint8 Raised = State.Relays & ~LastRelays;
-        if (Raised & 1) Cue(TEXT("Relay"), RelayA, .62f, .93f);
-        if (Raised & 2) Cue(TEXT("Relay"), RelayB, .62f, 1.08f);
-        if (LastRelays && !State.Relays) Play2D(Effects, TEXT("Unready"), .36f, .72f);
         if (State.bBridgeOpen && !bWasBridgeOpen)
         {
             Cue(TEXT("PodLatch"), FVector(29600, -2800, 600), .85f, .65f);

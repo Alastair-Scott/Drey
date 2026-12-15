@@ -19,8 +19,9 @@ roles = {name: float(g) for name, g in re.findall(r'Prefix = TEXT\("(\w+)"\);\s+
 stages = {name: (float(start), float(gain)) for start, name, gain in
           re.findall(r'At\(([\d.]+)f, TEXT\("(\w+)"\), ([\d.]+)f, (?:Reveal|Nearby|Yard)', cpp)}
 assert set(roles) == {'Lead', 'Scout', 'Heavy', 'Medic'}
-assert len(samples) == 27 and len(samples['AcidPool']) == frames(6)
-for role in [*roles, 'Bite']:
+assert len(samples['AcidPool']) == frames(6)
+assert {'PawPain', 'HeavyPain', 'PawDeath', 'HeavyDeath', 'Medkit'} <= samples.keys()
+for role in [*roles, 'Bite', 'Paw', 'Stomp']:
     assert len({samples[f'{role}_0{i}'].tobytes() for i in (1, 2, 3)}) == 3
 assert {name: at for name, (at, _) in stages.items() if not name.startswith('Queen')} == {
     'SpringCry': 0, 'SpringFlight': takeoff, 'SpringLand': landing, 'BulwarkCall': 0,

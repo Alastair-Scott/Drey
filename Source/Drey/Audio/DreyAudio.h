@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+class ACharacter;
 class ADreyNibbler;
 class ADreyHeavy;
 enum class EDreyLoadout : uint8;
@@ -18,6 +19,8 @@ namespace DreyAudio
     void UpdateNibbler(ADreyNibbler* Subject, EDreyNibblerPhase Phase, float Elapsed);
     void UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool bActing, float Elapsed);
     void PlayDeath(UWorld* World, FVector Origin, bool bHeadshot, bool bGallnut);
+    void PlayDeathCall(ACharacter* Creature);
+    void PlayPain(UWorld* World, FVector Origin, bool bHeavy);
     void PlayAcid(UWorld* World, FVector Origin);
     // Once per pulse. Only the shooter's machine supplies hit and critical feedback.
     void PlayShot(UWorld* World, FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);

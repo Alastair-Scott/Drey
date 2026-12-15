@@ -1001,5 +1001,9 @@ void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damag
 
 void ADreyHeavy::LeaveBody_Implementation()
 {
-    if (GetNetMode() != NM_DedicatedServer) Visual->LeaveBody();
+    if (GetNetMode() != NM_DedicatedServer)
+    {
+        DreyAudio::PlayDeathCall(this);
+        Visual->LeaveBody();
+    }
 }

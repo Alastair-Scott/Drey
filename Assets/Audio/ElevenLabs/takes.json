@@ -1,0 +1,226 @@
+[
+  {
+    "name": "01-Bones",
+    "duration_seconds": 2.0,
+    "prompt_influence": 0.65,
+    "loop": false,
+    "text": "Close dry horror Foley. A single startling sharp bone snap immediately, followed by a tightening flurry of smaller brittle vertebrae cracking and two low joint pops. An animal skeleton rapidly distorting. Distinct crisp transients, natural uneven rhythm, isolated in silence. No vocals, music or reverb."
+  },
+  {
+    "name": "02-Tissue",
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.62,
+    "loop": false,
+    "text": "Close hyperreal creature transformation Foley, wet muscular fibres straining and stretching under pressure, building into a short sticky tendon tear and a heavy fleshy shift. Dense, visceral, organic. Isolated on silence. No voice, no bones, no music or ambience."
+  },
+  {
+    "name": "03-Breath",
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.56,
+    "loop": false,
+    "text": "One continuous sharp INWARD gasp of a frightened small rodent growing impossibly large. Starts with a tiny high wheeze, drops into a deep wet ragged throat inhalation, then cuts off abruptly at full tension. Close dry animal breath only, no exhale, roar, human voice, music or room."
+  },
+  {
+    "name": "04-Nibbler",
+    "duration_seconds": 2.8,
+    "prompt_influence": 0.6,
+    "loop": false,
+    "text": "Three separate short aggressive attack cries of the same mutated squirrel, each with a distinct silent gap. A rasping high rodent bark breaks into a feral tearing snarl, incisors snapping shut. Fast, vicious, startling, distinctly mammalian. Close dry isolated creature vocals only, no humans, music or ambience."
+  },
+  {
+    "name": "05-Bulwark",
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.58,
+    "loop": false,
+    "text": "One warning call from an enormous armoured mutant burrowing mammal about to charge. Starts abruptly with a deep double nasal snort, swells into a furious resonant gravelly bellow with chattering teeth, cuts off sharply. Heavy chest resonance, close dry and isolated. No footsteps, impact, music or ambience."
+  },
+  {
+    "name": "06-Matriarch",
+    "duration_seconds": 4.6,
+    "prompt_influence": 0.54,
+    "loop": false,
+    "text": "A single terrifying full-bodied territorial roar from a gigantic mutant rodent matriarch. Sudden deep chest growl breaks into a piercing rasping mammal scream above the sustained low bellow, then collapses into coarse sputtering breath. Animal vocal cords straining, powerful and organic. Dry isolated vocal, no echo, no music, no cinematic hits."
+  },
+  {
+    "name": "07-Grating",
+    "duration_seconds": 5.0,
+    "prompt_influence": 0.72,
+    "loop": false,
+    "text": "Six distinct evenly spaced heavy work boot footsteps walking on a hollow industrial steel grate. Each rubber sole lands with a weighty thud and a brief metallic mesh rattle. Alternate left and right, clear gaps of silence between contacts. Close dry location Foley, no machinery, clothing, voices, reverb or music."
+  },
+  {
+    "name": "08-Alarm",
+    "duration_seconds": 4.0,
+    "prompt_influence": 0.68,
+    "loop": true,
+    "text": "A repeating two-tone evacuation alarm from a battered industrial loudspeaker. Short harsh higher buzz then a lower rasp, followed by a clear pause. Repeat this identical two-note warning twice over four seconds. Faint mechanical distortion. Isolated clean loop, no speech, music, room tone or echoes."
+  },
+  {
+    "name": "09-Chase",
+    "duration_seconds": 3.4,
+    "prompt_influence": 0.58,
+    "loop": false,
+    "text": "Three short separated rapid rattling chitter snarls of a rabid giant squirrel prowling in the dark. Dry incisors clicking, hoarse mammalian rasp under the high rodent chatter. Realistic close isolated animal cries. Silence between cries, no music or footsteps."
+  },
+  {
+    "name": "10-Pain",
+    "duration_seconds": 2.8,
+    "prompt_influence": 0.65,
+    "loop": false,
+    "text": "Three brief sharp injured mutant squirrel yelps spaced apart in silence. A startled animal squeak breaking into a raspy bark, different inflection on each, cut short. Natural rodent vocalizations, dry close recording, no human, no impact or background."
+  },
+  {
+    "name": "11-Death",
+    "duration_seconds": 1.25,
+    "prompt_influence": 0.59,
+    "loop": false,
+    "text": "One short dying mutant rodent cry. Sudden high strained feral squeal falls abruptly in pitch, throat closes into a wet gasp then silence. Vicious animal, close isolated dry horror audio, no human or music."
+  },
+  {
+    "name": "12-Spring",
+    "duration_seconds": 1.05,
+    "prompt_influence": 0.67,
+    "loop": false,
+    "text": "Two piercing predatory yelps in immediate succession, like a giant flying squirrel screaming just before a leap. Rising shrill animal shriek with a harsh ripping edge. Sudden, unmistakable two-note warning. Dry isolated creature vocal, no impact, ambience or music."
+  },
+  {
+    "name": "13-Gallnut",
+    "duration_seconds": 2.4,
+    "prompt_influence": 0.67,
+    "loop": false,
+    "text": "A bloated animal threat call, close and visceral. A deep liquid gurgle swells inside a resonant throat for one second, then a violent retching cough spraying a short pressurised jet of sizzling acid. One clearly separated build and release. Dry creature sound only, no music."
+  },
+  {
+    "name": "14-HeavyPain",
+    "duration_seconds": 3.4,
+    "prompt_influence": 0.61,
+    "loop": false,
+    "text": "Three separate short wounded snarls of the same huge feral mammal. Abrupt gruff exhaled grunts of pain with a coarse animal rasp. Three distinct attacks with silence between. Close isolated, no reverb, speech, human or music."
+  },
+  {
+    "name": "15-HeavyDeath",
+    "duration_seconds": 2.35,
+    "prompt_influence": 0.6,
+    "loop": false,
+    "text": "A massive mutant animal gives a deep choking death growl, losing strength as air escapes through its throat in a rough wet final breath. One short desperate animal vocalization, dry and intimate, no impact sounds, music or room."
+  },
+  {
+    "name": "16-QueenDeath",
+    "duration_seconds": 4.8,
+    "prompt_influence": 0.6,
+    "loop": false,
+    "text": "Single dying roar of a colossal mutant rodent matriarch. Enormous sustained anguished mammalian bellow, hoarse shrill harmonics over a low resonant throat, gradually descending into a long shuddering exhausted sigh and silence. Dry isolated animal vocal, no music, impacts, or human."
+  },
+  {
+    "name": "17-Forest",
+    "duration_seconds": 4.5,
+    "prompt_influence": 0.74,
+    "loop": false,
+    "text": "Foley of six distinct spaced walking footsteps in heavy rubber work boots on wet pine needles and damp mud. Soft weighty thuds with detailed crunchy twigs, slight damp suction, isolated contacts separated by quiet. Close clean dry recording without rain or background."
+  },
+  {
+    "name": "18-Harness",
+    "duration_seconds": 3.3,
+    "prompt_influence": 0.7,
+    "loop": false,
+    "text": "Close dry field recording of three separate utility harness movements. Heavy canvas suit shifts, stiff webbing creaks and a loose metal buckle quietly rattles against a rubber pouch. Short bursts of cloth with silence between. No steps or breathing."
+  },
+  {
+    "name": "19-Paws",
+    "duration_seconds": 3.6,
+    "prompt_influence": 0.68,
+    "loop": false,
+    "text": "Small vicious animal with long sharp claws scampering over dead leaves and gritty soil. Three short scurrying bursts with quiet gaps. Quick distinct pairs of scratchy paw taps, close dry detailed foley. No animal voices or ambient noise."
+  },
+  {
+    "name": "20-Thuds",
+    "duration_seconds": 4.2,
+    "prompt_influence": 0.71,
+    "loop": false,
+    "text": "Four isolated huge animal footfalls landing on damp forest ground one by one. Heavy padded bass thumps, gritty earth shifts, small branches crunch under massive weight. Spaced apart in silence. Realistic close Foley, no ambience, creature calls or music."
+  },
+  {
+    "name": "21-Lead",
+    "duration_seconds": 2.8,
+    "prompt_influence": 0.73,
+    "loop": false,
+    "text": "Three spaced single rifle shots for a gritty industrial science fiction game, each isolated and identical in character. Sharp hard staccato crack with tight low punch and brief metallic tail. Close, dry, no echoes, no music or other sounds."
+  },
+  {
+    "name": "22-Scout",
+    "duration_seconds": 3.4,
+    "prompt_influence": 0.71,
+    "loop": false,
+    "text": "Two separate thunderous shotgun blasts for a survival horror game with a pause of silence between. Broad explosive punch, deep thump, short gritty outdoor reflection fading quickly. Isolated close sound effects, no handling, voices or music."
+  },
+  {
+    "name": "23-Heavy",
+    "duration_seconds": 3.0,
+    "prompt_influence": 0.72,
+    "loop": false,
+    "text": "Three separate single heavy machine gun reports for an industrial video game. Massive percussive bass punch with a sharp metallic clank, very short decay. Three isolated single hits separated by silence, no sustained bursts, echo or music."
+  },
+  {
+    "name": "24-Medic",
+    "duration_seconds": 2.8,
+    "prompt_influence": 0.69,
+    "loop": false,
+    "text": "Three short single pulse carbine shots in a grounded industrial sci fi game. Compact sharp bright percussive cracks with a compressed pneumatic snap and a faint descending electric chirp. Separated by silence, dry isolated sound effects without music or echo."
+  },
+  {
+    "name": "25-LightFoley",
+    "duration_seconds": 3.8,
+    "prompt_influence": 0.67,
+    "loop": false,
+    "text": "Close up isolated reload sound effects for a futuristic game. A series of separate short metal and polymer clicks, a dry sliding scrape, then a hard double locking snap. Distinct tactile heavy mechanical sounds with pauses between, dry, no voices, shots or ambience."
+  },
+  {
+    "name": "26-HeavyFoley",
+    "duration_seconds": 4.2,
+    "prompt_influence": 0.64,
+    "loop": false,
+    "text": "Heavy industrial equipment reload foley for a game, low steel clunk, loose metal hardware rattling, weighty box scraping into place, a pause, then a decisive heavy metal latch snapping closed. Several discrete dry isolated sounds, no ambience, shots or music."
+  },
+  {
+    "name": "27-Medkit",
+    "duration_seconds": 1.35,
+    "prompt_influence": 0.77,
+    "loop": false,
+    "text": "Single emergency medical injector used against a rubber suit. Spring loaded sharp click, short pressurised air hiss, then a precise little metallic confirmation snap. Close clinical dry tactile Foley, no music, speech or ambience."
+  },
+  {
+    "name": "28-Hurt",
+    "duration_seconds": 3.6,
+    "prompt_influence": 0.6,
+    "loop": false,
+    "text": "Three separate short involuntary human pain grunts, an exhausted adult worker inside a sealed respirator. Sudden muffled gasps as wind is knocked out, distinct silence between, intimate dry helmet microphone. No words, screams, music or external noises."
+  },
+  {
+    "name": "29-Breathing",
+    "duration_seconds": 6.0,
+    "prompt_influence": 0.62,
+    "loop": true,
+    "text": "Seamless loop of an adult human struggling to breathe inside a confined industrial respirator helmet. Two uneven strained cycles of fast panicked inhalation and shaky exhalation through a gritty rubber valve. Intimate muffled microphone, breath only, no speech, music, alarm or footsteps."
+  },
+  {
+    "name": "30-Relay",
+    "duration_seconds": 1.75,
+    "prompt_influence": 0.71,
+    "loop": false,
+    "text": "Heavy weathered industrial power relay activated by hand. Ratcheting rotary handle turns then locks with a chunky metallic clack, short electrical contact buzz and deep power surge fading quickly. Isolated mechanical Foley, dry and close. No music."
+  },
+  {
+    "name": "31-Turbine",
+    "duration_seconds": 9.0,
+    "prompt_influence": 0.64,
+    "loop": true,
+    "text": "Seamless steady loop of huge aging hydroelectric spillway machinery running under load. Slow rhythmic metal grinding and rattling bearings over a continuous deep rotating turbine hum. Constant speed with subtle irregular steel vibration, no startup, stop, alarm, water, voices or music."
+  },
+  {
+    "name": "32-Hydraulics",
+    "duration_seconds": 3.2,
+    "prompt_influence": 0.69,
+    "loop": false,
+    "text": "Industrial spacecraft hatch closing. Sharp pneumatic release, heavy sliding hydraulic piston under strain, then huge steel bolts slam into place with a short resonant clunk. Three clear stages, isolated close realistic machinery, no alarm, voices, music or room tone."
+  }
+]

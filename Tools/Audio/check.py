@@ -36,9 +36,9 @@ for path in files + [OUT / (name + ".wav") for name in demos]:
         # Locate the actual dry cues in the reference mix, including the overlapping cracks and rattle.
         mono = x.mean(axis=1)
         for name, offset in [('TurnCracks', CRACK), ('TurnRattle', RATTLE),
-                             ('TurnBreath', BREATH), ('Pounce_01', LAUNCH)]:
-            folder = OUT / 'Preview' if name == 'Pounce_01' else ASSETS / 'Waves'
-            _, cue = wavfile.read(folder / 'Nibbler' / (name + '.wav'))
+                             ('TurnBreath', BREATH), ('Bite_01', LAUNCH)]:
+            file = 'Combat/Bite_01.wav' if name == 'Bite_01' else f'Nibbler/{name}.wav'
+            _, cue = wavfile.read(ASSETS / 'Waves' / file)
             start = np.argmax(signal.correlate(mono, cue.astype(float), mode='valid'))
             if start != frames(WATCH + offset):
                 raise ValueError(f"{name} out of sync in {path} at {start/SR:.4f}s")

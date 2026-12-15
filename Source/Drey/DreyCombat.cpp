@@ -261,6 +261,7 @@ void ADreyCharacter::Fire(FVector Aim)
     Ends.Reserve(Count);
     uint16 Impacts = 0, Hits = 0;
     bool bCritical = false, bAcid = false;
+    TWeakObjectPtr<ACharacter> FirstHit;
     for (int32 I = 0; I < Count; ++I)
     {
         const FVector Direction = ScatterDirection(I, View);
@@ -304,6 +305,7 @@ void ADreyCharacter::Fire(FVector Aim)
             bCritical |= bHead;
             if (!Hits)
             {
+                FirstHit = Best->Actor;
                 bAcid = Special && Special->Kind == EDreyHeavyKind::Gallnut;
             }
             Hits |= Bit;
@@ -323,14 +325,18 @@ void ADreyCharacter::Fire(FVector Aim)
         else if (auto* Small = Cast<ADreyNibbler>(Target.Actor))
             Small->HitByPlayer(*this, Target.bCritical, Damage);
     }
-    ShowShot(Ends, Impacts, Hits, bCritical, bAcid);
+    // Reuse the first wound position. Lethal hits already have a death call.
+    EDreyPain Pain = EDreyPain::Silent;
+    if (FirstHit.IsValid())
+        Pain = FirstHit->IsA<ADreyHeavy>() ? EDreyPain::Heavy : EDreyPain::Nibbler;
+    ShowShot(Ends, Impacts, Hits, bCritical, bAcid, Pain);
     UE_LOG(LogTemp, Verbose, TEXT("Drey fire %s %s t=%.3f rays=%d victims=%d critical=%d ammo=%d"),
         *GetName(), DreyKit::Role(Kit), Now, Count, Victims, bCritical, Ammo());
 }
 
 
 void ADreyCharacter::ShowShot_Implementation(const TArray<FVector_NetQuantize>& Ends, uint16 Impacts,
-    uint16 Hits, bool bCritical, bool bAcid)
+    uint16 Hits, bool bCritical, bool bAcid, EDreyPain Pain)
 {
     if (GetNetMode() == NM_DedicatedServer || Ends.IsEmpty()) return;
     const double Now = GetWorld()->GetTimeSeconds();
@@ -379,6 +385,8 @@ void ADreyCharacter::ShowShot_Implementation(const TArray<FVector_NetQuantize>& 
             if (!bWoundShown)
             {
                 if (const auto* Game = GetWorld()->GetGameState<ADreyGameState>()) Game->ShowWound(End, bAcid);
+                if (Pain != EDreyPain::Silent)
+                    DreyAudio::PlayPain(GetWorld(), End, Pain == EDreyPain::Heavy);
                 bWoundShown = true;
             }
         }

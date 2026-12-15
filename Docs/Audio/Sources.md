@@ -1,12 +1,20 @@
 # Audio rights and sources
 
+## Industrial horror effects
+
+On 15 December 2026 Alastair's free ElevenLabs account generated 32 effects via CLI 1.18.0 using eleven_text_to_sound_v3, MP3 44.1 kHz at 128 kbps. Eight auditions and 24 additional calls used 2,103 credits in total according to the account counter. No retries or purchases. The [take manifest](../../Assets/Audio/ElevenLabs/takes.json) records prompts, durations, influence and loop settings. Keep source MP3s outside the build. [The renderer](../../Tools/Audio/industrial.py) cuts and layers the takes with original synthesis and CC0 contacts, metal, gravel, voice and impact material listed below. Game PCM is 48 kHz, 16 bit.
+
+Keep this build personal and non-commercial under the [ElevenLabs terms](https://elevenlabs.io/terms-of-use). Include [Audio-Credits.txt](Credits.txt) with the Windows build and credit elevenlabs.io in the title of any published free-plan material. Recheck permissions before wider distribution. The existing CC0 licences apply only to their respective recordings.
+
+## Earlier sources
+
 Blackpine audio, 13 December 2026. Total acquisition cost Â£0. The movement, weather and flight log passes reuse the same 49 waves. Rain and boot spray use filtered and retimed portions of Creek_Loop, which includes the three CC0 water loops credited below. The flight log reuses the original Bay_Loop. The original composition, synthesis, arrangements and edits are project work in [Tools/Audio](../../Tools/Audio). The procedural score predates the Suno mixes below. The rhythm layers include the wood recording below. Pulse uses only original oscillator sweeps and filtered noise. TurnBreath combines original filtered noise, reversed snarl and mouth grains. Blood, HeadBurst and Goo use the same CC0 materials listed below.
 
 ## Music for personal use
 
 Music generated with [Suno](https://suno.com/) by Alastair Scott on the free tier, supplied on 13 December 2026. Cost GBP 0. Keep the Suno credit with the game. Use these tracks only for this personal, non-commercial project under the [Suno terms](https://suno.com/terms). The CC0 permissions for the recordings below do not extend to this music. No model version was supplied.
 
-The private [source archive](../../Assets/Audio/Suno.zip) holds the six unmodified stereo Opus M4A downloads. Its SHA-256 is `ee86fb78666a8a1a1146c6459a1ac102566f6a9465309bcf9255c0d0ebdc62ab`. The duplicate MP3 encodings are unnecessary. The original name maps to A and the (1) download maps to B. Orbital lobby maps to Orbital, Blackpine combat to Blackpine and Extraction and Matriarch to Matriarch. [Preparation](../../Tools/Audio/music.py) trims the combat openings, balances levels and fades loop boundaries. Keep the archive and WAVs out of the package. Only cook the [SoundWaves](../../Content/Audio/Music).
+The [source archive](../../Assets/Audio/Suno.zip) holds the six unmodified stereo Opus M4A downloads. Its SHA-256 is `ee86fb78666a8a1a1146c6459a1ac102566f6a9465309bcf9255c0d0ebdc62ab`. The duplicate MP3 encodings are unnecessary. The original name maps to A and the (1) download maps to B. Orbital lobby maps to Orbital, Blackpine combat to Blackpine and Extraction and Matriarch to Matriarch. [Preparation](../../Tools/Audio/music.py) trims the combat openings, balances levels and fades loop boundaries. Keep the archive and WAVs out of the package. Only cook the [SoundWaves](../../Content/Audio/Music).
 
 ## Crew foley and the south gap
 

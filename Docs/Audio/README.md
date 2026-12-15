@@ -1,6 +1,20 @@
 # Blackpine audio
 
-The current build uses 85 SoundWaves, including 27 combat cues, seven crew reload cues and six Matriarch cues. The original auditions below document earlier mixes. The renderer sends preview-only cues to `Saved/Audio/Preview` so the importer sees only playable sounds. See [cleanup verification](../Integration/Cleanup.md).
+## Industrial horror pass, 15 December 2026
+
+Blackpine and Orbital use 105 SoundWaves. The 32 [ElevenLabs sources](../../Assets/Audio/ElevenLabs/takes.json) contributed to 53 replacements and 20 new cues. Music and the natural sounds around Pod Hollow remain unchanged. The [offline player](../../Saved/Audio/ElevenLabs-02/Listen.html) pairs each source with representative game clips. Its single sounds play in sequence, while the mutation preview follows the game clock.
+
+- Start in Orbital with music alone. Check the hatch and four-second descent, then walk through wet leaf litter and enter Station 09 to hear steel underfoot. The station shelter volume selects the surface. Toggle the torch, roll and listen for the harness.
+- Listen for the first crack at 1.4 seconds, tearing at 2.4, inhalation at 3.38 and lunge at 4.8. At the mill, simultaneous identical transformation sounds share one onset per listener within 100 ms. Both relays still sound during the turn.
+- Test all four roles with a second player. Firing uses individual shots. Roll during a reload to check the lock only plays on completion. A non-lethal first wound can play a positional animal cry, throttled under sustained fire. The existing body event plays a death voice that can finish after the actor disappears. Gore remains independent. Use matching game builds on all machines because the shot message now includes the wound voice.
+- Listen for a short local grunt after taking damage. At 1 to 25 HP the local helmet breath and heartbeat fade in. Heal, die or finish the mission to clear them. Confirm a successful medkit produces a click, hiss and lock.
+- Check the relay ratchet, rotating mill, core siren and docking latch. The Matriarch warning still starts at dock +24 seconds. The same take contributes to her three attack cues. Her death has its own longer call.
+
+UE 5.9 imported [73 changed waves](../../Saved/Audio/ElevenLabs-02/Import.log) and verified [all 105](../../Saved/Audio/Audio-Check-20261215-135505-15988.log). Both Win64 Development builds passed. The [solo test](../../Saved/Audio/ElevenLabs-02/Final/solo.log) used an offline audio device and accelerated parts of the encounters. The final 52.544 s recording peaked at -8.10 dBFS with no full-scale samples. In the four-role offline mix, Springheel, Bulwark and Gallnut warnings measured +12.1, +7.4 and +4.9 dB over the background in the 750 to 3600 Hz band. [Packaged Orbital](../../Saved/Audio/ElevenLabs-02/PackagedOrbital.log) and [packaged Blackpine](../../Saved/Audio/ElevenLabs-02/PackagedBlackpine.log) both launched with audio.
+
+A local [listen host](../../Saved/Audio/ElevenLabs-02/Coop/host.log) and [client](../../Saved/Audio/ElevenLabs-02/Coop/client.log) both logged the same Nibbler death event. The host logged all eight boot variants and all three hurt sounds. Orbital travel and reload confirmations also passed for [Medic](../../Saved/Audio/ElevenLabs-02/Roles/Medic.log), [Scout](../../Saved/Audio/ElevenLabs-02/Roles/Scout.log) and [Heavy](../../Saved/Audio/ElevenLabs-02/Roles/Heavy.log). A [Medic run](../../Saved/Audio/ElevenLabs-02/Heal/healing.log) confirmed the injector played and breathing faded out when healing from 20 to 80 HP. The tests used the offline mixer and local network. A four-person listening pass and a full live Matriarch kill remain to be checked.
+
+The following notes record earlier versions. Use the procedure at the end to reproduce the current pass.
 
 ## Hostile footsteps
 
@@ -171,19 +185,19 @@ The Phase 1 [rendered solo log](../../Saved/Integration/Phase1/View/solo.log) sh
 
 ## Reproduce
 
-PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. For just the six Matriarch assets use -MatriarchStage in place of -CombatStage. Neither staging option installs files in Drey.
+For just this pass, run `python -B Tools/Audio/industrial.py` with the existing WAVs. The older renderers produce intermediate sounds. Always finish rendering with the industrial pass before importing. Keep [the credits](Credits.txt) alongside the packaged executable.
+
+PowerShell at the project root with Python 3.12.6. Rendering overwrites generated WAVs and previews. Only run the last two commands during a coordinated editor slot. Import skips existing assets unless given -Refresh. Add -Refresh to the import and -CombatStage to both commands to import and verify only the combat palette in an isolated content-only project under Saved/Audio/CombatStage. For just the seven Matriarch assets use -MatriarchStage in place of -CombatStage. Neither staging option installs files in Drey.
 
 ~~~powershell
 python -m pip install --target Saved/Audio/lib numpy==2.5.5 scipy==1.18.1 imageio-ffmpeg==0.8.2
 python -B Tools/Audio/render.py
 python -B Tools/Audio/combat.py
-python -B Tools/Audio/combat_mix.py
-python -B Tools/Audio/springheel.py
 python -B Tools/Audio/music.py
-python -B Tools/Audio/queen.py
-python -B Tools/Audio/field.py
+python -B Tools/Audio/industrial.py
+python -B Tools/Audio/combat_mix.py
 python -B Tools/Audio/queen_mix.py
 python -B Tools/Audio/check.py
-powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Import
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Import -Refresh
 powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Audio/Import.ps1 Check
 ~~~
