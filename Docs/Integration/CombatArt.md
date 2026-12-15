@@ -17,7 +17,7 @@ All three packs were claimed at ?0 on 13 December 2026 through Fab in Epic Games
 
 ## Runtime
 
-The crew component uses the existing hand pose and slot colour. The visual props use their reference pose with collision disabled. The host still resolves damage. Each rendering machine uses the existing shot message and probes a short distance around the reported world hit to find its surface. This uses Blackpine's mesh names and hidden trunk colliders. Mixed materials on one merged mesh share one response. Unknown geometry uses the stone response. The Scout fan has a maximum of three trails and three world impacts per shot, with a separate wound effect on creature hits.
+The crew component uses the existing hand pose and slot colour. The visual props use their reference pose with collision disabled. The host still resolves damage. Each rendering machine uses the existing shot message and probes a short distance around the reported world hit to find its surface. This uses Blackpine's mesh names and hidden trunk colliders. Mixed materials on one merged mesh share one response. Unknown geometry uses the stone response. The Scout draws all 13 pellet trails beyond 30 cm from the muzzle. Each shot shows up to three world impacts and a separate wound burst on the first creature hit.
 
 ## Verification on 13 December 2026
 
@@ -27,3 +27,11 @@ The crew component uses the existing hand pose and slot colour. The visual props
 - The final Win64 Development [editor](../../Saved/Integration/CombatArt/EditorAttached.txt) and [game](../../Saved/Integration/CombatArt/GameAttached.txt) builds passed. The editor build still reports the engine Fab plugin's ToolsetRegistry dependency warning.
 - [Listen host](../../Saved/Integration/CombatArt/Attached/host.log) and [client](../../Saved/Integration/CombatArt/Attached/client.log) on loopback selected Heavy and Scout and travelled to Blackpine. Both recorded all ten Scout flashes. The client recorded 33 Heavy flashes before its scripted exit. The host continued firing after the client left. [The side view](../../Saved/Integration/CombatArt/Attached/Host812.png) shows the Scout flash aligned with the raised prop. Both processes exited normally with no logged errors. An earlier run had an editor HTTP port conflict, resolved by giving the test processes separate ports.
 - Scope is editor games on one PC. Four-player performance, a packaged build, remote machines and Steam remain untested. The presentation uses static reference poses for the props. Their internal pieces have no independent animation.
+
+## Creature wounds, 15 December 2026
+
+The host sends the remaining health fraction and the latest impact relative to the creature. Each viewer projects that line through the nearest bone into the rest pose and retains up to three marks. A Scout shell leaves one mark per victim, favouring head hits. A grazed hit sphere can miss the visible mesh. Rapid hits between network updates can share a mark. Late arrivals see the current stain and the latest mark.
+
+As health falls, irregular wet patches spread across both the skin and the close-up guard hairs. The final mark travels with the death cue and the ragdoll and resting body inherit the stains. The Matriarch stays relevant to all clients and uses her full health at spawn as the denominator.
+
+The [UE 5.9 material pass](../../Saved/Integration/Wounds/coat1.log) compiled and saved all five enemy coats and the shared guard hair material. To rebuild, run [build_wounds.py](../../Tools/Effects/build_wounds.py) with the PythonScript commandlet and `-AllowCommandletRendering -RenderOffscreen` after any coat or hair reimport. For a visual check, hit a Bulwark in several places with the torch on, watch it turn, then compare the resting body on both host and client. Toggle `Drey.Fur 0` and `Drey.Fur 1` at close range to check both layers.

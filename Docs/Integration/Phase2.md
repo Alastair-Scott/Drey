@@ -9,7 +9,17 @@ Use the [Windows launch instructions](README.md) for Orbital solo or a listen ho
 3. Take the service exit and follow the route to Freight Pad. Only the carrier can dock the core at the red mast. Press E and defend for 180 seconds. The shuttle descends in the last eight seconds. Once it lands, E at the touchdown centre extracts the squad. The [flight log](BlackpineNight.md) now runs for 18 seconds before the server returns everyone to Orbital.
 4. When the Matriarch actually spawns, the bonus appears for everyone. Her death completes it for the whole squad. Leaving her alive does not delay arrival or block boarding.
 
-A fallen player returns after three seconds at Pod Hollow, the mill after the first reset, the station after pickup or the pad after docking. There is a brief grace period after a hit and after respawn. A full wipe after docking loses the mission.
+A fallen player drops the core, ragdolls and spectates a living teammate after a soft fade from the edges to the centre. Use Fire and Focus to cycle forward and back. Any living teammate within 2.5 m with a clear line of sight can hold Interact for three seconds. Releasing early, rolling or moving out of reach cancels the revive. Tap Interact to use an objective beside a fallen player.
+
+A revive restores 25 HP, preserves the magazine and gives three seconds of protection. Regeneration starts ten seconds after a revive or the last hit and restores 5 HP per second. If everyone falls before docking, the squad returns to the last checkpoint together after three seconds. This also covers solo play. A full wipe after docking loses the mission.
+
+## Recovery checks
+
+Win64 Development builds passed for [DreyEditor](../../Saved/Integration/Rescue/DreyEditor.log) and [Drey](../../Saved/Integration/Rescue/Drey.log) after removing the temporary staging commands. The [early](../../Saved/Integration/Rescue/Fade/Early.png), [middle](../../Saved/Integration/Rescue/Fade/Half.png) and [late](../../Saved/Integration/Rescue/Fade/Late.png) frames show the fall and gradual loss of vision.
+
+In a [three-player listen game](../../Saved/Integration/Rescue/Multi/host.log), drop a teammate, release Interact halfway through and restart the hold. The [first attempt](../../Saved/Integration/Rescue/Multi/Revive.png) cancelled. The second restored 25 HP. The [client](../../Saved/Integration/Rescue/Multi/peer1.log) followed both living suits, returned to its own view and resumed regeneration. The subsequent full wipe brought all three back together. [Solo movement](../../Saved/Integration/Rescue/Move/solo.log) reached 500 cm/s backwards and 800 cm/s forwards.
+
+The [Scout](../../Saved/Integration/Rescue/Inspect/solo.log) fired 13 rays. Compare the [first impact](../../Saved/Integration/Rescue/Inspect/Coat.png) with the [wounded coat during reload](../../Saved/Integration/Rescue/Inspect/Reload.png). The [pad test](../../Saved/Integration/Rescue/Pad/solo.log) set the clock past arrival and cleared surviving packs to expose the next release. New packs arrived at 181, 197, 205 and 209 seconds, then stopped after the kill. These are editor checks with staged damage and placement. A normal co-op run is still needed to judge difficulty.
 
 ## Implementation
 

@@ -1,6 +1,6 @@
 # Matriarch at Freight Pad
 
-The Matriarch roars from the south 24 seconds after docking. At 30 seconds she charges straight into the arena with two Nibblers per pilot. One Springheel joins her for one or two pilots, and two for three or four. If players cover the gap, the escort tries wider approaches within the live limits. The hold lasts 180 seconds. She has 13,200 HP for each connected pilot at spawn. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. She commits to a target at the warning. Her swipe direction locks immediately. Later charges and brood volleys track that player. The boss bonus remains optional, credits the squad, and never delays boarding.
+The Matriarch roars from the south 24 seconds after docking. At 30 seconds she charges straight into the arena with two Nibblers per pilot. One Springheel joins her for one or two pilots, and two for three or four. If players cover the gap, the escort tries wider approaches within the live limits. Boarding opens after 180 seconds. If she is still alive, perimeter packs and brood volleys continue until the squad kills her, boards or wipes. If she dies early, the ordinary hold still lasts 180 seconds. She has 13,200 HP for each connected pilot at spawn. She walks upright and normally pursues the nearest living player. If a teammate stands farther away and a ranged move is ready, she can turn to face them instead. She commits to a target at the warning. Her swipe direction locks immediately. Later charges and brood volleys track that player. The boss bonus remains optional, credits the squad, and never delays boarding.
 
 | Move | What to watch and listen for | How to avoid it |
 | --- | --- | --- |
@@ -10,7 +10,11 @@ The Matriarch roars from the south 24 seconds after docking. At 30 seconds she c
 
 The [five clips](../Assets/Matriarch.md) include a breathing idle and a two-footed walk. The [server](../../Source/Drey/DreyHeavy.cpp) chooses the action and replicates its start time. [Animation](../../Source/Drey/Brood/HeavyVisualComponent.cpp) and [audio](../Audio/README.md) follow that clock. A swipe costs 35 health and a charge costs 45. She starts a swipe within 5.2 m, a charge at 7.5 to 18 m and a brood attack at 7 to 26 m. Charge speed is 12 m/s for up to 1.5 s. Both she and the Bulwark predict half the travel time, capped at 0.5 s. They hold their heading for the final 0.18 s of the warning before steering during the rush. Springheels still predict their full 0.76 s flight at takeoff. The minimum intervals between charge warnings and between brood warnings are 10 and 13 seconds respectively. A brood volley takes priority over a charge when both are available.
 
-The [encounter director](../Blackpine/Encounters.md#matriarch-brood) limits volleys to two, three, four or five animals according to living crew and available brood slots. Up to two volleys can be alive at once in addition to a full wave. One remaining slot allows a single Nibbler. No slots means no roar. A blocked trajectory, invalid landing or elapsed extraction timer can cancel individual launches. Once she has fired, the Nibblers survive their parent.
+The [encounter director](../Blackpine/Encounters.md#matriarch-brood) limits volleys to two, three, four or five animals according to living crew and available brood slots. Up to two volleys can be alive at once in addition to a full wave. One remaining slot allows a single Nibbler. No slots means no roar. A blocked trajectory, invalid landing or full brood roster can cancel individual launches. Once she has fired, the Nibblers survive their parent.
+
+## Boarding check on 15 December 2026
+
+Offline checks covered one to four players and up to 44 live Nibblers. With the last wave budget spent, ship arrival still allowed packs within the live cap while the Matriarch remained active. For a live check, clear ordinary enemies after +180 s and watch the host log for more pad packs. Kill her and check that releases stop, then repeat and board with her alive.
 
 ## Charge and brood checks on 15 December 2026
 

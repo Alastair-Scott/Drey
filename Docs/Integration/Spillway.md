@@ -8,7 +8,7 @@ Both approaches lead to the same yard. Relay A is on the northwest edge. B is ju
 | Two | 14 s |
 | Three or four | 8 s |
 
-The first press fixes the deadline for that attempt, excluding spectators. Repeat presses on the same switch do nothing. If time runs out, both switch lamps come back on, the mill checkpoint stays active and the squad can retry from either side. A late press can start the next attempt. Respawning takes three seconds as before.
+The first press fixes the deadline for that attempt, excluding spectators. Repeat presses on the same switch do nothing. If time runs out, both switch lamps come back on, the mill checkpoint stays active and the squad can retry from either side. A late press can start the next attempt. Hold Interact beside a fallen teammate for three seconds to revive them. A full wipe here returns the crew to the checkpoint.
 
 The second press starts the 60-second descent. Both 19 m leaves rotate from 68 degrees to level. The [host](../../Source/Drey/DreySpillway.cpp) controls the deadline and opens the crossing. Clients derive the pose and HUD countdown from server time. The invisible barrier covers the deck, river and banks and blocks pawns only. The archive and east-bank encounters also require the open state. The crossing stays open once the leaves meet.
 

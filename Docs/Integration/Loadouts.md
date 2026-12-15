@@ -5,24 +5,26 @@ Press **L** on the Orbital chart or in the bay. Click a role or press **1** thro
 | Key | Role | In Blackpine |
 | --- | --- | --- |
 | 1 | Lead | Burst rifle. A tap completes three pulses. |
-| 2 | Scout | Shotgun. A short, wide fan hits several creatures together. |
+| 2 | Scout | Shotgun. A tight group of 13 pellets can hit several creatures together. |
 | 3 | Heavy | Heavy MG. Holding fire increases the cadence over the first 0.65 seconds. |
 | 4 | Medic | Pulse carbine and **Q** for a medkit. |
 
-Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls the shot kick. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can hit several creatures. Only the portion that hits a head gets the critical multiplier.
+Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls the shot kick. Sprinting keeps its forward and strafe speed. Moving backwards, including diagonally, caps speed at a walk. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can hit several creatures. Only the portion that hits a head gets the critical multiplier.
 
 ## Magazines and damage
 
-Press **R** once to reload. Empty magazines reload automatically and reserves are unlimited. The lower right counter shows loaded rounds and capacity. The gold bar tracks reload progress. A roll interrupts the action. Respawning restores a full magazine.
+Press **R** once to reload. Empty magazines reload automatically and reserves are unlimited. The ammo counter shows loaded rounds and capacity. White icons represent loaded rounds and outlines show spent rounds. Watch the bar beside the reticle for reload progress. A roll interrupts the action.
 
 | Role | Capacity | Reload | Body damage |
 | --- | ---: | --- | ---: |
 | Lead | 30 | 1.8 s | 22 per pulse |
-| Scout | 8 | 0.5 s per shell, fire to interrupt | Up to 130 |
+| Scout | 8 | 1.5 s for the first shell from empty, then 0.5 s each | Up to 180 |
 | Heavy | 90 | 4.2 s, retains the halfway point after a roll until firing | 18 |
 | Medic | 24 | 1.3 s | 18 |
 
-Scout damage falls from full through 6 m to half at 12 m, one fifth at 20 m and zero at 27 m. A centred hit contributes 40 points up close. Twelve outer traces share the other 90 before rounding per creature. Critical hits deal double damage, or 1.5 times against the Matriarch. The flight log excludes overkill.
+The Scout fan starts at the pilot's depth along the crosshair. Its outer radius is about 31 cm at 6 m. Each pellet deals full damage through 30 m from the suit. The centre contributes 36, four inner pellets contribute 18 each and eight outer pellets contribute 9 each. From 30 to 60 m, each pellet's damage drops linearly to five sixths of its starting value, then stays there to the 80 m limit. Spread determines how many pellets land. The host rounds the total per creature. Critical hits deal double damage, or 1.5 times against the Matriarch. The flight log excludes overkill.
+
+Scout fires once every 0.78 s while loaded. A manual top-up waits for the remaining shot cooldown before adding a shell. Firing interrupts a top-up if a shell is available. Holding fire from empty waits 1.5 s for each new shot. Release fire to keep loading at 0.5 s per additional shell.
 
 | Enemy | HP | Damage to players |
 | --- | ---: | --- |
@@ -34,9 +36,11 @@ Scout damage falls from full through 6 m to half at 12 m, one fifth at 20 m and 
 
 The reference rate is 110 sustained body damage per second per player with reloads. At that rate one player needs 30 seconds for a Bulwark and the full squad needs 120 seconds for the Matriarch. Role, distance, accuracy and time spent on other enemies change the result.
 
-Players have 100 HP and 0.6 s protection after taking damage. A carried wall collision is part of the same charge. Rolling breaks the carry. Squirrels in the clearing stay harmless.
+Players have 100 HP and 0.6 s protection after taking damage. After 10 seconds without damage they recover 5 HP per second. A carried wall collision is part of the same charge. Rolling breaks the carry. Squirrels in the clearing stay harmless.
 
 ## Medic and crew
+
+While down, cycle living teammates with **Fire** and **Focus** (left and right mouse by default). Hold **Interact** (default **E**) beside a fallen teammate for 3 seconds to revive them. Any role can do this. They return with 25 HP, keep their remaining ammo and must wait 10 seconds for regeneration. A full wipe before docking returns the team to a checkpoint with full magazines. A full wipe after docking ends the mission.
 
 The Medic HUD shows the selected injured teammate and their health. Face a living ally within 12 m with a clear line of sight. Inside 3 m a teammate can also be behind you. **Q** restores up to 60 HP, capped at 100. Only a successful heal starts the 18 second cooldown. Solo Medics can heal themselves. The kit does not revive a fallen player.
 
@@ -55,15 +59,21 @@ The [lobby](../Orbital/README.md) and mission use the same four 3D suits. Your s
 - At Freight Pad a [Gallnut](../../Saved/Integration/Phase10/ArtFinal/solo.log) warned from 25 m. Closing to 12.3 m made it retreat to 18.3 m. See the [cheek warning](../../Saved/Integration/Phase10/ArtFinal/Cheeks.png), [projectile](../../Saved/Integration/Phase10/ArtFinal/Glob.png) and [pool](../../Saved/Integration/Phase10/ArtFinal/Pool.png).
 - The [crowd test](../../Saved/Integration/Phase10/StressFinal/solo.log) recorded 56 Nibbler deaths, six bodies still simulating and 48 retained in total. The Matriarch settled after 3.03 s. The count stayed at 48. Read [fallen creature limits](../Assets/FallenBrood.md) for the local simulation and late joins.
 
+## Scout tuning check on 15 December 2026
+
+In a staged solo game, [centred body shots](../../Saved/Integration/ScoutBalance/Centred/solo.log) on a stationary Matriarch dealt 180 at 15 m, 165 at 45 m and 90 at 60, 62 and 79.9 m. At 80.1 and 81 m they missed. Across the 62 m Freight Pad deck, the centre and four inner pellets contribute 108 before falloff and 90 afterwards. The outer ring misses the body. A [different angle](../../Saved/Integration/ScoutBalance/Limit/solo.log) gave 180 at 30 m and 101 at 60 and 62 m with a critical hit in each long shot.
+
+Holding fire through an empty magazine produced shots at 14.6, 16.1 and 17.6 s. Releasing fire let the first shell load at 19.1 s and the remaining seven at 0.5 s intervals. A manual top-up after firing at 24.433 s finished at 25.713 s, including the 0.78 s cooldown.
+
 ## Magazine and encounter checks
 
 UE 5.9 Win64 Development, 13 December 2026. The following links point to local test outputs under Saved.
 
-- [Lead](../../Saved/Integration/Phase9/Lead/solo.log) finished a burst before honouring R, then reloaded in 1.8 seconds. [Scout](../../Saved/Integration/Phase9/ScoutFinal/solo.log) loaded one shell in 0.5 seconds, fired during the next cycle, stopped refilling at five, then reached eight after another press. Holding fire at empty maintained cadence. [Heavy](../../Saved/Integration/Phase9/Heavy/solo.log) interrupted a 4.2 second reload after halfway with a roll and resumed for 2.1 seconds. [Medic](../../Saved/Integration/Phase9/Medic/solo.log) restored 24 rounds after 1.3 seconds. All four automatically reloaded at zero.
+- [Lead](../../Saved/Integration/Phase9/Lead/solo.log) finished a burst before honouring R, then reloaded in 1.8 seconds. [Scout](../../Saved/Integration/Phase9/ScoutFinal/solo.log) loaded one shell in 0.5 seconds, fired during the next cycle, stopped refilling at five, then reached eight after another press. This earlier build still maintained cadence when empty. [Heavy](../../Saved/Integration/Phase9/Heavy/solo.log) interrupted a 4.2 second reload after halfway with a roll and resumed for 2.1 seconds. [Medic](../../Saved/Integration/Phase9/Medic/solo.log) restored 24 rounds after 1.3 seconds. All four automatically reloaded at zero.
 - The [host](../../Saved/Integration/Phase9/Network/host.log) and [client](../../Saved/Integration/Phase9/Network/peer.log) agreed on all four reload deadlines. The client received its own spent rounds and saw the Lead reload deadline. See the [client keybinds](../../Saved/Integration/Phase9/Network/Keys.png) and [reload HUD](../../Saved/Integration/Phase9/CreekFinal/Reload.png).
 - Using Drey.PlaceCrew at the reveal and the three sites, [Ridge](../../Saved/Integration/Phase9/Ridge/solo.log) released 4, 5 and 5 Nibblers. [Creek](../../Saved/Integration/Phase9/CreekFinal/solo.log) released 4, 6 and 6. Both added a Springheel at the last site. Each test cleared survivors between sites to check fresh groups. Pack sizes vary with cover and surviving enemies.
 - With the second player about 15 m back, the first [two-player check](../../Saved/Integration/Phase9/Pair/host.log) found too few concealed spots. The earlier rear spawn fallback, now retired, produced 5, 7 and 7 Nibblers plus the last Springheel on the [repeat run](../../Saved/Integration/Phase9/Pair2/host.log). The [client](../../Saved/Integration/Phase9/Pair2/peer.log) saw the original reveal plus five, then seven and seven after the scripted clears. The host quit before the client, which logged the expected closed connection.
-- A standalone arithmetic check of the Scout curve confirmed nonincreasing damage at each centimetre through 28 m and the five specified distance values. This does not measure how many traces hit a moving target.
+- A standalone arithmetic check of the previous Scout curve confirmed nonincreasing damage at each centimetre through 28 m and the five specified distance values. This does not measure how many traces hit a moving target.
 - With the [new environment](../Blackpine/Weather.md), an offscreen 1280 by 720 Creek run recorded median GPU times of 4.63, 4.81 and 4.28 ms in the three short pack samples. A [climb view](../../Saved/Integration/Phase9/CreekFinal/Mist2.png) and the [lowered bridge](../../Saved/Integration/Phase9/CreekFinal/Falls.png) show the suit light. A 39.64 second offline mix peaked at -9.07 dBFS with no full-scale samples.
 
 These are scripted local checks. Four-player difficulty, sustained boss damage under pressure and remote Steam latency still need playtesting.

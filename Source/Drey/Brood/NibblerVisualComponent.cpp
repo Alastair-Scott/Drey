@@ -216,8 +216,14 @@ FVector UNibblerVisualComponent::GetHeadLocation() const
     return GetOwner()->GetActorTransform().TransformPosition(FVector(28, 0, 7));
 }
 
-void UNibblerVisualComponent::LeaveBody()
+void UNibblerVisualComponent::ApplyWound(const FDreyWound& Wound)
 {
+    Motion.ApplyWound(Mutant, Wound);
+}
+
+void UNibblerVisualComponent::LeaveBody(const FDreyWound& FinalWound)
+{
+    ApplyWound(FinalWound);
     // The two rigs have different topology. Leave one intact skin even mid-reveal.
     const bool bMutated = Mutant && Mutant->IsVisible() && (!Base->IsVisible() || LastRadius >= 30.f);
     ABroodBody::Drop(bMutated ? Mutant.Get() : Base.Get(), bMutated ? 76.f : 0.f);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Brood/BroodMotion.h"
 #include "Engine/HitResult.h"
 #include "GameFramework/Character.h"
 #include "DreyHeavy.generated.h"
@@ -88,14 +89,18 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     FVector HeadLocation() const;
     EDreyQueenAction GetQueenAction() const { return Move.QueenAction; }
-    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage);
+    float HealthFraction() const { return Wound.Remaining; }
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction);
 
     UPROPERTY(ReplicatedUsing=ConfigureBody)
     EDreyHeavyKind Kind = EDreyHeavyKind::Springheel;
 
 private:
     UFUNCTION(NetMulticast, Reliable)
-    void LeaveBody();
+    void LeaveBody(FDreyWound FinalWound);
+
+    UPROPERTY(Replicated)
+    FDreyWound Wound;
 
     UFUNCTION()
     void ConfigureBody();

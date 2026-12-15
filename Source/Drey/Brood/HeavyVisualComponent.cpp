@@ -19,9 +19,9 @@ namespace
     bool CoversCamera(const ADreyHeavy& Body)
     {
         const APlayerController* Player = Body.GetWorld()->GetFirstPlayerController();
-        if (!Player || !Player->PlayerCameraManager || !Player->GetPawn()) return false;
+        if (!Player || !Player->PlayerCameraManager || !Player->GetViewTarget()) return false;
         const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
-        const FVector ToPawn = Player->GetPawn()->GetActorLocation() - Eye;
+        const FVector ToPawn = Player->GetViewTarget()->GetActorLocation() - Eye;
         const FVector Offset = Body.GetActorLocation() - Eye;
         if (FVector::DotProduct(Offset, ToPawn) >= ToPawn.SizeSquared()) return false;
         const UCapsuleComponent* Capsule = Body.GetCapsuleComponent();
@@ -163,8 +163,14 @@ FVector UHeavyVisualComponent::GetMouthLocation() const
     return Fallback;
 }
 
-void UHeavyVisualComponent::LeaveBody()
+void UHeavyVisualComponent::ApplyWound(const FDreyWound& Wound)
 {
+    Motion.ApplyWound(Skin, Wound);
+}
+
+void UHeavyVisualComponent::LeaveBody(const FDreyWound& FinalWound)
+{
+    ApplyWound(FinalWound);
     ABroodBody::Drop(Skin);
 }
 

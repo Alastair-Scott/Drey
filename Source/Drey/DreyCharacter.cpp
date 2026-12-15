@@ -29,8 +29,20 @@ namespace
     constexpr float RollCooldown = 1.1f;
 }
 
-ADreyCharacter::ADreyCharacter()
+float UDreyCharacterMovement::GetMaxSpeed() const
 {
+    // Use the current move on both the predicting client and the host. Keep strafe sprint.
+    const float Speed = Super::GetMaxSpeed();
+    if (Speed > WalkSpeed && CharacterOwner &&
+        FVector::DotProduct(Acceleration, CharacterOwner->GetActorForwardVector()) < -1.)
+        return WalkSpeed;
+    return Speed;
+}
+
+ADreyCharacter::ADreyCharacter(const FObjectInitializer& Initializer)
+    : Super(Initializer.SetDefaultSubobjectClass<UDreyCharacterMovement>(CharacterMovementComponentName))
+{
+    bAlwaysRelevant = true; // All four suits are potential spectator cameras and revive targets.
     GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
     bUseControllerRotationYaw = true;
     GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -93,6 +105,7 @@ void ADreyCharacter::BeginPlay()
 {
     Super::BeginPlay();
     if (GetNetMode() == NM_DedicatedServer) return;
+    if (!IsAlive()) SetDowned(true);
 
     // WindForce needs ChaosNiagara, which registers after the character defaults load.
     Flashes = {
@@ -125,6 +138,7 @@ void ADreyCharacter::BeginPlay()
 void ADreyCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (HasAuthority() && (Health < 100 || ReviveEnds > 0)) UpdateRecovery();
     if (HasAuthority() && (bTriggerHeld || BurstLeft || bScoutQueued || ReloadEndAt > 0)) UpdateFire();
     if (GetNetMode() == NM_DedicatedServer)
     {
@@ -217,7 +231,8 @@ void ADreyCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("Reload"), IE_Pressed, this, &ADreyCharacter::ServerReload);
     Input->BindAction(TEXT("Medkit"), IE_Pressed, this, &ADreyCharacter::ServerMedkit);
     Input->BindAction(TEXT("Torch"), IE_Pressed, this, &ADreyCharacter::ServerToggleTorch);
-    Input->BindAction(TEXT("Interact"), IE_Pressed, this, &ADreyCharacter::ServerInteract);
+    Input->BindAction(TEXT("Interact"), IE_Pressed, this, &ADreyCharacter::InteractPressed);
+    Input->BindAction(TEXT("Interact"), IE_Released, this, &ADreyCharacter::InteractReleased);
     Input->BindAction(TEXT("Focus"), IE_Pressed, this, &ADreyCharacter::Focus);
     Input->BindAction(TEXT("Focus"), IE_Released, this, &ADreyCharacter::ReleaseFocus);
     Input->BindAction(TEXT("Fire"), IE_Pressed, this, &ADreyCharacter::StartFire);
@@ -234,6 +249,7 @@ void ADreyCharacter::OpenSettings()
     auto* PC = Cast<APlayerController>(Controller);
     if (!PC || !PC->IsLocalController() || UDreySettings::IsOpen(PC)) return;
     StopFire();
+    InteractReleased();
     StopSprint();
     StopJumping();
     ReleaseFocus();
@@ -322,6 +338,7 @@ void ADreyCharacter::ServerRoll_Implementation(FVector_NetQuantizeNormal Directi
     {
         return;
     }
+    CancelRevive();
     CancelReload();
     bScoutQueued = false;
     DodgeUntil = Now + DodgeDuration;
@@ -360,23 +377,19 @@ void ADreyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADreyCharacter, Health);
+    DOREPLIFETIME(ADreyCharacter, ReviveTarget);
+    DOREPLIFETIME(ADreyCharacter, ReviveEnds);
     DOREPLIFETIME(ADreyCharacter, ReloadEndAt);
+    DOREPLIFETIME(ADreyCharacter, ReloadDuration);
     DOREPLIFETIME_CONDITION(ADreyCharacter, Spent, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(ADreyCharacter, MedkitReadyAt, COND_OwnerOnly);
     DOREPLIFETIME(ADreyCharacter, bTorchEnabled);
 }
 
-void ADreyCharacter::ServerInteract_Implementation()
-{
-    if (auto* Game = GetWorld()->GetGameState<ADreyGameState>())
-    {
-        Game->Interact(this);
-    }
-}
-
 void ADreyCharacter::UnPossessed()
 {
     ResetFire();
+    CancelRevive();
     Super::UnPossessed();
     if (auto* Game = GetWorld()->GetGameState<ADreyGameState>(); Game && !GetWorld()->bIsTearingDown)
     {
@@ -405,36 +418,36 @@ void ADreyCharacter::Hurt(int32 Damage, bool bCarriedImpact)
     const int32 Previous = Health;
     Health = FMath::Max(0, Health - Damage);
     ProtectedUntil = GetWorld()->GetTimeSeconds() + 0.6;
+    NextRegen = GetWorld()->GetTimeSeconds() + 10.;
     OnRep_Health(Previous);
     ForceNetUpdate();
     if (!IsAlive())
     {
         Game->DropCore(this);
         Game->CheckCrew();
-        GetCharacterMovement()->DisableMovement();
-        GetWorldTimerManager().SetTimer(RespawnTimer, this, &ADreyCharacter::Respawn, 3.f);
     }
 }
 
 void ADreyCharacter::OnRep_Health(int32 Previous)
 {
-    UE_LOG(LogTemp, Display, TEXT("Drey %s health=%d"), *GetName(), Health);
     if (Health < Previous)
     {
         LastHurt = GetWorld()->GetTimeSeconds();
+        if (IsLocallyControlled()) DreyAudio::PlayHurt(GetWorld());
     }
-    if (!IsAlive())
-    {
-        ResetFire();
-        StopSprint();
-        ReleaseFocus();
-    }
+    if (IsAlive() != (Previous > 0)) SetDowned(!IsAlive());
+}
+
+void ADreyCharacter::ScheduleCheckpoint()
+{
+    if (!GetWorldTimerManager().IsTimerActive(RespawnTimer))
+        GetWorldTimerManager().SetTimer(RespawnTimer, this, &ADreyCharacter::Respawn, 3.f);
 }
 
 void ADreyCharacter::Respawn()
 {
     auto* Game = GetWorld()->GetGameState<ADreyGameState>();
-    if (!Game || Game->Finished() || !Controller)
+    if (!Game || Game->Finished() || !Controller || IsAlive())
     {
         return;
     }
@@ -462,21 +475,19 @@ void ADreyCharacter::Respawn()
         return;
     }
     Controller->ClientSetRotation(GetActorRotation(), true);
-    ProtectedUntil = GetWorld()->GetTimeSeconds() + 3;
-    GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     Spent = 0;
-    Health = 100;
-    OnRep_Health(0);
-    ForceNetUpdate();
+    StandUp(100);
 }
 
 void ADreyCharacter::Focus()
 {
-    if (IsAlive())
+    if (!IsAlive())
     {
-        Crew->SetFocused(true);
-        bFocused = true;
+        ServerCycleCamera(false);
+        return;
     }
+    Crew->SetFocused(true);
+    bFocused = true;
 }
 
 void ADreyCharacter::ReleaseFocus()

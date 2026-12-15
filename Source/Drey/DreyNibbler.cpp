@@ -113,6 +113,7 @@ void ADreyNibbler::Landed(const FHitResult& Hit)
 void ADreyNibbler::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADreyNibbler, Wound);
     DOREPLIFETIME(ADreyNibbler, State);
 }
 
@@ -349,6 +350,7 @@ void ADreyNibbler::Tick(float DeltaSeconds)
         {
             Visual->UpdatePose(State.Phase, Elapsed);
         }
+        Visual->ApplyWound(Wound);
         DreyAudio::UpdateNibbler(this, State.Phase, Elapsed);
     }
 }
@@ -358,13 +360,15 @@ FVector ADreyNibbler::HeadLocation() const
     return Visual->GetHeadLocation();
 }
 
-void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage)
+void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction)
 {
     if (!HasAuthority() || !IsHostile() || Health <= 0 || Damage <= 0)
     {
         return;
     }
     Health -= Damage;
+    Wound.Record(*this, ImpactPoint, Direction, float(Health) / MaxHealth);
+    ForceNetUpdate();
     if (Health <= 0)
     {
         if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
@@ -375,16 +379,16 @@ void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Dam
         {
             Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, false);
         }
-        LeaveBody();
+        LeaveBody(Wound);
         Destroy();
     }
 }
 
-void ADreyNibbler::LeaveBody_Implementation()
+void ADreyNibbler::LeaveBody_Implementation(FDreyWound FinalWound)
 {
     if (GetNetMode() != NM_DedicatedServer)
     {
         DreyAudio::PlayDeathCall(this);
-        Visual->LeaveBody();
+        Visual->LeaveBody(FinalWound);
     }
 }

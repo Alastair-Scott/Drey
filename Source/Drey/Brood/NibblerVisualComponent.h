@@ -19,7 +19,8 @@ class DREY_API UNibblerVisualComponent : public UActorComponent
 public:
     UNibblerVisualComponent();
     void UpdatePose(EDreyNibblerPhase Phase, float Elapsed);
-    void LeaveBody();
+    void ApplyWound(const FDreyWound& Wound);
+    void LeaveBody(const FDreyWound& FinalWound);
     FVector GetHeadLocation() const;
 
 protected:

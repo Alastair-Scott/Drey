@@ -60,7 +60,7 @@ void ADreyGameState::UpdateRain()
         return;
     }
     const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
-    const FVector Position = PC->GetPawn() ? PC->GetPawn()->GetActorLocation() : Eye;
+    const FVector Position = PC->GetViewTarget() ? PC->GetViewTarget()->GetActorLocation() : Eye;
     const bool Outside = !Finished() && DreyAudio::StationShelter(Position) < .5f;
     if (Rain->IsVisible() != Outside)
     {

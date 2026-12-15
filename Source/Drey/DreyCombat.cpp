@@ -36,15 +36,17 @@ namespace
         float BodyRadius;
         double Damage = 0;
         bool bCritical = false;
+        FVector Impact = FVector::ZeroVector;
+        FVector Direction = FVector::ZeroVector;
     };
 
-    // Distance from the suit, independent of the third-person camera boom.
-    double ScoutFalloff(double Cm)
+    constexpr double ShotRange = 8000.;
+    constexpr float ScoutEmptyReload = 1.5f;
+
+    double ScoutFalloff(double DistanceCm)
     {
-        if (Cm <= 600) return 1.;
-        if (Cm <= 1200) return 1. - (Cm - 600) / 1200.;
-        if (Cm <= 2000) return .5 - .3 * (Cm - 1200) / 800.;
-        return FMath::Max(0., (2700. - Cm) / 3500.);
+        // At 60 m the centre and inner ring contribute 108 before falloff, 90 after.
+        return FMath::GetMappedRangeValueClamped(FVector2D(3000., 6000.), FVector2D(1., 5. / 6.), DistanceCm);
     }
 
     // A central pulse, then two staggered rings. Keep the centre aligned with the crosshair.
@@ -56,7 +58,7 @@ namespace
         const double Angle = (Index - 1) * (Inner ? UE_HALF_PI : UE_PI / 4.) + (Inner ? 0. : UE_PI / 8.);
         const FVector Offset = View.GetUnitAxis(EAxis::Y) * FMath::Cos(Angle) +
             View.GetUnitAxis(EAxis::Z) * FMath::Sin(Angle);
-        return (Forward + Offset * (Inner ? .048 : .105)).GetSafeNormal();
+        return (Forward + Offset * (Inner ? .025 : .052)).GetSafeNormal();
     }
 }
 
@@ -67,7 +69,12 @@ EDreyLoadout ADreyCharacter::GetLoadout() const
 
 void ADreyCharacter::StartFire()
 {
-    if (!Controller || !IsAlive()) return;
+    if (!IsAlive())
+    {
+        ServerCycleCamera(true);
+        return;
+    }
+    if (!Controller) return;
     if (!HasAuthority() && Ammo() > 0 && GetWorld()->GetTimeSeconds() >= RollEnds &&
         (ReloadEndAt == 0 || GetLoadout() == EDreyLoadout::Scout))
     {
@@ -102,11 +109,10 @@ void ADreyCharacter::ServerTrigger_Implementation(bool bPressed, FVector_NetQuan
 
 float ADreyCharacter::ReloadProgress() const
 {
-    if (ReloadEndAt <= 0) return -1.f;
+    if (ReloadEndAt <= 0 || ReloadDuration <= 0) return -1.f;
     const auto* Game = GetWorld()->GetGameState<ADreyGameState>();
     if (!Game) return -1.f;
-    return FMath::Clamp(1. - (ReloadEndAt - Game->GetServerWorldTimeSeconds()) /
-        DreyKit::Magazine(GetLoadout()).ReloadSeconds, 0., 1.);
+    return FMath::Clamp(1. - (ReloadEndAt - Game->GetServerWorldTimeSeconds()) / ReloadDuration, 0., 1.);
 }
 
 void ADreyCharacter::ServerReload_Implementation()
@@ -127,8 +133,14 @@ void ADreyCharacter::ServerReload_Implementation()
 void ADreyCharacter::StartReload()
 {
     const auto Kit = GetLoadout();
-    const double Duration = DreyKit::Magazine(Kit).ReloadSeconds;
-    ReloadEndAt = GetWorld()->GetTimeSeconds() + (bHeavyCheckpoint ? Duration * .5 : Duration);
+    const double Now = GetWorld()->GetTimeSeconds();
+    ReloadDuration = DreyKit::Magazine(Kit).ReloadSeconds;
+    if (Kit == EDreyLoadout::Scout)
+    {
+        // A top-up cannot fit inside the last shot's cooldown. Empty gets a longer first cycle.
+        ReloadDuration = Ammo() ? ReloadDuration + float(FMath::Max(0., NextShot - Now)) : ScoutEmptyReload;
+    }
+    ReloadEndAt = Now + (bHeavyCheckpoint ? ReloadDuration * .5 : ReloadDuration);
     UE_LOG(LogTemp, Verbose, TEXT("Drey reload %s %s ammo=%d until=%.3f"),
         *GetName(), DreyKit::Role(Kit), Ammo(), ReloadEndAt);
     ShowReload(false);
@@ -241,6 +253,15 @@ void ADreyCharacter::Fire(FVector Aim)
         Start = Block.Location;
     }
 
+    const bool bFan = Kit == EDreyLoadout::Scout;
+    if (bFan)
+    {
+        // Start the spread at the suit's depth on the crosshair ray. Keep intervening cover.
+        const FVector Origin = Start + Aim * FVector::DotProduct(Eye - Start, Aim);
+        if (!GetWorld()->LineTraceTestByChannel(Start, Origin, ECC_Visibility, Query))
+            Start = Origin;
+    }
+
     // Snapshot the moving heads once. Resolve the entire fan before destroying any actor.
     TArray<FCreatureTarget, TInlineAllocator<56>> Targets;
     for (TActorIterator<ADreyNibbler> It(GetWorld()); It; ++It)
@@ -254,9 +275,8 @@ void ADreyCharacter::Fire(FVector Aim)
         Targets.Add({*It, It->HeadLocation(), FMath::Max(18.f, Radius * .48f), Radius * 1.2f});
     }
 
-    const bool bFan = Kit == EDreyLoadout::Scout;
     const int32 Count = bFan ? 13 : 1;
-    const double Range = bFan ? 2700. + FVector::Distance(Start, Eye) : 8000.;
+    const double Range = ShotRange + (bFan ? FVector::Distance(Start, Eye) : 0.);
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Count);
     uint16 Impacts = 0, Hits = 0;
@@ -277,8 +297,11 @@ void ADreyCharacter::Fire(FVector Aim)
         bool bHead = false;
         for (auto& Target : Targets)
         {
-            const bool bHeadNear = FMath::PointDistToSegmentSquared(Target.Head, Start, End) <= FMath::Square(Target.HeadRadius);
+            // Measure the hard limit from the suit, independent of camera position and pellet angle.
+            const bool bHeadNear = (!bFan || FVector::DistSquared(Eye, Target.Head) <= FMath::Square(ShotRange)) &&
+                FMath::PointDistToSegmentSquared(Target.Head, Start, End) <= FMath::Square(Target.HeadRadius);
             const FVector Point = bHeadNear ? Target.Head : Target.Actor->GetActorLocation();
+            if (bFan && !bHeadNear && FVector::DistSquared(Eye, Point) > FMath::Square(ShotRange)) continue;
             const double Along = FVector::DotProduct(Point - Start, Direction);
             if (Along <= 0 || Along >= Nearest) continue;
             const double OffsetSq = FVector::DistSquared(Point, Start + Along * Direction);
@@ -292,13 +315,23 @@ void ADreyCharacter::Fire(FVector Aim)
         {
             const auto* Special = Cast<ADreyHeavy>(Best->Actor);
             const double Critical = Special && Special->Kind == EDreyHeavyKind::Matriarch ? 1.5 : 2.;
+            const FVector Centre = bHead ? Best->Head : Best->Actor->GetActorLocation();
             double Damage = DreyKit::Magazine(Kit).Damage;
             if (bFan)
             {
-                // The centre accounts for 40 points, the twelve outer rays share 90.
-                const FVector Point = bHead ? Best->Head : Best->Actor->GetActorLocation();
-                Damage *= (I == 0 ? 4. / 13. : .75 / 13.) * ScoutFalloff(FVector::Distance(Eye, Point));
-                if (Damage <= 0) { Ends.Emplace(End); continue; }
+                // Centre, four inner and eight outer pellets share the shell in a 4:2:1 ratio.
+                const double Weight = I == 0 ? .2 : I <= 4 ? .1 : .05;
+                Damage *= Weight * ScoutFalloff(FVector::Distance(Eye, Centre));
+            }
+            // Place trails and wounds at the near surface of the selected hit sphere.
+            const double Radius = bHead ? Best->HeadRadius : Best->BodyRadius;
+            const double OffsetSq = FVector::DistSquared(Centre, Start + Nearest * Direction);
+            const double Depth = FMath::Sqrt(FMath::Max(0., Radius * Radius - OffsetSq));
+            End = Start + FMath::Max(0., Nearest - Depth) * Direction;
+            if (Best->Damage == 0 || (bHead && !Best->bCritical))
+            {
+                Best->Impact = End;
+                Best->Direction = Direction;
             }
             Best->Damage += bHead ? Damage * Critical : Damage;
             Best->bCritical |= bHead;
@@ -309,7 +342,6 @@ void ADreyCharacter::Fire(FVector Aim)
                 bAcid = Special && Special->Kind == EDreyHeavyKind::Gallnut;
             }
             Hits |= Bit;
-            End = Start + Nearest * Direction;
         }
         Ends.Emplace(End);
     }
@@ -321,9 +353,9 @@ void ADreyCharacter::Fire(FVector Aim)
         const int32 Damage = FMath::Max(1, FMath::RoundToInt(Target.Damage));
         ++Victims;
         if (auto* Heavy = Cast<ADreyHeavy>(Target.Actor))
-            Heavy->HitByPlayer(*this, Target.bCritical, Damage);
+            Heavy->HitByPlayer(*this, Target.bCritical, Damage, Target.Impact, Target.Direction);
         else if (auto* Small = Cast<ADreyNibbler>(Target.Actor))
-            Small->HitByPlayer(*this, Target.bCritical, Damage);
+            Small->HitByPlayer(*this, Target.bCritical, Damage, Target.Impact, Target.Direction);
     }
     // Reuse the first wound position. Lethal hits already have a death call.
     EDreyPain Pain = EDreyPain::Silent;
@@ -365,8 +397,7 @@ void ADreyCharacter::ShowShot_Implementation(const TArray<FVector_NetQuantize>& 
         const uint16 Bit = 1u << I;
         const FVector Delta = End - Start;
         const FVector Dir = Delta.GetSafeNormal();
-        // Only sample the centre and two outer rays of a Scout fan.
-        if (Tracer && (I == 0 || I == 6 || I == 10) && Delta.SizeSquared() > FMath::Square(120.))
+        if (Tracer && Delta.SizeSquared() > FMath::Square(bFan ? 30. : 120.))
         {
             // The Epic ribbon follows its owner. Move only the local visual, never a gameplay actor.
             if (auto* Trail = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Tracer,

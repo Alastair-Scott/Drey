@@ -247,7 +247,8 @@ void ABlackpineEncounters::Tick(float DeltaSeconds)
         return;
     }
     const double Now = State->GetServerWorldTimeSeconds();
-    if (State->Finished() || (State->DockedAt > 0 && State->SecondsLeft() <= 0))
+    // Ship arrival opens boarding. A living Matriarch keeps the perimeter active.
+    if (State->Finished() || (State->SecondsLeft() <= 0 && State->MatriarchBonus != EDreyBonus::Active))
     {
         SetActorTickEnabled(false);
         return;
@@ -535,7 +536,7 @@ int32 ABlackpineEncounters::BroodCapacity() const
 {
     const ADreyGameState* State = GetWorld()->GetGameState<ADreyGameState>();
     if (GetNetMode() == NM_Client || CurrentWave < BreachWave || !State || State->Finished() ||
-        State->DockedAt <= 0 || State->SecondsLeft() <= 0 || State->MatriarchBonus != EDreyBonus::Active)
+        State->DockedAt <= 0 || State->MatriarchBonus != EDreyBonus::Active)
     {
         return 0;
     }
@@ -739,8 +740,9 @@ void ABlackpineEncounters::UpdatePad(TConstArrayView<ADreyCharacter*> Crew, ADre
     }
     else
     {
-        const int32 Limit = FMath::Min3(Wave.Budget[WaveCrew - 1] - Released, Room,
-            FMath::RandRange(2 * Strength, 3 * Strength));
+        // In overtime retain the live caps and cadence without exhausting the last wave's budget.
+        const int32 Slots = State.SecondsLeft() <= 0 ? Room : FMath::Min(Room, Wave.Budget[WaveCrew - 1] - Released);
+        const int32 Limit = FMath::Min(Slots, FMath::RandRange(2 * Strength, 3 * Strength));
         const int32 Cadence[] = {4, 3, 2, 1};
         const int32 Pulse = LastPulse + 1;
         const int32 Requests = Pulse % Cadence[Strength - 1] == 0 ? FMath::Max(1, Strength - 1) : 0;

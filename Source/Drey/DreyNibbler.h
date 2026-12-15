@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Brood/BroodMotion.h"
 #include "GameFramework/Character.h"
 #include "DreyNibbler.generated.h"
 
@@ -56,7 +57,7 @@ public:
     bool IsBroodAirborne() const { return State.bBroodAirborne; }
     static ADreyNibbler* LaunchBrood(UWorld* World, FVector Mouth, FVector Velocity);
     virtual void Landed(const FHitResult& Hit) override;
-    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage);
+    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction);
     FVector HeadLocation() const;
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -67,7 +68,10 @@ protected:
 
 private:
     UFUNCTION(NetMulticast, Reliable)
-    void LeaveBody();
+    void LeaveBody(FDreyWound FinalWound);
+
+    UPROPERTY(Replicated)
+    FDreyWound Wound;
 
     void UpdateSize(float Elapsed);
 
@@ -86,7 +90,8 @@ private:
     double NextBite = 0;
     bool bSteer = false;
     bool bBit = false;
-    int32 Health = 36;
+    static constexpr int32 MaxHealth = 36;
+    int32 Health = MaxHealth;
 
     void Enter(EDreyNibblerPhase Phase);
     void Think(float Elapsed);

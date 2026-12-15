@@ -1,5 +1,5 @@
 DREY    /    BLACKPINE
-Windows playtest 4
+Windows playtest 5
 
 Extract the entire ZIP to a local folder before playing. Everyone needs the same build.
 Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
@@ -19,6 +19,12 @@ STEAM    /    UP TO FOUR PLAYERS
 
 If an invite fails, return to solo Orbital and ask for a fresh one.
 If Steam is offline, close Drey, start Steam and reopen Drey.exe.
+
+BLACKPINE    /    RECOVERY
+
+Hold E beside a fallen teammate for 3 seconds to revive them with 25 HP.
+While down, click the left or right mouse button to switch between living teammates.
+Health starts to recover 10 seconds after taking damage or being revived.
 
 OFFLINE    /    TRUSTED LAN ONLY
 

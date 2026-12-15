@@ -43,7 +43,8 @@ class DREY_API UHeavyVisualComponent : public UActorComponent
 public:
     UHeavyVisualComponent();
     void UpdatePose(EDreyHeavyKind Kind, bool bActing, float Elapsed);
-    void LeaveBody();
+    void ApplyWound(const FDreyWound& Wound);
+    void LeaveBody(const FDreyWound& FinalWound);
     FVector GetHeadLocation() const;
     FVector GetMouthLocation() const;
 

@@ -38,6 +38,7 @@ public:
     void Roll(FVector Origin);
     void Shot(FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);
     void Reload(FVector Origin, EDreyLoadout Kit, bool bComplete);
+    void Hurt();
     void Heal(FVector Origin);
     void Pain(FVector Origin, bool bHeavy);
     void DeathCall(ACharacter* Creature);
@@ -186,7 +187,6 @@ private:
     TMap<FName, double> NextTurnCue;
     double NextPain = 0;
     double NextYelp = 0;
-    double LastHurt = -1;
     TWeakObjectPtr<ADreyCharacter> ListenerPawn;
     TWeakObjectPtr<UAudioComponent> Breathing;
     bool bTorchOn = true;

@@ -20,7 +20,7 @@ namespace DreyKit
     {
         switch (Kit)
         {
-        case EDreyLoadout::Scout: return {8, .5f, 130}; // One shell per cycle.
+        case EDreyLoadout::Scout: return {8, .5f, 180}; // One shell per cycle.
         case EDreyLoadout::Heavy: return {90, 4.2f, 18};
         case EDreyLoadout::Medic: return {24, 1.3f, 18};
         default: return {30, 1.8f, 22};

@@ -2,8 +2,18 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "DreyLoadout.h"
 #include "DreyCharacter.generated.h"
+
+UCLASS()
+class UDreyCharacterMovement : public UCharacterMovementComponent
+{
+    GENERATED_BODY()
+
+public:
+    virtual float GetMaxSpeed() const override;
+};
 
 UENUM()
 enum class EDreyPain : uint8 { Silent, Nibbler, Heavy };
@@ -14,7 +24,7 @@ class DREY_API ADreyCharacter : public ACharacter
     GENERATED_BODY()
 
 public:
-    ADreyCharacter();
+    ADreyCharacter(const FObjectInitializer& Initializer);
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
@@ -27,6 +37,10 @@ public:
     void Hurt(int32 Damage, bool bCarriedImpact = false);
     bool CanBeHit(bool bCarriedImpact = false) const;
     bool IsDodging() const;
+    ADreyCharacter* ReviveCandidate() const;
+    ADreyCharacter* Reviving() const { return ReviveTarget; }
+    float ReviveProgress() const;
+    void ScheduleCheckpoint();
 
     EDreyLoadout GetLoadout() const;
     int32 Ammo() const { return DreyKit::Magazine(GetLoadout()).Capacity - Spent; }
@@ -60,7 +74,26 @@ private:
     void ShowHeal();
 
     UFUNCTION(Server, Reliable)
-    void ServerInteract();
+    void ServerInteract(bool bPressed);
+
+    UFUNCTION(Server, Reliable)
+    void ServerCycleCamera(bool bNext);
+
+    UPROPERTY(Replicated)
+    TObjectPtr<ADreyCharacter> ReviveTarget;
+
+    UPROPERTY(Replicated)
+    double ReviveEnds = 0;
+
+    void InteractPressed();
+    void InteractReleased();
+    bool CanRevive(const ADreyCharacter* Other) const;
+    void CancelRevive();
+    void UpdateRecovery();
+    void SetDowned(bool bDown);
+    void StandUp(int32 RestoredHealth);
+    void CycleCamera(bool bNext);
+    double NextRegen = 0;
 
     UPROPERTY()
     TObjectPtr<class USpotLightComponent> Torch;
@@ -115,6 +148,10 @@ private:
 
     UPROPERTY(Replicated)
     double ReloadEndAt = 0;
+
+    // Remote suits animate the same cycle even though only the owner receives Spent.
+    UPROPERTY(Replicated)
+    float ReloadDuration = 0;
 
     bool bHeavyCheckpoint = false;
     bool bScoutQueued = false;

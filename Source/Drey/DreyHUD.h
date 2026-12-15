@@ -14,6 +14,7 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+    TWeakObjectPtr<class ADreyHeavy> Matriarch;
     TSharedPtr<class SWidget> FlightLog;
     void ShowFlightLog(const class ADreyGameState& Game);
 };

@@ -26,6 +26,8 @@ namespace DreyAudio
     void PlayShot(UWorld* World, FVector Origin, EDreyLoadout Loadout, bool bHit, bool bCritical);
     // Call at start and on success only, once per shell for Scout.
     void PlayReload(UWorld* World, FVector Origin, EDreyLoadout Kit, bool bComplete);
+    // Only the player whose health dropped hears their helmet microphone.
+    void PlayHurt(UWorld* World);
     void PlayHeal(UWorld* World, FVector Origin);
     void PlayRoll(UWorld* World, FVector Origin);
     void PlayMillWarning(UWorld* World, FVector Origin, float Elapsed = 0.f);

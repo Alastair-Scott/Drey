@@ -43,6 +43,41 @@ float FBroodMotion::Advance(const ACharacter& Body, float StrideCm)
     return Cycle;
 }
 
+void FDreyWound::Record(const ACharacter& Body, FVector Impact, FVector Direction, float HealthFraction)
+{
+    Remaining = FMath::Clamp(HealthFraction, 0.f, 1.f);
+    Offset = Body.GetActorTransform().InverseTransformPosition(Impact);
+    Ray = Body.GetActorQuat().UnrotateVector(Direction);
+}
+
+void FBroodMotion::ApplyWound(USkeletalMeshComponent* Skin, const FDreyWound& Wound)
+{
+    if (!Skin || Wound.Remaining == LastHealth) return;
+    const ACharacter& Body = *CastChecked<ACharacter>(Skin->GetOwner());
+    const FVector Hit = Body.GetActorTransform().TransformPosition(Wound.Offset);
+    const FVector Direction = Body.GetActorQuat().RotateVector(Wound.Ray);
+
+    // Map the shot line into the bind pose once. The material then carries it with the skin.
+    const FName Bone = Skin->FindClosestBone(Hit);
+    const int32 Index = Skin->GetBoneIndex(Bone);
+    if (Index == INDEX_NONE) return;
+    const FTransform Pose = Skin->GetSocketTransform(Bone);
+    const FTransform Bind(Skin->GetSkeletalMeshAsset()->GetComposedRefPoseMatrix(Index));
+    const FVector Origin = Bind.TransformPosition(Pose.InverseTransformPosition(Hit));
+    const FVector Ray = Bind.TransformVectorNoScale(Pose.InverseTransformVectorNoScale(Direction));
+    const float Radius = Body.GetCapsuleComponent()->GetScaledCapsuleRadius() / Skin->GetComponentScale().X;
+    const int32 Slot = 4 + 8 * NextMark;
+    Skin->SetCustomPrimitiveDataVector3(Slot, Origin);
+    Skin->SetCustomPrimitiveDataVector3(Slot + 4, Ray);
+    Skin->SetCustomPrimitiveDataVector2(28, FVector2D(1.f - Wound.Remaining, FMath::Max(5.f, Radius * .21f)));
+    if (auto* Layer = Fur.Get())
+    {
+        Layer->SetCustomPrimitiveDataFloatArray(4, MakeArrayView(Skin->GetCustomPrimitiveData().Data).RightChop(4));
+    }
+    LastHealth = Wound.Remaining;
+    NextMark = (NextMark + 1) % 3;
+}
+
 void FBroodMotion::UpdateFur(USkeletalMeshComponent& Skin, USkeletalMesh* Hair, float LengthCm, float Amount)
 {
     UWorld* World = Skin.GetWorld();
@@ -86,6 +121,7 @@ void FBroodMotion::UpdateFur(USkeletalMeshComponent& Skin, USkeletalMesh* Hair, 
         Layer->SetReceivesDecals(false);
         Layer->SetSkeletalMeshAsset(Hair);
         Layer->SetLeaderPoseComponent(&Skin);
+        Layer->SetCustomPrimitiveDataFloatArray(0, Skin.GetCustomPrimitiveData().Data);
         Layer->RegisterComponent();
         Fur = Layer;
     }

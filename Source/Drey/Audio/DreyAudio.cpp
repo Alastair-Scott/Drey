@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundClass.h"
@@ -116,6 +117,12 @@ namespace DreyAudio
             Mix->Reload(Origin, Kit, bComplete);
     }
 
+    void PlayHurt(UWorld* World)
+    {
+        if (auto* Mix = Mixer(World))
+            Mix->Hurt();
+    }
+
     void PlayHeal(UWorld* World, FVector Origin)
     {
         if (auto* Mix = Mixer(World))
@@ -128,6 +135,14 @@ namespace DreyAudio
         {
             Mix->MillWarning(Origin, FMath::Max(Elapsed, 0.f));
         }
+    }
+
+    // A downed player still owns their pawn while watching a teammate.
+    static const APawn* ViewingPawn(const APlayerController* PC)
+    {
+        if (!PC) return nullptr;
+        if (const auto* Target = Cast<APawn>(PC->GetViewTarget())) return Target;
+        return PC->GetPawn();
     }
 
     static FName Variant(const TCHAR* Prefix)
@@ -435,12 +450,12 @@ void UDreyAudioWorld::Tick(float DeltaTime)
             }
             return;
         }
-        APawn* Pawn = PC->GetPawn();
+        const auto* Pawn = DreyAudio::ViewingPawn(PC);
         if (Combat.Gain > 0.f) CombatPlayhead += DeltaTime;
         if (Pawn) Shelter = DreyAudio::StationShelter(Pawn->GetActorLocation());
         if (State && (Pawn || State->Finished()))
             Mission(*State, Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector);
-        Suit(bEnded ? nullptr : Cast<ADreyCharacter>(Pawn));
+        Suit(bEnded ? nullptr : Cast<ADreyCharacter>(PC->GetPawn()));
         if (Pawn && !bEnded) Forest(Pawn->GetActorLocation(), DeltaTime);
     }
 }
@@ -450,18 +465,12 @@ void UDreyAudioWorld::Suit(ADreyCharacter* Player)
     if (ListenerPawn.Get() != Player)
     {
         ListenerPawn = Player;
-        LastHurt = Player ? Player->LastHurt : -1.;
         bTorchOn = Player && Player->IsTorchOn();
     }
     if (Player && Player->IsTorchOn() != bTorchOn)
     {
         bTorchOn = Player->IsTorchOn();
         Play2D(Effects, TEXT("Switch"), .19f, bTorchOn ? 1.f : .79f);
-    }
-    if (Player && Player->LastHurt > LastHurt)
-    {
-        LastHurt = Player->LastHurt;
-        Play2D(Effects, DreyAudio::Variant(TEXT("Hurt")), .32f, FMath::FRandRange(.93f, 1.04f), 0.f, Confirmations);
     }
     const bool bLow = Player && Player->IsAlive() && Player->GetHealth() <= 25;
     if (bLow && !Breathing.IsValid())
@@ -870,11 +879,12 @@ void UDreyAudioWorld::CreatureFootsteps(const FVector& Listener, double Now)
 void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase, float Elapsed)
 {
     using PhaseType = EDreyNibblerPhase;
-    auto* PC = GEngine->GetFirstLocalPlayerController(GetWorld());
-    if (!bBlackpine || bEnded || !PC || !PC->GetPawn()) return;
+    if (!bBlackpine || bEnded) return;
+    const auto* Listener = DreyAudio::ViewingPawn(GEngine->GetFirstLocalPlayerController(GetWorld()));
+    if (!Listener) return;
 
     const FVector Position = Subject->GetActorLocation();
-    const double Distance = FVector::Dist(PC->GetPawn()->GetActorLocation(), Position);
+    const double Distance = FVector::Dist(Listener->GetActorLocation(), Position);
     const double Now = GetWorld()->GetTimeSeconds();
     const bool bTrailForage = Phase == PhaseType::Forage && Position.X > 3000;
     FVoice& Voice = Voices.FindOrAdd(Subject);
@@ -1025,8 +1035,8 @@ void UDreyAudioWorld::Shot(FVector Origin, EDreyLoadout Loadout, bool bHit, bool
     const double Now = GetWorld()->GetTimeSeconds();
     const float Duck = Now < QuietUntil ? .25f : Now < WarningUntil ? .42f : 1.f;
     // Keep the listener's immediate vicinity punchy without stacking four full-level reports.
-    const auto* PC = GEngine->GetFirstLocalPlayerController(GetWorld());
-    if (PC && PC->GetPawn() && FVector::DistSquared(PC->GetPawn()->GetActorLocation(), Origin) > FMath::Square(215.0))
+    const auto* Listener = DreyAudio::ViewingPawn(GEngine->GetFirstLocalPlayerController(GetWorld()));
+    if (Listener && FVector::DistSquared(Listener->GetActorLocation(), Origin) > FMath::Square(215.0))
         Gain *= .55f;
     PlayAt(Effects, Wave(DreyAudio::Variant(Prefix)), Origin, Gain * Duck, FMath::FRandRange(.963f, 1.037f),
         0.f, Nearby, Shots);
@@ -1062,6 +1072,20 @@ void UDreyAudioWorld::Reload(FVector Origin, EDreyLoadout Kit, bool bComplete)
     default: return;
     }
     PlayAt(Effects, Wave(Name), Origin, Gain * Duck, FMath::FRandRange(.965f, 1.035f), 0.f, Nearby, Reloads);
+}
+
+void UDreyAudioWorld::Hurt()
+{
+    if (!bBlackpine || bEnded) return;
+    // Hit and critical confirmations can steal each other's voices, never the player's grunt.
+    const FName Name = DreyAudio::Variant(TEXT("Hurt"));
+    if (auto* Audio = Create2D(Effects, Name, .64f, FMath::FRandRange(.93f, 1.04f)))
+    {
+        Audio->bOverridePriority = true;
+        Audio->Priority = 4.f;
+        Audio->Play();
+        UE_LOG(LogDreyAudio, VeryVerbose, TEXT("Local %s"), *Name.ToString());
+    }
 }
 
 void UDreyAudioWorld::Heal(FVector Origin)
@@ -1123,14 +1147,14 @@ void UDreyAudioWorld::Impact(FName Name, FVector Origin, float Gain)
 void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool bActing, float Elapsed)
 {
     if (!bBlackpine || bEnded) return;
-    auto* PC = GEngine->GetFirstLocalPlayerController(GetWorld());
-    if (!PC || !PC->GetPawn()) return;
+    const auto* Listener = DreyAudio::ViewingPawn(GEngine->GetFirstLocalPlayerController(GetWorld()));
+    if (!Listener) return;
 
     FHeavyVoice& Voice = Heavies.FindOrAdd(Subject);
     const bool bQueen = Kind == EDreyHeavyKind::Matriarch;
     const EDreyQueenAction QueenAction = bQueen && bActing ? Subject->GetQueenAction() : EDreyQueenAction::None;
     const FVector Position = Subject->GetActorLocation();
-    const double Distance = FVector::Dist(PC->GetPawn()->GetActorLocation(), Position);
+    const double Distance = FVector::Dist(Listener->GetActorLocation(), Position);
     const double Now = GetWorld()->GetTimeSeconds();
     const bool bAudible = Distance <= (bQueen ? 6000 : 4200) && Now >= QuietUntil;
     // A charge can end at a wall. Elapsed then measures time since the stop.

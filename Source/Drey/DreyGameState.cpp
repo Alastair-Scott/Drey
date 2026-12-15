@@ -62,7 +62,17 @@ void ADreyGameState::BeginPlay()
         Spatter = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/CreatureDeath/M_Spatter.M_Spatter"));
 #if WITH_EDITOR
         // Warm spatter, streaks and acid on arrival to avoid first-use fallback materials.
-        if (FApp::CanEverRender()) ADreyAcidPool::CacheEffectShaders();
+        if (FApp::CanEverRender())
+        {
+            ADreyAcidPool::CacheEffectShaders();
+            // Start these before the first creature appears, especially on direct editor map starts.
+            for (const TCHAR* Path : {TEXT("/Game/Brood/Mutant/M_Mutant"), TEXT("/Game/Brood/Springheel/M_Springheel"),
+                TEXT("/Game/Brood/Bulwark/M_Bulwark"), TEXT("/Game/Brood/Gallnut/M_Gallnut"),
+                TEXT("/Game/Brood/Matriarch/M_Matriarch"), TEXT("/Game/Brood/Fur/M_GuardHair")})
+            {
+                if (auto* Material = LoadObject<UMaterialInterface>(nullptr, Path)) Material->CacheShaders();
+            }
+        }
 #endif
         FindTrailLights();
         CreateRecoveryVisuals();
@@ -237,19 +247,29 @@ FVector ADreyGameState::Checkpoint() const
 
 void ADreyGameState::CheckCrew()
 {
-    if (!HasAuthority() || DockedAt <= 0 || Finished())
+    if (!HasAuthority() || Finished())
     {
         return;
     }
     for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
     {
         const auto* Crew = It->IsValid() ? Cast<ADreyCharacter>(It->Get()->GetPawn()) : nullptr;
-        if (Crew && Crew->IsAlive())
+        if (Crew && Crew->GetController() && Crew->IsAlive())
         {
             return;
         }
     }
-    Finish(false);
+    // Preserve solo and full-squad checkpoint recovery until the final defence.
+    if (DockedAt > 0)
+    {
+        Finish(false);
+        return;
+    }
+    for (auto It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+    {
+        auto* Crew = It->IsValid() ? Cast<ADreyCharacter>(It->Get()->GetPawn()) : nullptr;
+        if (Crew && !Crew->IsAlive()) Crew->ScheduleCheckpoint();
+    }
 }
 
 void ADreyGameState::Finish(bool bSuccess)

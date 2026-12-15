@@ -1,5 +1,11 @@
 # Blackpine audio
 
+## Core alarm and damage feedback, 15 December 2026
+
+Taking the core at Station 09 starts the [original four-second buzzer](../../Assets/Audio/ElevenLabs/08-Alarm.mp3) at its recorded pitch and cadence. The only processing is conversion to 48 kHz mono PCM and gain adjustment to -26 dBFS RMS. The [UE import](../../Saved/Audio/AlarmRefresh/import.log) verified looping and compression quality 85. The PCM check passed for all 105 assets and six previews.
+
+Take a hit while firing in co-op. The injured player should hear one of the three existing helmet grunts alongside the damage flash, 6 dB louder than before. These cues now have higher priority and their own playback outside the two hit-confirmation voices. Switch between living teammates while downed to check location-based music, ambience and nearby creatures follow the camera. Personal damage and low-health breathing stay with the player who owns the suit. Check these interactions on the combined build.
+
 ## Industrial horror pass, 15 December 2026
 
 Blackpine and Orbital use 105 SoundWaves. The 32 [ElevenLabs sources](../../Assets/Audio/ElevenLabs/takes.json) contributed to 53 replacements and 20 new cues. Music and the natural sounds around Pod Hollow remain unchanged. The [offline player](../../Saved/Audio/ElevenLabs-02/Listen.html) pairs each source with representative game clips. Its single sounds play in sequence, while the mutation preview follows the game clock.

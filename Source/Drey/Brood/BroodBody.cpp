@@ -94,6 +94,7 @@ void ABroodBody::StartFall(USkeletalMeshComponent& Skin, float RevealCm)
     Falling->SetupAttachment(GetRootComponent());
     Falling->SetWorldTransform(Skin.GetComponentTransform());
     Falling->SetSkeletalMeshAsset(Skin.GetSkeletalMeshAsset());
+    Falling->SetCustomPrimitiveDataFloatArray(0, Skin.GetCustomPrimitiveData().Data);
     Falling->SetCanEverAffectNavigation(false);
     Falling->SetGenerateOverlapEvents(false);
     Falling->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -190,6 +191,7 @@ void ABroodBody::Settle()
     Rest->SetCastShadow(false);
     Rest->SetSkinnedAssetAndUpdate(Falling->GetSkeletalMeshAsset());
     Rest->SetMaterial(0, Falling->GetMaterial(0));
+    Rest->SetCustomPrimitiveDataFloatArray(0, Falling->GetCustomPrimitiveData().Data);
     if (Falling->GetNumLODs() > 1)
     {
         Rest->OverrideMinLOD(1);

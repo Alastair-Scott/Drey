@@ -143,8 +143,8 @@ def equipment():
     emit('Mill', 'Relay', mix(1.73, (0, clip(30, 0, 1.53), .72),
          (1.26, clip(26, 3.11, 3.52, .88), .95), (1.31, weight(.38, 69, .12), .61)))
     cue('Mill', 'Turbine_Loop', loop(clip(31, low=40, high=5100), .4), -26)
-    cue('Station', 'CoreAlarm_Loop', mix(4, *[(i, clip(8, i, i+.80, .92 if i%2 else 1), .83)
-                                               for i in range(4)]), -26)
+    # The original take already loops. Preserve its four buzzes at their recorded pitch.
+    cue('Station', 'CoreAlarm_Loop', recording(8), -26)
     emit('Orbital', 'PodLatch', clip(32, .298, 1.54, 1.04, .34))
     emit('Mill', 'StackWarning', mix(1.5, (0, clip(18, .21, 1.3, .8), .58),
          (.13, clip(9, .27, 1.3), .72), (.79, clip(4, 1.67, 2.26), .83)))

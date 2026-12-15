@@ -99,6 +99,7 @@ ADreyHeavy::ADreyHeavy()
 void ADreyHeavy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADreyHeavy, Wound);
     DOREPLIFETIME(ADreyHeavy, Kind);
     DOREPLIFETIME(ADreyHeavy, Move);
 }
@@ -186,6 +187,7 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
     }
     if (Species == EDreyHeavyKind::Matriarch)
     {
+        Enemy->bAlwaysRelevant = true;
         Enemy->Encounters = &Director;
         // Enter along the clear southern lane. The distant roar is the wind-up.
         const double Now = World->GetTimeSeconds();
@@ -969,6 +971,7 @@ void ADreyHeavy::Tick(float DeltaSeconds)
         ClipTime = (Elapsed - ChargeStart) * 2.25f;
     }
     Visual->UpdatePose(Kind, Move.bActing && !bRunningCharge, ClipTime);
+    Visual->ApplyWound(Wound);
     DreyAudio::UpdateHeavy(this, Kind, Move.bActing, CueTime);
     if (Kind == EDreyHeavyKind::Gallnut)
     {
@@ -1002,7 +1005,7 @@ FVector ADreyHeavy::HeadLocation() const
     return Visual->GetHeadLocation();
 }
 
-void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage)
+void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction)
 {
     auto* Game = GetWorld()->GetGameState<ADreyGameState>();
     if (!HasAuthority() || !Game || Game->Finished() || Health <= 0 || Damage <= 0)
@@ -1011,6 +1014,9 @@ void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damag
     }
     const int32 Applied = FMath::Min(Health, Damage);
     Health -= Applied;
+    const int32 Maximum = Kind == EDreyHeavyKind::Matriarch ? Game->MatriarchHealthAtSpawn : Profile(Kind).Health;
+    Wound.Record(*this, ImpactPoint, Direction, float(Health) / FMath::Max(1, Maximum));
+    ForceNetUpdate();
     if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
     {
         // The boss has her own damage category and a shared bonus. Exclude overkill.
@@ -1035,16 +1041,16 @@ void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damag
         }
         Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, Kind == EDreyHeavyKind::Gallnut);
         UE_LOG(LogTemp, Display, TEXT("Drey heavy %s killed head=%d"), *UEnum::GetValueAsString(Kind), bHeadshot);
-        LeaveBody();
+        LeaveBody(Wound);
         Destroy();
     }
 }
 
-void ADreyHeavy::LeaveBody_Implementation()
+void ADreyHeavy::LeaveBody_Implementation(FDreyWound FinalWound)
 {
     if (GetNetMode() != NM_DedicatedServer)
     {
         DreyAudio::PlayDeathCall(this);
-        Visual->LeaveBody();
+        Visual->LeaveBody(FinalWound);
     }
 }
