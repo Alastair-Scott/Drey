@@ -4,6 +4,9 @@
 #include "Components/LightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "ReferenceSkeleton.h"
 #include "Engine/PointLight.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -243,19 +246,37 @@ void ADreyGameState::Tick(float DeltaSeconds)
     }
     if (bCoreVisible)
     {
-        FVector Position = LocationOf(EDreyGoal::Archive);
-        FRotator Orientation = FRotator::ZeroRotator;
-        if (DockedAt > 0)
+        auto* Body = DockedAt == 0 && IsValid(Carrier) ? Carrier->GetMesh() : nullptr;
+        auto* Suit = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+        if (Suit)
         {
-            Position = Lamps[2]->GetComponentLocation();
-            Orientation = Lamps[2]->GetComponentRotation();
+            // A replicated suit can replace the initial mesh on the same component.
+            if (CoreVisual->GetAttachParent() != Body || MountedSuit.Get() != Suit)
+            {
+                static const FName Spine(TEXT("spine_04"));
+                const int32 Bone = Body->GetBoneIndex(Spine);
+                if (Bone != INDEX_NONE && CoreVisual->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, Spine))
+                {
+                    // Measured canister centres in the reference pose. Manny faces +Y.
+                    const FName Name = Suit->GetFName();
+                    const double Depth = Name == TEXT("SK_Finch") ? 23. : Name == TEXT("SK_Rook") ? 36. :
+                        Name == TEXT("SK_Pip") ? 33. : 29.;
+                    const FTransform Mount(FRotator(0, 90, 0), FVector(0, -Depth, 129));
+                    const auto Ref = Suit->GetRefSkeleton().GetBoneAbsoluteTransform(Bone);
+                    CoreVisual->SetRelativeTransform(Mount.GetRelativeTransform(Ref));
+                    MountedSuit = Suit;
+                }
+            }
         }
-        else if (IsValid(Carrier))
+        else
         {
-            Position = Carrier->GetActorTransform().TransformPosition(FVector(-38,0,29));
-            Orientation.Yaw = Carrier->GetActorRotation().Yaw;
+            if (CoreVisual->GetAttachParent())
+                CoreVisual->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+            if (DockedAt > 0)
+                CoreVisual->SetWorldLocationAndRotation(Lamps[2]->GetComponentLocation(), Lamps[2]->GetComponentRotation());
+            else
+                CoreVisual->SetWorldLocationAndRotation(LocationOf(EDreyGoal::Archive), FRotator::ZeroRotator);
         }
-        CoreVisual->SetWorldLocationAndRotation(Position, Orientation);
     }
     const double Left = SecondsLeft();
     const bool bArriving = DockedAt > 0 && Left < 8 && !bFailed;

@@ -246,14 +246,16 @@ void ADreyHUD::DrawHUD()
         }
     }
 
+    const int32 Health = Player->GetHealth();
+    const FLinearColor FillColour = Restore > 0 ? Mint : Health <= 40 ? Red : FLinearColor::White;
+    const FLinearColor Outline(.65f, .65f, .65f);
     for (int32 I = 0; I < 5; ++I)
     {
         const float Left = 32 + 27 * I;
-        DrawRect(FLinearColor(0, 0, 0, 0.65f), Left - 1, 2 * Y - 39, 26, 8);
-        if (Player->GetHealth() > 20 * I)
-        {
-            const float Fill = FMath::Min(1.f, (Player->GetHealth() - 20 * I) / 20.f);
-            DrawRect(Restore > 0 ? Mint : Player->GetHealth() <= 40 ? Red : FLinearColor::White, Left, 2 * Y - 38, 24 * Fill, 6);
-        }
+        const float Fill = FMath::Clamp((Health - 20 * I) / 20.f, 0.f, 1.f);
+        DrawRect(Outline, Left - 1, 2 * Y - 39, 26, 8);
+        DrawRect(FLinearColor::Black, Left, 2 * Y - 38, 24, 6);
+        if (Fill > 0)
+            DrawRect(FillColour, Left, 2 * Y - 38, 24 * Fill, 6);
     }
 }

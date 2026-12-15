@@ -174,6 +174,8 @@ private:
     UPROPERTY()
     TObjectPtr<USceneComponent> CoreVisual;
 
+    TWeakObjectPtr<class USkeletalMesh> MountedSuit;
+
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Lamps;
 
