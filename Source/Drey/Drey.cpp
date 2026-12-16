@@ -1,6 +1,7 @@
 #include "Modules/ModuleManager.h"
 
 #include "Containers/Ticker.h"
+#include "DreySettings.h"
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -36,10 +37,11 @@ namespace
         // Unreal's shadow benchmark accounts for the slower of CPU and GPU.
         const int32 Level = FMath::Min(User->GetShadowQuality(), PresetCeiling(MiB, Pixels));
         User->SetOverallScalabilityLevel(Level);
+        User->SetShadowQuality(FDreyPreferences::PresetShadows(Level));
         GConfig->SetInt(TEXT("Drey.Settings"), TEXT("Fog"), Level, GGameUserSettingsIni);
         User->ApplyHardwareBenchmarkResults();
-        UE_LOG(LogTemp, Display, TEXT("Drey first run %dx%d VRAM=%llu MiB CPU=%.1f GPU=%.1f preset=%d"),
-            Size.X, Size.Y, MiB, User->GetLastCPUBenchmarkResult(), User->GetLastGPUBenchmarkResult(), Level);
+        UE_LOG(LogTemp, Display, TEXT("Drey first run %dx%d VRAM=%llu MiB CPU=%.1f GPU=%.1f preset=%d shadows=%d"),
+            Size.X, Size.Y, MiB, User->GetLastCPUBenchmarkResult(), User->GetLastGPUBenchmarkResult(), Level, User->GetShadowQuality());
     }
 
 #if !UE_BUILD_SHIPPING

@@ -58,7 +58,8 @@ namespace DreyMenu
         void SetPreset(int32 Level, FDreyPreferences& Options)
         {
             bChangedPreset = true;
-            Preset = Shadows = Textures = Reflections = Options.Fog = Level;
+            Preset = Textures = Reflections = Options.Fog = Level;
+            Shadows = FDreyPreferences::PresetShadows(Level);
         }
 
         void Apply() const
@@ -139,7 +140,10 @@ public:
         const auto* User = UGameUserSettings::GetGameUserSettings();
         const FViewport* Screen = PC->GetWorld()->GetGameViewport()->Viewport;
         Original = {Screen->GetWindowMode(), Screen->GetSizeXY()};
-        Video = {Original, FMath::RoundToInt(User->GetFrameRateLimit()), User->GetOverallScalabilityLevel(),
+        // Identify the base preset separately from the three editable Unreal quality groups.
+        auto Base = User->ScalabilityQuality;
+        Base.ShadowQuality = Base.TextureQuality = Base.ReflectionQuality = Base.ViewDistanceQuality;
+        Video = {Original, FMath::RoundToInt(User->GetFrameRateLimit()), Base.GetSingleQualityLevel(),
             User->GetShadowQuality(), User->GetTextureQuality(), User->GetReflectionQuality(), User->IsVSyncEnabled()};
         UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
         const FIntPoint Desktop = User->GetDesktopResolution();
@@ -426,8 +430,9 @@ FString SDreySettings::Value(int32 I) const
     case 1: return FString::Printf(TEXT("%d x %d"), Video.Display.Size.X, Video.Display.Size.Y);
     case 2: return Video.Limit ? FString::Printf(TEXT("%d FPS"), Video.Limit) : FString(TEXT("UNLIMITED"));
     case 3: return Toggle(Video.bVSync);
-    case 4: return Video.Preset >= 0 && Video.Shadows == Video.Preset && Video.Textures == Video.Preset &&
-        Draft.Fog == Video.Preset && Video.Reflections == Video.Preset ? Level(Video.Preset) : TEXT("CUSTOM");
+    case 4: return Video.Preset >= 0 && Video.Shadows == FDreyPreferences::PresetShadows(Video.Preset) &&
+        Video.Textures == Video.Preset && Draft.Fog == Video.Preset && Video.Reflections == Video.Preset
+        ? Level(Video.Preset) : TEXT("CUSTOM");
     case 5: return Level(Video.Shadows);
     case 6: return Level(Video.Textures);
     case 7: return Level(Draft.Fog);

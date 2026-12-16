@@ -27,6 +27,7 @@ struct FDreyPreferences
     int32 Volume[4] = {100, 40, 100, 100};
 
     FDreyPreferences();
+    static constexpr int32 PresetShadows(int32 Level) { return Level == 2 ? 1 : Level; }
     void Mix(UWorld* World) const;
     static const TCHAR* Action(int32 Index);
     static bool CanBind(FKey Key);

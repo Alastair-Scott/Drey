@@ -1,9 +1,9 @@
 DREY    /    BLACKPINE
-Windows playtest 6
+Windows playtest 7
 
-Extract the entire ZIP to a local folder before playing. Everyone needs the same build.
+Extract the whole ZIP into a NEW, empty folder for fresh settings. Keep your old folder separate. Everyone needs Playtest 7.
 Once the game has loaded, press any key or click to skip the opening film.
-If PREPARING SHADERS appears, wait for it to finish. On first launch, the game picks a graphics preset for your PC. You can change it in Esc > Graphics.
+If PREPARING SHADERS appears, wait for it to finish. On first launch, the game picks a graphics preset for your PC. You can change it in Esc > Graphics. High now uses Medium shadows. You can still adjust shadows separately.
 Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
 If Windows reports a missing Visual C++ runtime, use Engine\Extras\Redist\en-us\vc_redist.x64.exe.
 
