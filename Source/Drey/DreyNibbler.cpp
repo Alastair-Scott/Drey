@@ -360,7 +360,7 @@ FVector ADreyNibbler::HeadLocation() const
     return Visual->GetHeadLocation();
 }
 
-void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction)
+void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, EDreyNibblerHit Hit, int32 Damage, FVector ImpactPoint, FVector Direction)
 {
     if (!HasAuthority() || !IsHostile() || Health <= 0 || Damage <= 0)
     {
@@ -377,18 +377,20 @@ void ADreyNibbler::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Dam
         }
         if (auto* Game = GetWorld()->GetGameState<ADreyGameState>())
         {
+            const bool bHeadshot = Hit == EDreyNibblerHit::Head;
             Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, false);
         }
-        LeaveBody(Wound);
+        // Send the world direction once so a peer's interpolated facing cannot steer the launch.
+        LeaveBody(Wound, Hit == EDreyNibblerHit::Kick ? Direction : FVector::ZeroVector);
         Destroy();
     }
 }
 
-void ADreyNibbler::LeaveBody_Implementation(FDreyWound FinalWound)
+void ADreyNibbler::LeaveBody_Implementation(FDreyWound FinalWound, FVector_NetQuantizeNormal KickDirection)
 {
     if (GetNetMode() != NM_DedicatedServer)
     {
         DreyAudio::PlayDeathCall(this);
-        Visual->LeaveBody(FinalWound);
+        Visual->LeaveBody(FinalWound, KickDirection);
     }
 }

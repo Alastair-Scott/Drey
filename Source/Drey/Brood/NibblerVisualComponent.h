@@ -20,7 +20,7 @@ public:
     UNibblerVisualComponent();
     void UpdatePose(EDreyNibblerPhase Phase, float Elapsed);
     void ApplyWound(const FDreyWound& Wound);
-    void LeaveBody(const FDreyWound& FinalWound);
+    void LeaveBody(const FDreyWound& FinalWound, FVector KickDirection);
     FVector GetHeadLocation() const;
 
 protected:

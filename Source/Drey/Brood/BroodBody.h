@@ -14,10 +14,10 @@ class ABroodBody final : public AActor
 
 public:
     ABroodBody();
-    static void Drop(USkeletalMeshComponent* Skin, float RevealCm = -1.f);
+    static void Drop(USkeletalMeshComponent* Skin, float RevealCm = -1.f, FVector KickDirection = FVector::ZeroVector);
 
 private:
-    void StartFall(USkeletalMeshComponent& Skin, float RevealCm);
+    void StartFall(USkeletalMeshComponent& Skin, float RevealCm, FVector KickDirection);
     void Settle();
 
     UPROPERTY(Transient)

@@ -272,6 +272,7 @@ namespace
 
         FVector RollDirection = FVector::ZeroVector;
         float RollProgress = 1.f;
+        float KickProgress = 1.f;
         float FittingTime = -1.f;
         EDreyLoadout Loadout = EDreyLoadout::Lead;
         float Blend = 0.f;
@@ -304,6 +305,17 @@ namespace
                 PoseGear(Output.Pose, Loadout, Carry, 1.f, 0, 0, 0);
                 return true;
             }
+            if (KickProgress > 0.f && KickProgress < 1.f)
+            {
+                // Chamber the right knee, extend the boot at contact, then settle into the gait.
+                const float Weight = FMath::SmoothStep(0.f, .23f, KickProgress) *
+                    (1.f - FMath::SmoothStep(.53f, 1.f, KickProgress));
+                const float Reach = FMath::SmoothStep(.15f, .35f, KickProgress) *
+                    (1.f - FMath::SmoothStep(.45f, .76f, KickProgress));
+                TurnSuit(Output.Pose, TEXT("spine_01"), FVector::ForwardVector, 12.f * Weight);
+                PoseLimb(Output.Pose, TEXT("thigh_r"), TEXT("calf_r"), TEXT("foot_r"),
+                    FVector(-.05, 1, -.12 - .22 * Reach), FVector(0, -.45 + 1.35 * Reach, -1 + .4 * Reach), Weight);
+            }
             PoseGear(Output.Pose, Loadout, Blend, ViewPitch, PulseKick, ReloadProgress, ReloadWeight);
             if (RollProgress > 0.f && RollProgress < 1.f)
             {
@@ -312,6 +324,11 @@ namespace
             return true;
         }
     };
+}
+
+void UDreyCrewAnimInstance::SetKickPose(float Progress)
+{
+    GetProxyOnGameThread<FCrewAnimProxy>().KickProgress = Progress;
 }
 
 void UDreyCrewAnimInstance::SetRollPose(const FVector& MeshDirection, float Progress)

@@ -65,23 +65,9 @@ namespace
                 continue;
             }
             FString Value;
-            if (GConfig->GetString(DreySettingsSection, *Name, Value, GGameUserSettingsIni))
-            {
-                P.Keys[I] = FKey(FName(*Value));
-            }
-            else if (Used.Contains(P.Keys[I]))
-            {
-                // Older profiles may already use a new action's default key. Preserve those bindings.
-                const FDreyPreferences Defaults;
-                for (const FKey& Fallback : Defaults.Keys)
-                {
-                    if (!Used.Contains(Fallback))
-                    {
-                        P.Keys[I] = Fallback;
-                        break;
-                    }
-                }
-            }
+            // Load a complete set or reset all controls, including profiles from before Kick.
+            if (!GConfig->GetString(DreySettingsSection, *Name, Value, GGameUserSettingsIni)) break;
+            P.Keys[I] = FKey(FName(*Value));
             if (P.CanBind(P.Keys[I])) Used.Add(P.Keys[I]);
         }
         if (Save)
@@ -99,7 +85,7 @@ namespace
 
 FDreyPreferences::FDreyPreferences()
     : Keys{EKeys::W, EKeys::S, EKeys::A, EKeys::D, EKeys::SpaceBar, EKeys::LeftShift,
-        EKeys::LeftControl, EKeys::E, EKeys::F, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Q, EKeys::R}
+        EKeys::LeftControl, EKeys::E, EKeys::T, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Q, EKeys::R, EKeys::F}
 {
 }
 
@@ -107,7 +93,7 @@ const TCHAR* FDreyPreferences::Action(int32 Index)
 {
     static constexpr const TCHAR* Names[] = {
         TEXT("Forward"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Jump"), TEXT("Sprint"),
-        TEXT("Roll"), TEXT("Interact"), TEXT("Torch"), TEXT("Fire"), TEXT("Focus"), TEXT("Medkit"), TEXT("Reload")
+        TEXT("Roll"), TEXT("Interact"), TEXT("Torch"), TEXT("Fire"), TEXT("Focus"), TEXT("Medkit"), TEXT("Reload"), TEXT("Kick")
     };
     static_assert(UE_ARRAY_COUNT(Names) == NumKeys);
     return Names[Index];

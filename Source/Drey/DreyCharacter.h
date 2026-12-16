@@ -45,6 +45,7 @@ public:
     EDreyLoadout GetLoadout() const;
     int32 Ammo() const { return DreyKit::Magazine(GetLoadout()).Capacity - Spent; }
     float ReloadProgress() const;
+    float SpreadDegrees() const;
     double MedkitRemaining() const;
     ADreyCharacter* HealTarget() const;
     double LastHeal = -1;
@@ -127,6 +128,23 @@ private:
 
     UFUNCTION(NetMulticast, Reliable)
     void BeginRoll(FVector_NetQuantizeNormal Direction);
+
+    UFUNCTION(Server, Reliable)
+    void ServerFocus(bool bHeld);
+
+    UFUNCTION(Server, Reliable)
+    void ServerKick();
+
+    UFUNCTION(NetMulticast, Reliable)
+    void BeginKick();
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void ShowKickHit(FVector_NetQuantize Point, bool bAcid, bool bSurvived);
+
+    void LandKick();
+    FTimerHandle KickContact;
+    double KickEnds = 0;
+    double NextKick = 0;
 
     void Focus();
     void ReleaseFocus();

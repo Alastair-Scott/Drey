@@ -292,8 +292,7 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
             Load(TEXT("Matriarch"), Name);
         CombatTrack = PickMusic(TEXT("BlackpineA_Loop"), TEXT("BlackpineB_Loop"));
         ExtractionTrack = PickMusic(TEXT("MatriarchA_Loop"), TEXT("MatriarchB_Loop"));
-        for (const TCHAR* Name : {TEXT("Explore_Loop"), TEXT("Tension_Loop")})
-            Load(TEXT("Score"), Name);
+        Load(TEXT("Music"), TEXT("Exploration_Loop"));
         for (const TCHAR* Name : {TEXT("Select"), TEXT("PodLatch"), TEXT("Ready"), TEXT("Unready"), TEXT("Bay_Loop")})
             Load(TEXT("Orbital"), Name);
         for (const TCHAR* Name : {TEXT("Blood"), TEXT("HeadBurst"), TEXT("Goo")})
@@ -324,6 +323,7 @@ void UDreyAudioWorld::OnWorldBeginPlay(UWorld& World)
             Group->Concurrency.VoiceStealReleaseTime = .025f;
             return Group;
         };
+        Chatter = Budget(2);
         Calls = Budget(2);
         Pounces = Budget(2);
         Steps = Budget(5);
@@ -451,6 +451,7 @@ void UDreyAudioWorld::Tick(float DeltaTime)
             return;
         }
         const auto* Pawn = DreyAudio::ViewingPawn(PC);
+        if (Explore.Gain > 0.f) ExplorePlayhead += DeltaTime;
         if (Combat.Gain > 0.f) CombatPlayhead += DeltaTime;
         if (Pawn) Shelter = DreyAudio::StationShelter(Pawn->GetActorLocation());
         if (State && (Pawn || State->Finished()))
@@ -531,11 +532,9 @@ void UDreyAudioWorld::Lobby()
 void UDreyAudioWorld::Forest(const FVector& Listener, float DeltaTime)
 {
     const double Now = GetWorld()->GetTimeSeconds();
-    const bool bQuiet = Now < QuietUntil;
     const float Previous = Ambience;
     float Target = Now < SwarmUntil ? .70f : 1.f;
     if (Now < WarningUntil) Target = .52f;
-    if (bQuiet) Target = .18f;
     Ambience = FMath::FInterpConstantTo(Ambience, Target, DeltaTime, Target < Ambience ? 3.42f : .61f);
     // Keep the distant rain independent of the lower, spatial stream beside the trail.
     const float WindGain = FMath::Lerp(.73f, .15f, Shelter) * Ambience;
@@ -627,7 +626,7 @@ void UDreyAudioWorld::Forest(const FVector& Listener, float DeltaTime)
         else Falls->SetWorldLocation(Curtain);
     }
 
-    if (bQuiet || Now < CombatUntil || Now < ThreatUntil || Now < SwarmUntil || Shelter >= .5f) return;
+    if (Shelter >= .5f) return;
     if (Now >= NextDrop)
     {
         const FVector Branch = Listener + FRotator(0, FMath::FRandRange(-180.f, 180.f), 0).Vector()
@@ -886,6 +885,7 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
     const FVector Position = Subject->GetActorLocation();
     const double Distance = FVector::Dist(Listener->GetActorLocation(), Position);
     const double Now = GetWorld()->GetTimeSeconds();
+    const bool bWildlife = Phase == PhaseType::Forage || Phase == PhaseType::Flee;
     const bool bTrailForage = Phase == PhaseType::Forage && Position.X > 3000;
     FVoice& Voice = Voices.FindOrAdd(Subject);
     const bool bChanged = !Voice.Phase.IsSet() || Voice.Phase.GetValue() != Phase;
@@ -893,7 +893,8 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
         && Voice.Phase.GetValue() == PhaseType::Turn;
     if (bChanged)
     {
-        if (Voice.Call.IsValid()) Voice.Call->FadeOut(.04f, 0.f);
+        // Let a final chitter finish under the stare.
+        if (Voice.Call.IsValid() && Phase != PhaseType::Turn) Voice.Call->FadeOut(.04f, 0.f);
         Voice = FVoice{};
         Voice.Phase = Phase;
         // Attack lifts the mesh only. The capsule keeps moving along the ground.
@@ -918,8 +919,8 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
             if (Now < Next) return nullptr;
             Next = Now + .10;
         }
-        USoundConcurrency* Group = Phase == PhaseType::Attack ? Pounces.Get() : Calls.Get();
-        auto* Audio = PlayAt(Effects, Sound, Subject->GetActorLocation(),
+        USoundConcurrency* Group = bWildlife ? Chatter.Get() : Phase == PhaseType::Attack ? Pounces.Get() : Calls.Get();
+        auto* Audio = PlayAt(bWildlife ? Environment : Effects, Sound, Subject->GetActorLocation(),
             Gain, 1.f, Offset, (bPriority || bTrailForage) ? Reveal.Get() : Nearby.Get(), bPriority ? nullptr : Group, Subject);
         if (bPriority)
             UE_LOG(LogDreyAudio, Display, TEXT("%s %s phase=%.3f offset=%.3f played=%d"),
@@ -940,16 +941,9 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
 
     if (Phase == PhaseType::Turn)
     {
-        // Leave the envelope on this listener, never on the shared world state.
+        // Give the turn priority over competing effects without interrupting the forest.
         if (Distance < 3900 && Elapsed < 4.4f)
-        {
-            if (Now >= QuietUntil)
-            {
-                for (auto& Pair : Voices)
-                    if (Pair.Value.Call.IsValid()) Pair.Value.Call->FadeOut(.08f, 0.f);
-            }
             QuietUntil = FMath::Max(QuietUntil, Now + 4.4 - Elapsed);
-        }
 
         auto At = [&](float Start, bool& bPlayed, FName Name, float Gain)
         {
@@ -990,15 +984,14 @@ void UDreyAudioWorld::UpdateCall(ADreyNibbler* Subject, EDreyNibblerPhase Phase,
     }
     else if (Phase == PhaseType::Flee)
     {
-        if (bChanged && Now >= QuietUntil) Voice.Call = Speak(TEXT("Flee"), .32f, Elapsed);
+        if (bChanged) Voice.Call = Speak(TEXT("Flee"), .32f, Elapsed);
     }
-    else if (Elapsed >= Voice.NextCall && Now >= QuietUntil)
+    else if (Elapsed >= Voice.NextCall && (bWildlife || Now >= QuietUntil))
     {
         Voice.NextCall = Elapsed + FMath::FRandRange(2.1f, 4.3f);
-        if (bWarning) return;
         if (Phase == PhaseType::Chase)
         {
-            if (Now < NextRattle) return;
+            if (bWarning || Now < NextRattle) return;
             NextRattle = Now + (Now < SwarmUntil ? .44 : .76);
             Voice.Call = Speak(DreyAudio::Variant(TEXT("Rattle")), .18f, 0.f);
         }
@@ -1252,7 +1245,7 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
         if (Now >= WarningUntil)
         {
             for (auto& Pair : Voices)
-                if (Pair.Value.Call.IsValid()) Pair.Value.Call->AdjustVolume(.065f, .35f);
+                if (Pair.Value.bInPack && Pair.Value.Call.IsValid()) Pair.Value.Call->AdjustVolume(.065f, .35f);
         }
         WarningUntil = FMath::Max(WarningUntil, Now + .15);
     }
@@ -1260,7 +1253,7 @@ void UDreyAudioWorld::UpdateHeavy(ADreyHeavy* Subject, EDreyHeavyKind Kind, bool
 
 void UDreyAudioWorld::StopMusic(float Fade)
 {
-    for (FStem* Stem : {&Explore, &Tension, &Combat, &Extraction})
+    for (FStem* Stem : {&Explore, &Combat, &Extraction})
     {
         if (Stem->Sound.IsValid())
         {
@@ -1368,7 +1361,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
                          bool bEnabled, float Gain)
     {
         const double Range = FVector::Dist(Listener, Point);
-        if (!bEnabled || bQuiet || Point.IsZero() || Range > 4200)
+        if (!bEnabled || Point.IsZero() || Range > 4200)
         {
             if (Layer.IsValid()) Layer->FadeOut(.24f, 0.f);
             Layer.Reset();
@@ -1382,10 +1375,10 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     LocalLoop(Environment, Turbine, TEXT("Turbine_Loop"), (RelayA + RelayB) * .5, State.Relays == 3 && !State.bBridgeOpen, .41f);
     LocalLoop(Effects, Alarm, TEXT("CoreAlarm_Loop"), Station, State.bCoreTaken && !bDocked, .31f);
 
-    // Keep late trail witnesses silent even if the rest of the party is already holding the pad.
-    if (bQuiet || Listener.X < 24000)
+    // Leave Pod Hollow quiet. Both trails reach their first turn about 75 m from the pods.
+    if (Listener.SizeSquared2D() < FMath::Square(5000.0))
     {
-        StopMusic(bQuiet ? .12f : .65f);
+        StopMusic(.65f);
         return;
     }
 
@@ -1408,7 +1401,6 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
     const bool bSwarm = Now < SwarmUntil;
     const bool bFighting = Now < CombatUntil || bSwarm;
     const bool bCarrying = State.bCoreTaken && !bDocked;
-    const bool bTense = Now < ThreatUntil || bCarrying || bFighting;
     const bool bWarning = Now < WarningUntil;
     const float Fade = bWarning ? .08f : .625f;
     auto Mix = [&](FStem& Stem, FName Name, float Gain, double Playhead)
@@ -1435,17 +1427,17 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
         Stem.Gain = Gain;
     };
 
-    // Keep the same Suno playhead across quiet waves and the escape with the core.
-    // Leave the trail reveal silent and the station approach to the synced ambient pair.
+    // Resume each song where it faded out. Threats lift the exploration mix until combat takes over.
     const bool bMillDefence = State.Relays == 3 && !State.bBridgeOpen;
-    if (bFighting) CombatMusicUntil = Now + 12.;
-    const bool bRock = !bPad && (Now < CombatMusicUntil || bMillDefence || bCarrying);
+    const bool bTrail = Listener.X < 24000;
+    if (bFighting && !bTrail) CombatMusicUntil = Now + 12.;
+    const bool bRock = !bTrail && !bPad && (Now < CombatMusicUntil || bMillDefence || bCarrying);
     const bool bAmbient = !bPad && !bRock;
     const bool bArchive = Shelter >= .5f && !State.bCoreTaken;
     const double Clock = State.GetServerWorldTimeSeconds();
-    Mix(Explore, TEXT("Explore_Loop"), bAmbient ? (bArchive ? .12f : .18f) : 0.f, Clock);
-    const float Pulse = bCarrying ? .32f : bTense ? .22f : bArchive ? .14f : 0.f;
-    Mix(Tension, TEXT("Tension_Loop"), bAmbient ? Pulse : 0.f, Clock);
+    constexpr float ExplorationBoost = 1.5848932f; // +4 dB across all exploration levels.
+    const float ExploreGain = bTrail ? .08f : Now < ThreatUntil ? .15f : bArchive ? .09f : .11f;
+    Mix(Explore, TEXT("Exploration_Loop"), bAmbient ? ExploreGain * ExplorationBoost : 0.f, ExplorePlayhead);
     const float Drive = bSwarm ? .40f : bFighting ? .31f : bMillDefence ? .23f : .16f;
     Mix(Combat, CombatTrack, bRock ? Drive : 0.f, CombatPlayhead);
 

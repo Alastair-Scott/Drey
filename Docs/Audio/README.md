@@ -1,5 +1,31 @@
 # Blackpine audio
 
+## Exploration level, 16 December 2026
+
+[Listen to the 42-second solo recording](../../Saved/Audio/ExplorePlus4/Blackpine.wav). Exploration enters by the creek at 5 s, continues under the mutation and through Station 09, then gives way to combat at 32 s. Only the exploration song gained 4 dB. Player settings and other mix levels are unchanged.
+
+Both [editor](../../Saved/Audio/ExplorePlus4/DreyEditor.log) and [game](../../Saved/Audio/ExplorePlus4/Drey.log) Win64 Development builds passed. The [default mix](../../Saved/Audio/ExplorePlus4/Default/solo.log) peaked at -9.89 dBFS. Comparing seconds 6 to 16 of the [music-only run](../../Saved/Audio/ExplorePlus4/Music/solo.log) against the previous forest run confirmed a 4.00 dB increase. In this recording, combat at 34 to 41 s measured 9.8 dB above the trail and 4.9 dB above Station 09 at 19 to 26 s by RMS. These differences vary with the arrangement and encounter. Multiplayer and packaged playback remain untested for this adjustment.
+
+## Earlier forest mix, 16 December 2026
+
+[Listen to the creek encounter](../../Saved/Audio/ForestMix/Creek.wav). In Esc > Audio, lower SFX to hear the water and ordinary squirrel calls under the music. Lower Ambience instead to isolate the score and mutation. Apply saves each player's mix locally. The turn no longer cuts off chatter or lowers the weather and water. Special attack warnings and swarm mixing still apply.
+
+Both [editor](../../Saved/Audio/ForestMix/DreyEditor.log) and [game](../../Saved/Audio/ForestMix/Drey.log) Win64 Development builds passed. The [default solo mix](../../Saved/Audio/ForestMix/Default/solo.log) peaked at -14.4 dBFS. Three additional runs used isolated player profiles. [Ambience](../../Saved/Audio/ForestMix/Ambience/solo.log) contained the chitter at 6.04 s and continued through the turn. [SFX](../../Saved/Audio/ForestMix/SFX/solo.log) was silent for the first 11 s, followed by the cracks, rattle and inhale. [Music](../../Saved/Audio/ForestMix/Music/solo.log) matched the exploration source throughout those cues. Multiplayer and a packaged build remain untested for this change.
+
+## Earlier mutation over music pass, 16 December 2026
+
+[Listen to the 27-second solo recording](../../Saved/Audio/MutationMusic/Blackpine.wav). Leave Pod Hollow by either trail. Exploration fades in 50 m from the clearing centre and stays low through the first turn. This earlier recording includes the old drop in ambience during the turn. The score continues through later turns, with combat rock available from the mill onwards.
+
+Both [editor](../../Saved/Audio/MutationMusic/DreyEditor.log) and [game](../../Saved/Audio/MutationMusic/Drey.log) Win64 Development builds passed. The [scripted ridge and mill run](../../Saved/Audio/MutationMusic/Ridge/solo.log) started exploration once. Matching the recording to the source clips located the first cracks at 8.31 s and 19.01 s, followed by the rattle, breath and lunge in both cases. The exploration track retained its timing through both turns. Combat rock entered at the mill lunge at 22.4 s. Peak was -9.95 dBFS. The creek route, multiplayer and packaged playback remain untested for this change.
+
+## Earlier exploration music pass, 16 December 2026
+
+[Listen to the solo game recording](../../Saved/Audio/Exploration/Blackpine.wav). A scripted run jumps from the quiet forest to Station 09 at 3 s, back to the mill for a mutation at 17 s, then away from the fight. Listen for the combat track at 22 s and the exploration track returning at 38 s. This older recording predates the change to keep exploration playing under mutations.
+
+The [new loop](../../Content/Audio/Music/Exploration_Loop.uasset) lasts 236.24 s. A one-bar crossfade joins the ending to the opening. The first strong beat follows the fade-in. The older procedural Explore and Tension assets remain available for the offline demos only. To render just the new song from the project root, run `python -B -c "import sys; sys.path.insert(0, 'Tools/Audio'); import music; music.exploration()"`.
+
+Both [editor](../../Saved/Audio/Exploration/DreyEditor.log) and [game](../../Saved/Audio/Exploration/Drey.log) Win64 Development builds passed. The [import](../../Saved/Audio/Exploration/import.log) and [reload](../../Saved/Audio/Audio-Check-20261216-194156-33216.log) verified a looping stereo SoundWave at quality 85. All 106 PCM assets and six auditions passed. The [solo run](../../Saved/Audio/Exploration/Solo/solo.log) resumed exploration at 14.633 s. Correlation against the source placed its 16 s passage at 38.977 s in the 58.88 s recording. Peak was -10.03 dBFS. Multiplayer and a newly packaged build remain untested.
+
 ## Core alarm and damage feedback, 15 December 2026
 
 Taking the core at Station 09 starts the [original four-second buzzer](../../Assets/Audio/ElevenLabs/08-Alarm.mp3) at its recorded pitch and cadence. The only processing is conversion to 48 kHz mono PCM and gain adjustment to -26 dBFS RMS. The [UE import](../../Saved/Audio/AlarmRefresh/import.log) verified looping and compression quality 85. The PCM check passed for all 105 assets and six previews.
@@ -69,11 +95,11 @@ UE 5.9 [imported](../../Saved/Audio/MatriarchStage/Audio-Import-20261213-160812-
 
 ## Adaptive rock music
 
-Each local player gets a random A or B mix for each cue at map load. Players may hear different arrangements. Only the selected mixes load. [Sources and usage](Sources.md) cover all six personal-use Suno tracks.
+Blackpine uses one exploration song. Each local player gets a random A or B mix for Orbital, combat and extraction at map load. Only the selected mixes load. [Sources and usage](Sources.md) cover all seven personal-use Suno tracks.
 
 - In Orbital, the theme plays alone. There is no bay ambience or menu, seat, role or ready sound. It fades as the hatches latch, just before descent and starts again if launch fails. The Music slider controls it independently of Ambience.
-- Walk to the mill. The opening and mutation stay quiet. The original Explore and Tension loops stay on the 20-second grid between fights. These full stereo songs have slightly different tempos, so the mixer crossfades them with the ambient score. The combat edits start 29.8 s into A and 24.5 s into B. Swarms raise the level. The track holds through the mill defence and while carrying the core. Elsewhere it tails off for twelve seconds after combat pressure ends, resuming from the saved position next time.
-- Dock the core at Freight Pad. The finale follows elapsed defence time, including when re-entering the area. It builds with the waves and Matriarch. Boarding softens it and the flight log clears it. Heavy warnings duck both songs and ambient music.
+- Walk to the mill. Pod Hollow stays quiet. Drey - Exploration starts on the trail and continues under the mutation. From the mill onwards it rises around nearby threats and softens inside Station 09. Combat and exploration crossfade and each resumes at its previous position. The combat edits start 29.8 s into A and 24.5 s into B. Swarms raise the level. The track holds through the mill defence and while carrying the core. Elsewhere it tails off for twelve seconds after combat pressure ends, resuming from the saved position next time.
+- Dock the core at Freight Pad. The finale follows elapsed defence time, including when re-entering the area. It builds with the waves and Matriarch. Boarding softens it and the flight log clears it. Heavy warnings duck the active music.
 
 ### Music checks on 13 December 2026
 
@@ -104,23 +130,25 @@ Listen to [Creek](../../Saved/Audio/Blackpine_Creek.wav) or [Ridge](../../Saved/
 
 ## Live volume settings
 
-Call `DreyAudio::SetLevels(World, Master, Ambience, Music, SFX)` on world start, preview and revert. Each value is linear from 0 to 1 and defaults to 1. The subsystem keeps early settings until playback begins. Each output uses Master multiplied by its own slider. Muting leaves voices, fades and score timing running. One-shots that finish while muted stay finished.
+Call `DreyAudio::SetLevels(World, Master, Ambience, Music, SFX)` on world start, preview and revert. Each value is linear from 0 to 1. New player profiles start at 40% Ambience and 100% for the other three sliders. The subsystem keeps early settings until playback begins. Each output uses Master multiplied by its own slider. Muting leaves voices, fades and score timing running. One-shots that finish while muted stay finished.
 
-- **Ambience** controls wind, rain, branch drops, creek, birds, trees, the turbine and the bay air under the flight log.
+- **Ambience** controls wind, rain, branch drops, creek, spillway, birds, trees, foraging, squirrel chatter, fleeing, the turbine and the bay air under the flight log.
 - **Music** controls Orbital, the Blackpine ambient score, combat and extraction.
-- **SFX** controls movement including wet steps, creatures, combat, warnings, objectives, the core alarm, interface sounds, latch and descent.
+- **SFX** controls movement including wet steps, mutations, hostile creatures, combat, warnings, objectives, the core alarm, interface sounds, latch and descent.
 
 [Integration recordings](../Integration/Settings.md) verified mute, restore and revert in both maps before this combat pass. All new combat sounds use the same SFX output.
 
 ## Local playback
 
-[Public hooks](../../Source/Drey/Audio/DreyAudio.h) feed the [world subsystem](../../Source/Drey/Audio/DreyAudio.cpp) in L_Orbital and L_Blackpine. The subsystem skips dedicated servers and review worlds. /Game/Audio is on the shared cook list. Blackpine requests 72 waves and Orbital three. Nine superseded combat waves remain on disk for earlier previews.
+[Public hooks](../../Source/Drey/Audio/DreyAudio.h) feed the [world subsystem](../../Source/Drey/Audio/DreyAudio.cpp) in L_Orbital and L_Blackpine. The subsystem skips dedicated servers and review worlds. /Game/Audio is on the shared cook list. Blackpine requests 99 waves and Orbital three. Nine superseded combat waves remain on disk for earlier previews.
 
 - Orbital starts the latch and descent effects only at launch. LandAt sets the seek offset into the 4 s drop. Radio ends at 3.56 s and impact starts at 3.735 s. The theme returns on a failed launch.
 - Ground travel drives steps every 138 cm at 500 cm/s and 192 cm at 800 cm/s (about 4.2 steps/s). Foot plants are approximate. The local harness sounds every third step outside heavy warnings.
-- UpdateNibbler follows replicated phase time. Two voices cover ordinary calls and two more cover common pounces. Each reveal follows its own animal outside that limit. Full level through 32 m, silent by 45 m. Only listeners within 39 m duck their environment. Late updates seek into active cues and skip expired ones.
+- UpdateNibbler follows replicated phase time. Wildlife, hostile calls and common pounces each have two voices. Each reveal follows its own animal outside that limit. Full level through 32 m, silent by 45 m. Within 39 m the turn softens competing effects while water, weather, wildlife and music continue. Late updates seek into active cues and skip expired ones.
 - BeginRoll calls PlayRoll once on each rendering machine. A leaf scrape at the start and harness attached to the rolling character last 0.50 s. Steps ignore the distance covered by a roll or jump. The roll conveys movement for its full duration, including recovery after the dodge window.
 - The mill warning lasts 1.5 s at the north stacks. Death effects share four voices. Standard deaths use Blood, Gallnuts use Goo, headshots use HeadBurst and Gallnut headshots layer HeadBurst with Goo.
+
+The older offline demos below use the original ambience fades. Live gameplay keeps the forest audible throughout.
 
 | Offline | From stop | Event |
 | --- | --- | --- |
@@ -135,8 +163,8 @@ The preview assumes 78 m at 5 m/s. In play the [mission](../Blackpine/Encounters
 
 ## Rain and shelter
 
-- Two versions of Creek_Loop play independently. Slower water follows the nearest bank. A faster, high-passed layer over the stereo canopy gives light rain. Five short splashes from the same recording add scattered drops and occasional spray under local boots, more often at a sprint. They use the step budget and stop triggering during the turn, heavy warnings and swarms. Timber creaks are more frequent than distant birds at night.
-- [StationShelter](../../Source/Drey/Audio/DreyAudio.h) takes the local pawn position in centimetres. The [roof](../../Tools/Blackpine/valley.py) spans X 51900 to 55500, Y -17350 to -15050 and the shelter applies between Z 3500 and 4265. Cover rises from zero to one over 75 cm on either side of the edge. [Rain visuals](../../Source/Drey/DreyRain.cpp) switch at 0.5. Inside, wind falls away, rain narrows to 410-1360 Hz, boots lose the splash and a low musical pulse sits under the archive until pickup. The creek and heavy cues retain their own positioning.
+- Two versions of Creek_Loop play independently. Slower water follows the nearest bank. A faster, high-passed layer over the stereo canopy gives light rain. Five short splashes from the same recording add scattered drops and occasional spray under local boots, more often at a sprint. Branch drops continue outside shelter. Boot spray pauses during the turn, heavy warnings and swarms. Timber creaks are more frequent than distant birds at night.
+- [StationShelter](../../Source/Drey/Audio/DreyAudio.h) takes the local pawn position in centimetres. The [roof](../../Tools/Blackpine/valley.py) spans X 51900 to 55500, Y -17350 to -15050 and the shelter applies between Z 3500 and 4265. Cover rises from zero to one over 75 cm on either side of the edge. [Rain visuals](../../Source/Drey/DreyRain.cpp) switch at 0.5. Inside, wind falls away, rain narrows to 410-1360 Hz, boots lose the splash and exploration music softens until pickup. The creek and heavy cues retain their own positioning.
 - At mission end, combat and score clear in under a second. Rain trails off for 1.6 s. A quiet, slowed Bay_Loop sits under the 18 s flight log with a darker filter for a wipe. Its exit fade follows the replicated ReturnAt, starting 2.5 s before travel.
 
 ## Encounter pacing
@@ -153,9 +181,9 @@ UpdateHeavy takes seconds since the replicated warning began. Each animal advanc
 | Matriarch charge | 0, 1.50, stop by 3.00 | Stamps, rush and stop |
 
 - The first GameState snapshot restores ongoing layers. Subsequent changes trigger nearby relay clanks, core pickup, loss and recovery, beacon latch, bonus and boarding cues once. Both powered relays start the turbine. Taking the core starts the station alarm until docking. Local loops enter at 38 m and leave at 42 m.
-- The trail stays unscored until X 240 m. A local turn fades ordinary calls and lowers footsteps, ambience and impacts even if another player has progressed. Only the two ambient layers share a 20 s cycle.
+- Exploration fades in 50 m from Pod Hollow. The combat track becomes available at X 240 m. A local turn softens competing effects without stopping the score or wildlife.
 - At the mill and beyond, a nearby hostile adds tension. Four hostile Nibblers within 22 m, one within 8 m, an attack or a close heavy bring in the combat song. Twelve within 22 m sustain a denser mix for three seconds. Chase rattles start at least 760 ms apart, or 440 ms in a swarm. Ordinary pounces start at least 240 ms apart. Skipped attacks stay skipped.
-- Within 22 m of a Springheel or Bulwark, 35 m of a Gallnut or 30 m of the Matriarch, the score dips to 54% over 80 ms from the warning onset. Existing common calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five crew steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
+- Within 22 m of a Springheel or Bulwark, 35 m of a Gallnut or 30 m of the Matriarch, the score dips to 54% over 80 ms from the warning onset. Nearby hostile calls soften, new rattles pause and ordinary pounces drop in level and space out to 420 ms. The mix starts recovering within 150 ms of the last active warning or strike. Footsteps and ordinary impacts soften too. Separate limits allow five crew steps, gear or water accents combined, four roll layers and two acid splashes. These per-group limits favour closer sources. The engine still controls total channels.
 - Docking brings in extraction music within 85 m of the shuttle. It builds at +27 s, on the actual Matriarch spawn and with 17 s remaining. Boarding lowers the finale. The bonus never gates departure. Success closes with a latch and confirmation, a wipe with a low descending tone.
 
 ## Offline Unreal capture

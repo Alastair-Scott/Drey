@@ -13,6 +13,7 @@ class UDreyCrewAnimInstance : public UAnimSingleNodeInstance
 
 public:
     void SetFittingPose(EDreyLoadout Kit, float Seconds);
+    void SetKickPose(float Progress);
     void SetRollPose(const FVector& MeshDirection, float Progress);
     void SetCombatPose(EDreyLoadout Kit, float Weight, float Pitch, float Kick,
         float ReloadProgress, float ReloadWeight);

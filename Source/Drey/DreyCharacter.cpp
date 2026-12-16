@@ -230,6 +230,7 @@ void ADreyCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindKey(EKeys::Escape, IE_Pressed, this, &ADreyCharacter::OpenSettings);
     Input->BindAction(TEXT("Reload"), IE_Pressed, this, &ADreyCharacter::ServerReload);
     Input->BindAction(TEXT("Medkit"), IE_Pressed, this, &ADreyCharacter::ServerMedkit);
+    Input->BindAction(TEXT("Kick"), IE_Pressed, this, &ADreyCharacter::ServerKick);
     Input->BindAction(TEXT("Torch"), IE_Pressed, this, &ADreyCharacter::ServerToggleTorch);
     Input->BindAction(TEXT("Interact"), IE_Pressed, this, &ADreyCharacter::InteractPressed);
     Input->BindAction(TEXT("Interact"), IE_Released, this, &ADreyCharacter::InteractReleased);
@@ -338,6 +339,7 @@ void ADreyCharacter::ServerRoll_Implementation(FVector_NetQuantizeNormal Directi
     {
         return;
     }
+    GetWorldTimerManager().ClearTimer(KickContact);
     CancelRevive();
     CancelReload();
     bScoutQueued = false;
@@ -488,10 +490,25 @@ void ADreyCharacter::Focus()
     }
     Crew->SetFocused(true);
     bFocused = true;
+    if (!HasAuthority()) ServerFocus(true);
 }
 
 void ADreyCharacter::ReleaseFocus()
 {
     Crew->SetFocused(false);
     bFocused = false;
+    if (!HasAuthority() && IsLocallyControlled()) ServerFocus(false);
+}
+
+void ADreyCharacter::ServerFocus_Implementation(bool bHeld)
+{
+    bFocused = bHeld && IsAlive();
+    Crew->SetFocused(bFocused);
+}
+
+float ADreyCharacter::SpreadDegrees() const
+{
+    // Backpedalling and holding sprint at a standstill still count as walking.
+    const float Sprint = FMath::Clamp((float(GetVelocity().Size2D()) - WalkSpeed) / (SprintSpeed - WalkSpeed), 0.f, 1.f);
+    return .12f + (bFocused ? 0.f : .70f) + Sprint * .65f;
 }

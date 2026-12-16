@@ -49,6 +49,7 @@ public:
 
     // Cosmetic hooks. The character owns movement and multicasts accepted rolls.
     void PlayRoll(FVector WorldDirection, float Duration);
+    void PlayKick(float Duration);
     void PlayPulse();
     void PlayFlash(class UNiagaraSystem* System, float Scale) const;
     void SetFocused(bool bFocused);
@@ -108,6 +109,8 @@ private:
     FVector RollDirection = FVector::ZeroVector;
     double RollStarted = 0.0;
     float RollDuration = 0.f;
+    double KickStarted = 0;
+    float KickDuration = 0.f;
     double PulseStarted = -1.0;
     float PoseWeight = 0.f;
     float ReloadProgress = 0.f;

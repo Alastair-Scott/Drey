@@ -1,7 +1,9 @@
 DREY    /    BLACKPINE
-Windows playtest 5
+Windows playtest 6
 
 Extract the entire ZIP to a local folder before playing. Everyone needs the same build.
+Once the game has loaded, press any key or click to skip the opening film.
+If PREPARING SHADERS appears, wait for it to finish. On first launch, the game picks a graphics preset for your PC. You can change it in Esc > Graphics.
 Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
 If Windows reports a missing Visual C++ runtime, use Engine\Extras\Redist\en-us\vc_redist.x64.exe.
 
@@ -22,6 +24,8 @@ If Steam is offline, close Drey, start Steam and reopen Drey.exe.
 
 BLACKPINE    /    RECOVERY
 
+Press F to kick a nearby enemy and T to toggle the torch. Rebind in Esc > Keybinds.
+Hold right mouse to focus. Sprinting and hip fire each widen the crosshair.
 Hold E beside a fallen teammate for 3 seconds to revive them with 25 HP.
 While down, click the left or right mouse button to switch between living teammates.
 Health starts to recover 10 seconds after taking damage or being revived.
@@ -34,7 +38,8 @@ Others enter "open 192.168.1.10:7777" using the host's LAN address instead.
 Direct IP has no Steam access checks. Keep it on a trusted network.
 
 Personal, non-commercial testing only.
-Sound effects generated with ElevenLabs (elevenlabs.io).
-Music generated with Suno (suno.com).
+Opening narration and sound effects generated with ElevenLabs (elevenlabs.io).
+Opening score generated with Stable Audio 3 Medium through fal (fal.ai).
+Gameplay music generated with Suno (suno.com).
 Drey uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc.
 Unreal Engine, Copyright 1998-2026, Epic Games, Inc. All rights reserved.

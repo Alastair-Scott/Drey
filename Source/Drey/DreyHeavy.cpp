@@ -29,8 +29,8 @@ namespace
 {
     constexpr float SpringGravity = 2.4f;
 
-    // Sustained body-hit damage including reload time, rounded to a typical pilot.
-    constexpr int32 PilotDps = 110;
+    // One of each role, 80% head hits, reloads and 10 rolls over 135 s. See Loadouts.md.
+    constexpr int32 MatriarchHealthPerPilot = 22000;
     constexpr float SpitStandOff = 1800.f;
     constexpr float SpitTime = 1.12f;
     constexpr float ChargeStart = 1.61f;
@@ -55,9 +55,9 @@ namespace
         // Ordered by EDreyHeavyKind, action clocks from the HeavyStudies clips.
         static const FHeavyProfile Profiles[] = {
             { 34, 41, 545, 120, 2000, DreySpring::Landing, DreySpring::Landing + DreySpring::Settle, 1.2f, 155, 25 },
-            { 65, 78, 200, 30 * PilotDps,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 30 },
+            { 65, 78, 200, 3300,  1500, ChargeStart, ChargeEnd, 1.4f, 0, 30 },
             { 24, 43, 335, 180, 3200, 1.79f, 1.92f, 1.6f, 200, 15 },
-            {140,187, 310, 120 * PilotDps,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 35 }
+            {140,187, 310, MatriarchHealthPerPilot,  520, DreyQueen::SwipeHit, DreyQueen::SwipeEnd, 1.0f, 600, 35 }
         };
         return Profiles[static_cast<uint8>(Kind)];
     }

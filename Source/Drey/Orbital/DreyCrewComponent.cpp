@@ -316,6 +316,12 @@ void UDreyCrewComponent::SetReloadProgress(float Progress)
     }
 }
 
+void UDreyCrewComponent::PlayKick(float Duration)
+{
+    KickStarted = GetWorld()->GetTimeSeconds();
+    KickDuration = Duration;
+}
+
 void UDreyCrewComponent::PlayPulse()
 {
     PulseStarted = GetWorld()->GetTimeSeconds();
@@ -456,6 +462,12 @@ void UDreyCrewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
         const float Recovery = Loadout == EDreyLoadout::Scout ? 1.f : 1.f - FMath::SmoothStep(.84f, 1.f, ReloadProgress);
         CrewAnim->SetCombatPose(Loadout, FMath::SmoothStep(0.f, 1.f, PoseWeight), Pitch, Kick,
             ReloadProgress, FMath::SmoothStep(0.f, 1.f, ReloadWeight) * Recovery);
+        if (KickDuration > 0.f)
+        {
+            const float Progress = RollDuration > 0.f ? 1.f : float((Now - KickStarted) / KickDuration);
+            CrewAnim->SetKickPose(Progress);
+            if (Progress >= 1.f) KickDuration = 0.f;
+        }
         if (RollDuration > 0.f)
         {
             // Reproject each frame so turning the view cannot steer an accepted roll.

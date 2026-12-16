@@ -122,6 +122,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<USoundAttenuation> ThudRange;
     UPROPERTY(Transient)
+    TObjectPtr<USoundConcurrency> Chatter;
+    UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Calls;
     UPROPERTY(Transient)
     TObjectPtr<USoundConcurrency> Pounces;
@@ -164,10 +166,11 @@ private:
     TWeakObjectPtr<UAudioComponent> Turbine;
     TWeakObjectPtr<UAudioComponent> Alarm;
     TWeakObjectPtr<UAudioComponent> ApproachCall;
-    FStem Explore, Tension, Combat, Extraction;
+    FStem Explore, Combat, Extraction;
     TWeakObjectPtr<UAudioComponent> LobbyMusic;
     FName LobbyTrack, CombatTrack, ExtractionTrack;
     double CombatMusicUntil = 0;
+    double ExplorePlayhead = 0;
     double CombatPlayhead = 0;
 
     uint8 LastRelays = 0;

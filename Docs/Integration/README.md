@@ -14,7 +14,7 @@ See [the Matriarch encounter](Matriarch.md) for attack warnings, dodge windows a
 
 ## Trail lighting
 
-Follow the ruts out of Pod Hollow. F toggles the suit torch. See [fence and lamp placement](../Blackpine/Remnants.md) for route captures and test positions. The ridge and creek both lead to Spillway Mill. The relay cabinets, station and service exit retain their labels.
+Follow the ruts out of Pod Hollow. T toggles the suit torch. F kicks a nearby enemy. See [fence and lamp placement](../Blackpine/Remnants.md) for route captures and test positions. The ridge and creek both lead to Spillway Mill. The relay cabinets, station and service exit retain their labels.
 
 The [local lighting code](../../Source/Drey/DreyRecoveryVisuals.cpp) pairs each movable point light tagged Blackpine.FaultyLamp with the nearest unused static mesh actor tagged Blackpine.FaultyEmitter within 1.5 m. Slot 1 on the caged lamp is glass with a Power multiplier of 1. Slot 0 is the cage. Leave working and dead fixtures untagged. LogTemp Verbose reports each pair, location and offset.
 
@@ -79,6 +79,14 @@ Select Blackpine, ready everyone and launch. Console equivalents are `OrbitalSel
 ## Windows staging
 
 Run **Tools/Steam/Package.ps1** in PowerShell to build, cook and make the playtest ZIP under Saved/Playtests. For direct IP, use Drey.exe /Game/Orbital/Maps/L_Orbital?listen -NoSteam on the host and Drey.exe 127.0.0.1:7777 -NoSteam for a local peer. Substitute the host's LAN address on a trusted network.
+
+## Startup film
+
+The Windows game plays [DreyIntro.mp4](../../Content/Movies/DreyIntro.mp4) on launch. Once the opening map has loaded, press any key or click to skip. The film runs for 38 seconds if left alone. Returning to Orbital does not restart it. For automated Development runs, pass `-NoLoadingScreen` to bypass Unreal's movie player.
+
+[DefaultGame.ini](../../Config/DefaultGame.ini) supplies the movie name without its extension. The Windows player opens the MP4 directly, so keep it in the loose-file staging manifest. The approved cut uses HappyWan Prime footage, Brian's ElevenLabs narration, a Stable Audio 3 Medium orchestral score generated through fal, and a mix of ElevenLabs and in-game effects. Woodland ambience blends into rain before Station 09. Rain and music stop together at 32.55 seconds, leaving 450 ms of silence before the Matriarch roar and bass impact. The title briefly trembles. Keep the free-plan ElevenLabs material for non-commercial playtesting and include the [audio credits](../Audio/Credits.txt).
+
+On 16 December 2026 the packaged Windows Development build reached Orbital offline with the approved film. Full playback took 38.2 seconds from movie player initialisation to engine initialisation. Space and left click each skipped the film after the map loaded. All three runs exited with code 0 (full-v5, skip-v5 and mouse-v5). The [CSV profiler shutdown issue](../Orbital/Steam.md) also reproduced with movies disabled. Local logs are in `Saved/Intro/StartupCheck/`.
 
 ## Creature death effects
 

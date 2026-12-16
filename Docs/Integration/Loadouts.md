@@ -9,7 +9,15 @@ Press **L** on the Orbital chart or in the bay. Click a role or press **1** thro
 | 3 | Heavy | Heavy MG. Holding fire increases the cadence over the first 0.65 seconds. |
 | 4 | Medic | Pulse carbine and **Q** for a medkit. |
 
-Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls the shot kick. Sprinting keeps its forward and strafe speed. Moving backwards, including diagonally, caps speed at a walk. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can hit several creatures. Only the portion that hits a head gets the critical multiplier.
+Left mouse fires and right mouse focuses. Rebind these actions in **Esc > Keybinds**. Camera shake controls visual recoil. Sprinting keeps its forward and strafe speed. Moving backwards, including diagonally, caps speed at a walk. The host resolves hits, deaths, Flight Log credit, healing and cooldowns. Visuals and audio run locally. One Scout blast can hit several creatures. Only the portion that hits a head gets the critical multiplier.
+
+## Aim and kick
+
+The host adds a small random offset to each shot. Focused spread is 0.12 degrees while standing or walking. Hip fire adds 0.70 degrees. Movement above walking speed adds up to 0.65 degrees, reaching 1.47 degrees for hip fire at full sprint. The crosshair gap shows relative accuracy. The Scout keeps its pellet pattern around the displaced centre.
+
+Press **F** on the ground to kick one enemy in front. Face a Nibbler without aiming down. The kick sweeps at shin height after 0.15 seconds, deals 36 body damage and sends a killed Nibbler tumbling up and away in the direction you face. Larger enemies take the damage without knockback. It ignores wildlife, teammates and targets behind cover. Held fire resumes after 0.44 seconds. Kicks have a 0.8 second cooldown. A roll before contact cancels the hit. **T** toggles the torch. In Orbital, **F** still opens Friends.
+
+In two solo Freight Pad takes, kicked Nibblers travelled [13.6 m](../../Saved/Integration/KickFlight/Launch/game.log) and [14.8 m](../../Saved/Integration/KickFlight/Follow/game.log) horizontally, including the landing and slide. Both kills counted once. See the [real-time and half-speed recording](../../Saved/Integration/KickFlight/Drey-Kick-Knockback.mp4). For co-op verification, have a guest kick across open ground and check that the host sees the same launch direction. Local physics can produce different landing positions.
 
 ## Magazines and damage
 
@@ -17,10 +25,10 @@ Press **R** once to reload. Empty magazines reload automatically and reserves ar
 
 | Role | Capacity | Reload | Body damage |
 | --- | ---: | --- | ---: |
-| Lead | 30 | 1.8 s | 22 per pulse |
+| Lead | 30 | 1.8 s | 24 per pulse |
 | Scout | 8 | 1.5 s for the first shell from empty, then 0.5 s each | Up to 180 |
 | Heavy | 90 | 4.2 s, retains the halfway point after a roll until firing | 18 |
-| Medic | 24 | 1.3 s | 18 |
+| Medic | 24 | 1.3 s | 20 every 0.12 s |
 
 The Scout fan starts at the pilot's depth along the crosshair. Its outer radius is about 31 cm at 6 m. Each pellet deals full damage through 30 m from the suit. The centre contributes 36, four inner pellets contribute 18 each and eight outer pellets contribute 9 each. From 30 to 60 m, each pellet's damage drops linearly to five sixths of its starting value, then stays there to the 80 m limit. Spread determines how many pellets land. The host rounds the total per creature. Critical hits deal double damage, or 1.5 times against the Matriarch. The flight log excludes overkill.
 
@@ -32,11 +40,26 @@ Scout fires once every 0.78 s while loaded. A manual top-up waits for the remain
 | Springheel | 120 | 25 on landing |
 | Gallnut | 180 | 15 on impact, then 5 per pool tick |
 | Bulwark | 3,300 | 30 on contact, another 15 if carried into a wall |
-| Matriarch | 13,200 per player at spawn | 35 swipe, 45 charge |
-
-The reference rate is 110 sustained body damage per second per player with reloads. At that rate one player needs 30 seconds for a Bulwark and the full squad needs 120 seconds for the Matriarch. Role, distance, accuracy and time spent on other enemies change the result.
+| Matriarch | 22,000 per player at spawn | 35 swipe, 45 charge |
 
 Players have 100 HP and 0.6 s protection after taking damage. After 10 seconds without damage they recover 5 HP per second. A carried wall collision is part of the same charge. Rolling breaks the carry. Squirrels in the clearing stay harmless.
+
+## Matriarch timing
+
+The ship arrives 180 seconds after docking. The Matriarch enters at 30 seconds. A kill with 15 seconds left requires 135 seconds of damage. She gets 22,000 HP per connected player at spawn, or 88,000 with four. Boarding and the optional bonus still work independently of the target time.
+
+On 16 December 2026, each role fired continuously from a full magazine in separate UE 5.9 sessions. Each rolled 10 times in the first 135 seconds. The recorded shot times include automatic reloads, interruptions and Heavy spin-up. The projection counts four head hits at 1.5 times damage followed by one body hit. It assumes all shots land, including every Scout pellet at full damage.
+
+| Role | Shots in 135 s at 60 fps | Projected boss DPS |
+| --- | ---: | ---: |
+| [Lead](../../Saved/Integration/FinalCombat/Sixty/Lead.log) | 639 | 159.1 |
+| [Scout](../../Saved/Integration/FinalCombat/Sixty/Scout.log) | 84 | 157.3 |
+| [Heavy](../../Saved/Integration/FinalCombat/Sixty/Heavy.log) | 956 | 178.5 |
+| [Medic](../../Saved/Integration/FinalCombat/Sixty/Medic.log) | 763 | 158.3 |
+
+Combining the four shot timelines reached 88,000 damage after 135.0 seconds at [30 fps](../../Saved/Integration/FinalCombat/Cadence/) and 134.8 seconds at [60 fps](../../Saved/Integration/FinalCombat/Sixty/). That leaves 15.0 and 15.2 seconds before boarding, respectively. A live squad still needs to test the moving target. Range, partial pellet hits, different role mixes, missed shots and time spent on escorts can change the outcome.
+
+The [solo encounter check](../../Saved/Integration/FinalCombat/Keys/boot.log) verified the old controls reset while retaining an 89 degree field of view. The boot moved forward at contact, killed a lunging Nibbler, left a Springheel at 70% and ignored a passive animal and a hostile behind the suit. To repeat in play, try **F** facing a charging Nibbler, then hold fire while switching focus and sprint independently. Watch the crosshair gap and check the Flight Log after extraction.
 
 ## Medic and crew
 

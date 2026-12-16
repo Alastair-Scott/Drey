@@ -11,6 +11,8 @@ class UNibblerVisualComponent;
 UENUM()
 enum class EDreyNibblerPhase : uint8 { Forage, Flee, Turn, Chase, Attack };
 
+enum class EDreyNibblerHit : uint8 { Body, Head, Kick };
+
 namespace DreyTurn
 {
     constexpr float Stare = 1.4f;
@@ -57,7 +59,7 @@ public:
     bool IsBroodAirborne() const { return State.bBroodAirborne; }
     static ADreyNibbler* LaunchBrood(UWorld* World, FVector Mouth, FVector Velocity);
     virtual void Landed(const FHitResult& Hit) override;
-    void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction);
+    void HitByPlayer(ADreyCharacter& Player, EDreyNibblerHit Hit, int32 Damage, FVector ImpactPoint, FVector Direction);
     FVector HeadLocation() const;
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -68,7 +70,7 @@ protected:
 
 private:
     UFUNCTION(NetMulticast, Reliable)
-    void LeaveBody(FDreyWound FinalWound);
+    void LeaveBody(FDreyWound FinalWound, FVector_NetQuantizeNormal KickDirection);
 
     UPROPERTY(Replicated)
     FDreyWound Wound;

@@ -14,6 +14,7 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
 #include "GameFramework/SpringArmComponent.h"
 
 namespace
@@ -27,6 +28,7 @@ namespace
     }
 
     constexpr double TrailSeconds = .075;
+    constexpr float KickDuration = .44f;
 
     struct FCreatureTarget
     {
@@ -49,7 +51,7 @@ namespace
         return FMath::GetMappedRangeValueClamped(FVector2D(3000., 6000.), FVector2D(1., 5. / 6.), DistanceCm);
     }
 
-    // A central pulse, then two staggered rings. Keep the centre aligned with the crosshair.
+    // A central pulse, then two staggered rings. Centre the fan on this shot's perturbed aim.
     FVector ScatterDirection(int32 Index, const FRotationMatrix& View)
     {
         const FVector Forward = View.GetUnitAxis(EAxis::X);
@@ -67,6 +69,69 @@ EDreyLoadout ADreyCharacter::GetLoadout() const
     return Crew->GetLoadout();
 }
 
+void ADreyCharacter::ServerKick_Implementation()
+{
+    const auto* Game = GetWorld()->GetGameState<ADreyGameState>();
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (!Controller || !IsAlive() || !Game || Game->Finished() || Now < NextKick || Now < RollEnds ||
+        !GetCharacterMovement()->IsMovingOnGround()) return;
+
+    CancelRevive();
+    NextKick = Now + .8;
+    BeginKick();
+    GetWorldTimerManager().SetTimer(KickContact, this, &ADreyCharacter::LandKick, KickDuration * .35f);
+}
+
+void ADreyCharacter::BeginKick_Implementation()
+{
+    KickEnds = GetWorld()->GetTimeSeconds() + KickDuration;
+    if (GetNetMode() != NM_DedicatedServer) Crew->PlayKick(KickDuration);
+}
+
+void ADreyCharacter::LandKick()
+{
+    const auto* Game = GetWorld()->GetGameState<ADreyGameState>();
+    if (!Controller || !IsAlive() || !Game || Game->Finished()) return;
+
+    // Sweep at shin height independent of camera pitch, including lunging Nibblers at our feet.
+    const FVector Start = GetCharacterMovement()->GetActorFeetLocation() + FVector(0, 0, 50);
+    const FVector Forward = GetActorForwardVector();
+    TArray<FHitResult> Contacts;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(DreyKick), false, this);
+    GetWorld()->SweepMultiByObjectType(Contacts, Start, Start + Forward * 88, FQuat::Identity,
+        FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(48.f), Query);
+    for (const auto& Contact : Contacts)
+    {
+        auto* Target = Contact.GetActor();
+        auto* Small = Cast<ADreyNibbler>(Target);
+        auto* Heavy = Cast<ADreyHeavy>(Target);
+        if (!Heavy && !(Small && Small->IsHostile())) continue;
+        if (FVector::DotProduct(Target->GetActorLocation() - Start, Forward) <= 0) continue;
+        const FVector Point = Contact.ImpactPoint;
+        if (GetWorld()->LineTraceTestByChannel(Start, Point, ECC_Visibility, Query)) continue;
+
+        constexpr int32 Damage = 36;
+        const bool bAcid = Heavy && Heavy->Kind == EDreyHeavyKind::Gallnut;
+        if (Heavy) Heavy->HitByPlayer(*this, false, Damage, Point, Forward);
+        else Small->HitByPlayer(*this, EDreyNibblerHit::Kick, Damage, Point, Forward);
+        ShowKickHit(Point, bAcid, IsValid(Target));
+        UE_LOG(LogTemp, Verbose, TEXT("Drey kick %s damage=%d at %s"), *GetName(), Damage, *Point.ToString());
+        break;
+    }
+}
+
+void ADreyCharacter::ShowKickHit_Implementation(FVector_NetQuantize Point, bool bAcid, bool bSurvived)
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    LastHit = GetWorld()->GetTimeSeconds();
+    bCriticalHit = false;
+    if (bSurvived)
+    {
+        if (const auto* Game = GetWorld()->GetGameState<ADreyGameState>()) Game->ShowWound(Point, bAcid);
+        DreyAudio::PlayPain(GetWorld(), Point, true);
+    }
+}
+
 void ADreyCharacter::StartFire()
 {
     if (!IsAlive())
@@ -75,7 +140,7 @@ void ADreyCharacter::StartFire()
         return;
     }
     if (!Controller) return;
-    if (!HasAuthority() && Ammo() > 0 && GetWorld()->GetTimeSeconds() >= RollEnds &&
+    if (!HasAuthority() && Ammo() > 0 && GetWorld()->GetTimeSeconds() >= FMath::Max(RollEnds, KickEnds) &&
         (ReloadEndAt == 0 || GetLoadout() == EDreyLoadout::Scout))
     {
         // Give the owner immediate pose feedback while the host resolves the shot.
@@ -163,6 +228,7 @@ void ADreyCharacter::CancelReload()
 
 void ADreyCharacter::ResetFire()
 {
+    GetWorldTimerManager().ClearTimer(KickContact);
     bTriggerHeld = bScoutQueued = bHeavyCheckpoint = bReloadAfterBurst = false;
     BurstLeft = 0;
     ReloadEndAt = 0;
@@ -195,7 +261,7 @@ void ADreyCharacter::UpdateFire(const FVector* InitialAim)
         ForceNetUpdate();
         if (Spent && !bFire) StartReload();
     }
-    if (!bFire) return;
+    if (!bFire || Now < KickEnds) return;
     if (!Ammo())
     {
         if (!ReloadEndAt) StartReload();
@@ -222,7 +288,7 @@ void ADreyCharacter::Fire(FVector Aim)
 {
     const double Now = GetWorld()->GetTimeSeconds();
     const EDreyLoadout Kit = GetLoadout();
-    double Delay = .20;
+    double Delay = .12; // Medic pulse interval.
     switch (Kit)
     {
     case EDreyLoadout::Lead:
@@ -275,6 +341,10 @@ void ADreyCharacter::Fire(FVector Aim)
         Targets.Add({*It, It->HeadLocation(), FMath::Max(18.f, Radius * .48f), Radius * 1.2f});
     }
 
+    // Keep camera collision and the Scout origin on the true sight line.
+    const float Spread = SpreadDegrees();
+    const FVector Shot = FMath::VRandCone(Aim, FMath::DegreesToRadians(Spread));
+    const FRotationMatrix Pattern(Shot.Rotation());
     const int32 Count = bFan ? 13 : 1;
     const double Range = ShotRange + (bFan ? FVector::Distance(Start, Eye) : 0.);
     TArray<FVector_NetQuantize> Ends;
@@ -284,7 +354,7 @@ void ADreyCharacter::Fire(FVector Aim)
     TWeakObjectPtr<ACharacter> FirstHit;
     for (int32 I = 0; I < Count; ++I)
     {
-        const FVector Direction = ScatterDirection(I, View);
+        const FVector Direction = ScatterDirection(I, Pattern);
         FVector End = Start + Direction * Range;
         const uint16 Bit = 1u << I;
         if (GetWorld()->LineTraceSingleByChannel(Block, Start, End, ECC_Visibility, Query))
@@ -355,15 +425,16 @@ void ADreyCharacter::Fire(FVector Aim)
         if (auto* Heavy = Cast<ADreyHeavy>(Target.Actor))
             Heavy->HitByPlayer(*this, Target.bCritical, Damage, Target.Impact, Target.Direction);
         else if (auto* Small = Cast<ADreyNibbler>(Target.Actor))
-            Small->HitByPlayer(*this, Target.bCritical, Damage, Target.Impact, Target.Direction);
+            Small->HitByPlayer(*this, Target.bCritical ? EDreyNibblerHit::Head : EDreyNibblerHit::Body,
+                Damage, Target.Impact, Target.Direction);
     }
     // Reuse the first wound position. Lethal hits already have a death call.
     EDreyPain Pain = EDreyPain::Silent;
     if (FirstHit.IsValid())
         Pain = FirstHit->IsA<ADreyHeavy>() ? EDreyPain::Heavy : EDreyPain::Nibbler;
     ShowShot(Ends, Impacts, Hits, bCritical, bAcid, Pain);
-    UE_LOG(LogTemp, Verbose, TEXT("Drey fire %s %s t=%.3f rays=%d victims=%d critical=%d ammo=%d"),
-        *GetName(), DreyKit::Role(Kit), Now, Count, Victims, bCritical, Ammo());
+    UE_LOG(LogTemp, Verbose, TEXT("Drey fire %s %s t=%.3f rays=%d victims=%d critical=%d ammo=%d spread=%.2f"),
+        *GetName(), DreyKit::Role(Kit), Now, Count, Victims, bCritical, Ammo(), Spread);
 }
 
 

@@ -390,15 +390,14 @@ void ADreyHUD::DrawHUD()
         DrawRect(Gold, X - 31, Y + 37, 62 * Progress, 5);
     }
 
-    const float Kick = FMath::Max(0., 1. - (Now - Player->LastShot) * 5.);
-    if (Kit == EDreyLoadout::Scout || Kick > 0)
+    // Show relative accuracy at both zoom levels. Leave the centre dot and hit markers fixed.
+    const float Gap = (Kit == EDreyLoadout::Scout ? 17.f : 4.f) + Player->SpreadDegrees() * 7.f;
+    const float Pulse = FMath::Max(0., 1. - (Now - Player->LastShot) * 5.);
+    for (float Angle : {0.f, 90.f, 180.f, 270.f})
     {
-        const float Gap = (Kit == EDreyLoadout::Scout ? 18.f : 5.f) + Kick * 9.f;
-        for (float Angle : {0.f, 90.f, 180.f, 270.f})
-        {
-            const FVector2D D = FVector2D(1, 0).GetRotated(Angle);
-            DrawLine(X + D.X * Gap, Y + D.Y * Gap, X + D.X * (Gap + 5), Y + D.Y * (Gap + 5), FLinearColor::White, 1.6f);
-        }
+        const FVector2D D = FVector2D(1, 0).GetRotated(Angle);
+        const float Tip = Gap + 5.f + Pulse * 3.f;
+        DrawLine(X + D.X * Gap, Y + D.Y * Gap, X + D.X * Tip, Y + D.Y * Tip, FLinearColor::White, 1.6f);
     }
     const bool bHit = Now - Player->LastHit < 0.14;
     DrawRect(FLinearColor::Black, X - 2, Y - 2, 5, 5);

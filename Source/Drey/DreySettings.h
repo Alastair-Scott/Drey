@@ -9,7 +9,7 @@ class APlayerController;
 class SDreySettings;
 class SWidget;
 
-enum class EDreyBind : uint8 { Forward, Back, Left, Right, Jump, Sprint, Roll, Interact, Torch, Fire, Focus, Medkit, Reload, Count };
+enum class EDreyBind : uint8 { Forward, Back, Left, Right, Jump, Sprint, Roll, Interact, Torch, Fire, Focus, Medkit, Reload, Kick, Count };
 
 struct FDreyPreferences
 {

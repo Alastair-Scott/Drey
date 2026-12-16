@@ -1,8 +1,8 @@
-"""Prepare Alastair's six Suno mixes for the personal Windows build."""
+"""Prepare Alastair's Suno mixes for the personal Windows build."""
 from subprocess import check_output
 from zipfile import ZipFile
 
-from sound import ASSETS, SR, fade, frames, imageio_ffmpeg, np, rms, write
+from sound import ASSETS, SR, fade, frames, imageio_ffmpeg, loop, np, rms, write
 
 
 def prepare(data, start):
@@ -23,7 +23,19 @@ def prepare(data, start):
     return fade(song, .02, .35)
 
 
+def exploration():
+    with ZipFile(ASSETS / 'Exploration.zip') as archive:
+        song = prepare(archive.read('Drey - Exploration.m4a'), 0)
+    # Align the final hit at 236.34 s with the pickup at 0.10 s and
+    # overlap their tails for one bar, dropping the trailing silence.
+    song = loop(song[:frames(239.04)], 2.8)
+    # Start near zero on both channels so the first strong beat lands
+    # just after the game's fade-in. The quiet intro plays on repeat.
+    write(ASSETS / 'Waves/Music/Exploration_Loop.wav', np.roll(song, -frames(7.841), axis=0))
+
+
 if __name__ == '__main__':
+    exploration()
     with ZipFile(ASSETS / 'Suno.zip') as archive:
         for title, name, starts in [
             ('Orbital lobby', 'Orbital', (0, 0)),

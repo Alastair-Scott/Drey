@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "TimerManager.h"
 
 namespace BroodBodies
@@ -30,7 +31,7 @@ ABroodBody::ABroodBody()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("DropOrigin")));
 }
 
-void ABroodBody::Drop(USkeletalMeshComponent* Skin, float RevealCm)
+void ABroodBody::Drop(USkeletalMeshComponent* Skin, float RevealCm, FVector KickDirection)
 {
     if (!Skin || !Skin->GetSkeletalMeshAsset() || !Skin->IsRegistered())
     {
@@ -80,11 +81,11 @@ void ABroodBody::Drop(USkeletalMeshComponent* Skin, float RevealCm)
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (auto* Body = World->SpawnActor<ABroodBody>(Victim->GetActorLocation(), Victim->GetActorRotation(), Params))
     {
-        Body->StartFall(*Skin, RevealCm);
+        Body->StartFall(*Skin, RevealCm, KickDirection);
     }
 }
 
-void ABroodBody::StartFall(USkeletalMeshComponent& Skin, float RevealCm)
+void ABroodBody::StartFall(USkeletalMeshComponent& Skin, float RevealCm, FVector KickDirection)
 {
     const ACharacter* Victim = CastChecked<ACharacter>(Skin.GetOwner());
     HalfHeight = Victim->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
@@ -132,13 +133,31 @@ void ABroodBody::StartFall(USkeletalMeshComponent& Skin, float RevealCm)
         return;
     }
 
-    // Keep some momentum from the lunge but let the body drop near the hit.
-    const FVector Velocity = Victim->GetVelocity();
-    const FVector Carry = FVector(Velocity.X, Velocity.Y, 0).GetClampedToMaxSize(480.) * .48;
-    Falling->SetAllPhysicsLinearVelocity(Carry + FVector(0, 0, FMath::Clamp(Velocity.Z, -900., 95.)));
-    Falling->SetAllPhysicsAngularVelocityInRadians(GetActorForwardVector() * (RollSign * 3.7f));
+    if (!KickDirection.IsZero())
+    {
+        // Replace the incoming lunge. Give each limb its share of the tumble around the centre of mass.
+        const FVector Forward = KickDirection.GetSafeNormal2D();
+        const FVector Launch = Forward * 900. + FVector::UpVector * 550.;
+        const FVector Spin = FVector::CrossProduct(FVector::UpVector, Forward) * 8.5 + Forward * (RollSign * 3.7);
+        const FVector Centre = Falling->GetSkeletalCenterOfMass();
+        Falling->ForEachBodyBelow(NAME_None, true, false, [&](FBodyInstance* Body)
+        {
+            Body->SetLinearVelocity(Launch + FVector::CrossProduct(Spin, Body->GetCOMPosition() - Centre), false);
+            Body->SetAngularVelocityInRadians(Spin, false);
+        });
+    }
+    else
+    {
+        // Keep some momentum from the lunge but let the body drop near the hit.
+        const FVector Velocity = Victim->GetVelocity();
+        const FVector Carry = FVector(Velocity.X, Velocity.Y, 0).GetClampedToMaxSize(480.) * .48;
+        Falling->SetAllPhysicsLinearVelocity(Carry + FVector(0, 0, FMath::Clamp(Velocity.Z, -900., 95.)));
+        Falling->SetAllPhysicsAngularVelocityInRadians(GetActorForwardVector() * (RollSign * 3.7f));
+    }
     Falling->WakeAllRigidBodies();
-    GetWorldTimerManager().SetTimer(SettleTimer, this, &ABroodBody::Settle, HalfHeight > 200.f ? 3.f : 1.85f, false);
+    // A kicked Nibbler spends over a second airborne. Leave time for the bounce and slide.
+    const float SettleDelay = HalfHeight > 200.f || !KickDirection.IsZero() ? 3.f : 1.85f;
+    GetWorldTimerManager().SetTimer(SettleTimer, this, &ABroodBody::Settle, SettleDelay, false);
 }
 
 void ABroodBody::Settle()
@@ -200,8 +219,9 @@ void ABroodBody::Settle()
     Rest->CopyPoseFromSkeletalComponent(Falling);
     Rest->RefreshBoneTransforms();
     Rest->SetComponentTickEnabled(false);
-    UE_LOG(LogTemp, Verbose, TEXT("Brood settled %s after %.2fs physics=%d hipHeight=%.1f"),
-        *GetNameSafe(Falling->GetSkeletalMeshAsset()), GetGameTimeSinceCreation(), Falling->IsSimulatingPhysics(), Height);
+    UE_LOG(LogTemp, Verbose, TEXT("Brood settled %s after %.2fs physics=%d hipHeight=%.1f travel=%.1fcm"),
+        *GetNameSafe(Falling->GetSkeletalMeshAsset()), GetGameTimeSinceCreation(), Falling->IsSimulatingPhysics(),
+        Height, FVector::Dist2D(GetActorLocation(), Hip));
     Falling->DestroyComponent();
     Falling = nullptr;
 }
