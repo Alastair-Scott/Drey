@@ -105,7 +105,7 @@ void ADreyCharacter::LandKick()
         auto* Target = Contact.GetActor();
         auto* Small = Cast<ADreyNibbler>(Target);
         auto* Heavy = Cast<ADreyHeavy>(Target);
-        if (!Heavy && !(Small && Small->IsHostile())) continue;
+        if (Heavy ? Heavy->IsRetreating() : !(Small && Small->IsHostile())) continue;
         if (FVector::DotProduct(Target->GetActorLocation() - Start, Forward) <= 0) continue;
         const FVector Point = Contact.ImpactPoint;
         if (GetWorld()->LineTraceTestByChannel(Start, Point, ECC_Visibility, Query)) continue;
@@ -337,6 +337,7 @@ void ADreyCharacter::Fire(FVector Aim)
     }
     for (TActorIterator<ADreyHeavy> It(GetWorld()); It; ++It)
     {
+        if (It->IsRetreating()) continue;
         const float Radius = It->GetCapsuleComponent()->GetScaledCapsuleRadius();
         Targets.Add({*It, It->HeadLocation(), FMath::Max(18.f, Radius * .48f), Radius * 1.2f});
     }

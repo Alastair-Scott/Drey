@@ -219,29 +219,34 @@ void ADreyHUD::DrawHUD()
         const int32 Metres = FMath::RoundToInt(FVector::Dist(Point, Player->GetActorLocation()) / 100);
         FString Task;
         FString Prompt;
+        bool bShowDistance = false;
         switch (Goal)
         {
         case EDreyGoal::RelayA:
         case EDreyGoal::RelayB:
         {
+            Prompt = Goal == EDreyGoal::RelayA ? TEXT("Activate relay A") : TEXT("Activate relay B");
+            if (Game->Discovery < EDreyDiscovery::Controls && !Game->Relays)
+            {
+                Task = Game->Discovery == EDreyDiscovery::Bridge ?
+                    TEXT("Lower the Spillway bridge") : TEXT("Reach Station 09");
+                break;
+            }
+
             const double ServerTime = Game->GetServerWorldTimeSeconds();
+            bShowDistance = true;
             if (Game->Relays)
             {
                 const int32 Left = FMath::Max(0, FMath::CeilToInt32(Game->RelayExpiresAt - ServerTime));
-                Task = FString::Printf(TEXT("SPILLWAY MILL    /    Link relay %s    00:%02d"),
+                Task = FString::Printf(TEXT("Activate the second relay    /    %s    00:%02d"),
                     Goal == EDreyGoal::RelayA ? TEXT("A") : TEXT("B"), Left);
-            }
-            else if (Metres > 55)
-            {
-                Task = TEXT("POD HOLLOW    /    Reach Spillway Mill");
             }
             else
             {
-                Task = FString::Printf(TEXT("SPILLWAY MILL    /    Link A + B within %ds"), Game->RelayWindow());
+                Task = FString::Printf(TEXT("Restore power to the bridge    /    Link A + B within %ds"), Game->RelayWindow());
                 if (Game->RelayExpiresAt > 0 && ServerTime < Game->RelayExpiresAt + 3)
                     Label(TEXT("Time expired    /    Both relays reset"), 32, 59, Gold, 1.12f);
             }
-            Prompt = Goal == EDreyGoal::RelayA ? TEXT("Activate relay A") : TEXT("Activate relay B");
 
             // Show both possible starting points, then point to the remaining switch.
             if (Metres <= 55 || Game->Relays)
@@ -273,38 +278,59 @@ void ADreyHUD::DrawHUD()
         case EDreyGoal::Bridge:
         {
             const int32 Left = FMath::CeilToInt32(Game->BridgeSecondsLeft());
-            Task = FString::Printf(TEXT("SPILLWAY MILL    /    Defend the mill    /    Bridge lowering    %02d:%02d"),
+            Task = FString::Printf(TEXT("Defend Spillway Mill    /    Bridge lowering    %02d:%02d"),
                 Left / 60, Left % 60);
             break;
         }
         case EDreyGoal::Archive:
-            Task = Game->bCoreTaken ? TEXT("RECOVERY    /    Retrieve dropped core") : TEXT("STATION 09    /    Recover archive core");
-            if (!Game->bCoreTaken && Game->GetServerWorldTimeSeconds() < Game->BridgeStartedAt + Game->BridgeDuration + 5)
-                Label(TEXT("Bridge down    /    Cross to Station 09"), 32, 59, Gold, 1.12f);
+            if (Game->bCoreTaken)
+                Task = TEXT("Retrieve the dropped core");
+            else if (Game->Discovery >= EDreyDiscovery::Core)
+                Task = TEXT("Recover the archive core");
+            else if (Game->Discovery == EDreyDiscovery::Station)
+                Task = TEXT("Locate the archive core");
+            else
+            {
+                Task = TEXT("Reach Station 09");
+                if (Game->GetServerWorldTimeSeconds() < Game->BridgeStartedAt + Game->BridgeDuration + 5)
+                    Label(TEXT("Bridge down"), 32, 59, Gold, 1.12f);
+            }
+            bShowDistance = Game->bCoreTaken || Game->Discovery >= EDreyDiscovery::Core;
             Prompt = TEXT("Take core");
             break;
         case EDreyGoal::Beacon:
-            if (Game->Carrier == Player)
+            bShowDistance = Game->DockedAt > 0 || Game->Discovery == EDreyDiscovery::Pad;
+            if (Game->DockedAt > 0)
             {
-                Task = TEXT("FREIGHT PAD    /    Dock core at beacon");
+                Task = TEXT("Retrieve the core from the beacon");
+                Prompt = TEXT("Retrieve core");
+            }
+            else if (Game->Carrier == Player)
+            {
+                Task = bShowDistance ? TEXT("Activate the extraction beacon") : TEXT("Reach the extraction point");
                 Prompt = TEXT("Dock core");
             }
             else
             {
-                Task = TEXT("FREIGHT PAD    /    Escort the carrier");
+                Task = bShowDistance ? TEXT("Escort the carrier to the beacon") : TEXT("Escort the carrier to extraction");
             }
             break;
         case EDreyGoal::Shuttle:
         {
             const int32 Left = FMath::CeilToInt(Game->SecondsLeft());
+            bShowDistance = Left <= 0;
             if (Left > 0)
             {
-                Task = FString::Printf(TEXT("FREIGHT PAD    /    Hold for shuttle    %02d:%02d"), Left / 60, Left % 60);
+                Task = FString::Printf(TEXT("Hold until extraction    %02d:%02d"), Left / 60, Left % 60);
+            }
+            else if (Game->Carrier == Player)
+            {
+                Task = TEXT("Board with the core");
+                Prompt = TEXT("Extract squad");
             }
             else
             {
-                Task = TEXT("FREIGHT PAD    /    Board shuttle");
-                Prompt = TEXT("Extract squad");
+                Task = TEXT("Escort the carrier to the shuttle");
             }
             break;
         }
@@ -314,17 +340,17 @@ void ADreyHUD::DrawHUD()
         if (Game->MatriarchBonus != EDreyBonus::Hidden)
         {
             const bool bDone = Game->MatriarchBonus == EDreyBonus::Complete;
-            const TCHAR* Bonus = bDone ? TEXT("BONUS    /    Matriarch killed") :
-                TEXT("BONUS    /    Kill the Matriarch");
+            const TCHAR* Bonus = bDone ? TEXT("BONUS    /    Matriarch repelled") :
+                TEXT("BONUS    /    Repel the Matriarch");
             Label(Bonus, 32, 59, bDone ? FLinearColor(0.37f, 1, 0.62f) : Gold, 1.12f);
         }
         if (!Task.IsEmpty())
         {
             const bool bNear = Game->InReach(Player, Goal);
-            if (!bNear && Goal != EDreyGoal::Bridge && (Goal != EDreyGoal::Shuttle || Game->SecondsLeft() <= 0))
+            if (!bNear && bShowDistance)
             {
-                if (!Game->Relays && Metres <= 55)
-                    Task += Goal == EDreyGoal::RelayA ? TEXT("    /    A") : TEXT("    /    B");
+                if (Goal == EDreyGoal::RelayA && !Game->Relays) Task += TEXT("    /    A");
+                if (Goal == EDreyGoal::RelayB && !Game->Relays) Task += TEXT("    /    B");
                 Task += FString::Printf(TEXT("    %d m"), Metres);
             }
             Label(Task, 32, 28, FLinearColor::White, 1.28f);

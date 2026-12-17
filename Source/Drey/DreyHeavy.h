@@ -89,6 +89,7 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     FVector HeadLocation() const;
     EDreyQueenAction GetQueenAction() const { return Move.QueenAction; }
+    bool IsRetreating() const { return Kind == EDreyHeavyKind::Matriarch && Move.bDisengaging; }
     float HealthFraction() const { return Wound.Remaining; }
     void HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction);
 
@@ -127,6 +128,7 @@ private:
     bool bStruck = false;
     bool bSteer = false;
     int32 Health = 0;
+    int32 MaxHealth = 0;
 
     TWeakObjectPtr<ABlackpineEncounters> Encounters;
     double NextBrood = 0;
@@ -160,6 +162,8 @@ private:
     void EndCharge();
     bool FindAcidTarget(FVector& Aim);
     void Pursue(double Now);
+    void SteerMatriarch(FVector Destination);
+    void Retreat(double Now);
     void Act(float Elapsed);
     bool Pounce();
     virtual void Landed(const FHitResult& Hit) override;

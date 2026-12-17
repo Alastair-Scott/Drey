@@ -37,17 +37,18 @@ def save(style,source,manifest):
     print('Verified',style,folder)
 
 def packages(folder, manifest):
-    # A fresh staging pass supplies files locally. Normal checkouts use the baseline tag.
+    # A fresh staging pass supplies files locally. Normal checkouts use the two verified release tags.
     data={}
     for rel,want in manifest.items():
         path=folder/rel
         if path.is_file():
             blob=path.read_bytes()
         else:
-            ref='project-baseline:'+path.relative_to(root).as_posix()
+            ref=('playtest-2026-12-15-3:Content/'+rel if folder.name=='GreyWounds'
+                 else 'project-baseline:'+path.relative_to(root).as_posix())
             blob=subprocess.check_output(['git','cat-file','--filters',ref],cwd=root)
         if hashlib.sha256(blob).hexdigest()!=want:
-            raise ValueError(f'Unexpected bytes for {path}. Check Git LFS and the project-baseline tag.')
+            raise ValueError(f'Unexpected bytes for {path}. Check Git LFS and the coat source tags.')
         data[rel]=blob
     return data
 
@@ -89,8 +90,10 @@ def freeze():
     (archive/'installed-grey.json').write_text(json.dumps(after,indent=2))
 
 def switch(style,folder,apply):
-    target=archive/style
-    other=archive/('Original' if style=='Grey' else 'Grey')
+    # The isolated palette experiment predates wound response on the live coats.
+    grey=archive/('Grey' if folder==stage/'Content' else 'GreyWounds')
+    original=archive/'Original'
+    target,other=(grey,original) if style=='Grey' else (original,grey)
     desired,old=[read(d/'sha256.json') for d in (target,other)]
     assert set(desired)==set(old)==set(paths)
     incoming=packages(target,desired)

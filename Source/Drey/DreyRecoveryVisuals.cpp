@@ -244,9 +244,18 @@ void ADreyGameState::Tick(float DeltaSeconds)
     {
         CoreVisual->SetVisibility(bCoreVisible, true);
     }
-    if (bCoreVisible)
+    if (bExtracted)
     {
-        auto* Body = DockedAt == 0 && IsValid(Carrier) ? Carrier->GetMesh() : nullptr;
+        // Transfer the cylinder to the airlock before the ramp closes and the hull lifts.
+        if (CoreVisual->GetAttachParent() != Shuttle)
+        {
+            CoreVisual->AttachToComponent(Shuttle, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+            CoreVisual->SetRelativeLocation(ShuttleRamp ? FVector(-203, 55, 204) : FVector(0, 0, 317));
+        }
+    }
+    else if (bCoreVisible)
+    {
+        auto* Body = IsValid(Carrier) ? Carrier->GetMesh() : nullptr;
         auto* Suit = Body ? Body->GetSkeletalMeshAsset() : nullptr;
         if (Suit)
         {
@@ -272,7 +281,7 @@ void ADreyGameState::Tick(float DeltaSeconds)
         {
             if (CoreVisual->GetAttachParent())
                 CoreVisual->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-            if (DockedAt > 0)
+            if (DockedAt > 0 && DroppedCore.IsZero())
                 CoreVisual->SetWorldLocationAndRotation(Lamps[2]->GetComponentLocation(), Lamps[2]->GetComponentRotation());
             else
                 CoreVisual->SetWorldLocationAndRotation(LocationOf(EDreyGoal::Archive), FRotator::ZeroRotator);

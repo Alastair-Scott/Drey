@@ -11,7 +11,7 @@ def render():
         put(action, start, samples[name], .5*gain, pan)
 
     # 119.0 to 121.7 s lies between old Springheel calls in the Night/Optional recording.
-    folder = ROOT / "Saved/Integration/Night/Optional/solo/Saved/Audio"
+    folder = ROOT / "Archive/Local/Integration/Night/Optional/solo/Saved/Audio"
     path = folder / "Mixer-18364-00D337064F96A1A561EBFCB1CE16D7E8.wav"
     sr, old = wavfile.read(path, mmap=True)
     assert sr == SR

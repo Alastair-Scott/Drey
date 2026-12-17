@@ -1,9 +1,9 @@
 DREY    /    BLACKPINE
-Windows playtest 7
+Windows playtest 8
 
-Extract the whole ZIP into a NEW, empty folder for fresh settings. Keep your old folder separate. Everyone needs Playtest 7.
+Extract the whole ZIP into a NEW, empty folder for fresh settings. Keep your old folder separate. Everyone needs Playtest 8.
 Once the game has loaded, press any key or click to skip the opening film.
-If PREPARING SHADERS appears, wait for it to finish. On first launch, the game picks a graphics preset for your PC. You can change it in Esc > Graphics. High now uses Medium shadows. You can still adjust shadows separately.
+If PREPARING SHADERS appears, wait for it to finish. On first launch, the game picks a graphics preset for your PC. You can change it in Esc > Graphics. High uses Medium shadows. You can still adjust shadows separately.
 Use Windows 10 or 11 on x64 with a DirectX 12 graphics card and current drivers.
 If Windows reports a missing Visual C++ runtime, use Engine\Extras\Redist\en-us\vc_redist.x64.exe.
 
@@ -24,6 +24,7 @@ If Steam is offline, close Drey, start Steam and reopen Drey.exe.
 
 BLACKPINE    /    RECOVERY
 
+Press M in Orbital for the brief. In the field, press E to interact. Bring the archive core aboard.
 Press F to kick a nearby enemy and T to toggle the torch. Rebind in Esc > Keybinds.
 Hold right mouse to focus. Sprinting and hip fire each widen the crosshair.
 Hold E beside a fallen teammate for 3 seconds to revive them with 25 HP.

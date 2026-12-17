@@ -33,7 +33,7 @@ Inspect a host and connected client with all Frontier packages available. Look f
 | Archive cradle | `Drey.PlaceCrew 0 53700 -16400 3717 2 0` |
 | Beacon and boarding | `Drey.PlaceCrew 0 62950 6500 819 0 0` |
 
-Use the [normal mission sequence](../Integration/Phase2.md) to test timing and state changes. Confirm E at both cabinets, the 60-second crossing, the visible core on pickup and recovery, the docked cylinder and the ramp landing at the H. Boarding requires the 180-second defence. Trigger one relay, wait for it to expire and check the lever returns before linking both. Try crossing the fence at the ridge approach and jumping both bridge rails after lowering.
+Use the [normal mission sequence](../Campaigns/Blackpine/Valley.md) to test timing and state changes. Confirm E at both cabinets, the 60-second crossing, the visible core on pickup and recovery, the docked cylinder and the ramp landing at the H. Boarding requires the 180-second defence. Trigger one relay, wait for it to expire and check the lever returns before linking both. Try crossing the fence at the ridge approach and jumping both bridge rails after lowering.
 
 Blender reimport checks matched all 376,326 boulder collision vertices to the visible talus mesh within 1 mm. Rays along both ridge fence panels and the bridge centre cleared both the render and collision layers. UE imported all six mill assets and reported 130 fence sections and posts, 469 bank stones and 18 retired log-wall sections in Play.
 

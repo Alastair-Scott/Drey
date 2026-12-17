@@ -18,7 +18,7 @@ namespace
 {
     const FName DreyKey(TEXT("DREYBUILD"));
     // Bump on incompatible playtest releases. Spacewar and the engine build ID are shared.
-    const FString DreyBuild(TEXT("blackpine-480-07"));
+    const FString DreyBuild(TEXT("blackpine-480-08"));
     const FName OrbitalMap(TEXT("/Game/Orbital/Maps/L_Orbital"));
 
     bool SteamDriver(const UWorld* World)

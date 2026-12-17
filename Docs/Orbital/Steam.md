@@ -18,7 +18,7 @@ From the project root in Windows PowerShell with UE 5.9 installed:
 .\Tools\Steam\Package.ps1
 ~~~
 
-The [packager](../../Tools/Steam/Package.ps1) builds editor and game, cooks the two maps and path-loaded assets, stages IoStore containers and writes a ZIP in Saved/Playtests. It only packages staged runtime files, cooked containers and [player instructions](../../Tools/Steam/Playtest.txt). It checks for per-machine config files and the Steam API DLL. Leave source art, test logs and raw audio out of the ZIP. The development Steam subsystem creates its temporary app ID file at launch.
+The [packager](../../Tools/Steam/Package.ps1) builds editor and game, cooks the two maps and path-loaded assets, stages IoStore containers and tests the ZIP before replacing the previous copy in [Builds/Latest](../Development/Packaging.md). It only packages staged runtime files, cooked containers and [player instructions](../../Tools/Steam/Playtest.txt). It checks for per-machine config files and the Steam API DLL. Leave source art, test logs and raw audio out of the ZIP. The development Steam subsystem creates its temporary app ID file at launch.
 
 ## Runtime
 
@@ -31,7 +31,7 @@ The [packager](../../Tools/Steam/Package.ps1) builds editor and game, cooks the 
 
 Both Development targets built with UE 5.9. Extracted the Windows ZIP to a clean directory and started the top-level executable. A regular window reported Steam online, App ID 480, overlay enabled and a four-seat friends-only lobby listening through SteamSockets on port 7777. Steam reported relay availability. The regular Steam and offline windows both exited with code 0.
 
-The [Steam host](../../Saved/Integration/Steam/PackedSteam/Hosted.png) closed and recreated the lobby, launched Blackpine and [returned to Orbital](../../Saved/Integration/Steam/PackedSteam/Return.png). A separate two-process direct IP test kept Lead and Medic in their original seats on [return](../../Saved/Integration/Steam/PackedIP/ClientReturn.png). Both tests requested the return via server travel to exercise the transition without playing a full mission.
+The [Steam host](../../Archive/Local/Integration/Steam/PackedSteam/Hosted.png) closed and recreated the lobby, launched Blackpine and [returned to Orbital](../../Archive/Local/Integration/Steam/PackedSteam/Return.png). A separate two-process direct IP test kept Lead and Medic in their original seats on [return](../../Archive/Local/Integration/Steam/PackedIP/ClientReturn.png). Both tests requested the return via server travel to exercise the transition without playing a full mission.
 
 The scripted runs reached engine shutdown without logged errors, then returned 777003. This also happened with the CSV profiler scheduling only quit. Closing the window normally and an immediate console quit without CSV both returned 0. The overlay reports disabled during offscreen rendering.
 

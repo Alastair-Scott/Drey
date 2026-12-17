@@ -87,6 +87,7 @@ void ADreyGameState::BeginPlay()
 void ADreyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADreyGameState, Discovery);
     DOREPLIFETIME(ADreyGameState, Relays);
     DOREPLIFETIME(ADreyGameState, RelayExpiresAt);
     DOREPLIFETIME(ADreyGameState, BridgeStartedAt);
@@ -101,7 +102,6 @@ void ADreyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(ADreyGameState, FlightLog);
     DOREPLIFETIME(ADreyGameState, MissionSeconds);
     DOREPLIFETIME(ADreyGameState, ReturnAt);
-    DOREPLIFETIME(ADreyGameState, MatriarchHealthAtSpawn);
 }
 
 void ADreyGameState::UpdateBonus(EDreyBonus Next)
@@ -130,6 +130,63 @@ FVector ADreyGameState::LocationOf(EDreyGoal Goal) const
     return Markers.FindRef(Goal);
 }
 
+// Called by the server's 10 Hz encounter tick. Approximate the default camera
+// and limit sight through the fog. A passing crew member can't obscure a landmark.
+void ADreyGameState::ObserveLandmarks(TConstArrayView<ADreyCharacter*> Crew)
+{
+    const auto InView = [&](FVector Point, double Range)
+    {
+        for (const ADreyCharacter* Player : Crew)
+        {
+            const FVector Eye = Player->GetPawnViewLocation();
+            if (FVector::DistSquared(Eye, Point) > Range * Range) continue;
+            const FVector View = Player->GetControlRotation().UnrotateVector(Point - Eye);
+            if (View.X > 0 && FMath::Abs(View.Y) <= View.X * .9 && FMath::Abs(View.Z) <= View.X * .5 &&
+                !GetWorld()->LineTraceTestByObjectType(Eye, Point, FCollisionObjectQueryParams(ECC_WorldStatic)))
+                return true;
+        }
+        return false;
+    };
+
+    EDreyDiscovery Next = Discovery;
+    if (Relays == 0 && Discovery < EDreyDiscovery::Controls)
+    {
+        if (Discovery == EDreyDiscovery::Bridge)
+        {
+            if (InView(LocationOf(EDreyGoal::RelayA), 800) || InView(LocationOf(EDreyGoal::RelayB), 800))
+                Next = EDreyDiscovery::Controls;
+        }
+        else if (const AActor* Leaf = WestLeaf.Get())
+        {
+            const FTransform& Pose = Leaf->GetActorTransform();
+            if (InView(Pose.TransformPosition(FVector(500, 0, 0)), 6000) ||
+                InView(Pose.TransformPosition(FVector(1500, 0, 0)), 6000))
+                Next = EDreyDiscovery::Bridge;
+        }
+    }
+    else if (bBridgeOpen && !bCoreTaken && Discovery < EDreyDiscovery::Core)
+    {
+        if (InView(LocationOf(EDreyGoal::Archive), 1500))
+            Next = EDreyDiscovery::Core;
+        else if (Discovery < EDreyDiscovery::Station && Crew.ContainsByPredicate([](const ADreyCharacter* Player)
+            { return DreyAudio::StationShelter(Player->GetActorLocation()) >= .5f; }))
+            Next = EDreyDiscovery::Station;
+    }
+    else if (Carrier && DockedAt == 0 && Discovery < EDreyDiscovery::Pad &&
+        (InView(LocationOf(EDreyGoal::Shuttle) + FVector(0, 0, 50), 5500) ||
+         InView(LocationOf(EDreyGoal::Beacon) + FVector(0, 0, 250), 5500)))
+    {
+        Next = EDreyDiscovery::Pad;
+    }
+
+    if (Next != Discovery)
+    {
+        Discovery = Next;
+        ForceNetUpdate();
+        UE_LOG(LogTemp, Display, TEXT("Blackpine discovery: %s"), *UEnum::GetValueAsString(Next));
+    }
+}
+
 EDreyGoal ADreyGameState::GoalFor(const ADreyCharacter* Player) const
 {
     if (Finished() || !Player || !Player->IsAlive())
@@ -148,7 +205,9 @@ EDreyGoal ADreyGameState::GoalFor(const ADreyCharacter* Player) const
     }
     if (DockedAt > 0)
     {
-        return EDreyGoal::Shuttle;
+        // The original dock time stays latched even if the core changes hands after landing.
+        if (SecondsLeft() > 0 || Carrier) return EDreyGoal::Shuttle;
+        return DroppedCore.IsZero() ? EDreyGoal::Beacon : EDreyGoal::Archive;
     }
     return Carrier ? EDreyGoal::Beacon : EDreyGoal::Archive;
 }
@@ -180,6 +239,8 @@ void ADreyGameState::Interact(ADreyCharacter* Player)
     case EDreyGoal::RelayB:
     {
         const double Now = GetServerWorldTimeSeconds();
+        // Using a switch also reveals the controls, even after a timeout.
+        Discovery = EDreyDiscovery::Controls;
         Relays |= Goal == EDreyGoal::RelayA ? 1 : 2;
         if (Relays == 3)
         {
@@ -200,16 +261,21 @@ void ADreyGameState::Interact(ADreyCharacter* Player)
         DroppedCore = FVector::ZeroVector;
         break;
     case EDreyGoal::Beacon:
-        if (Carrier != Player)
+        if (DockedAt > 0)
         {
-            return;
+            Carrier = Player;
         }
-        Carrier = nullptr;
-        DockedAt = GetServerWorldTimeSeconds();
+        else
+        {
+            if (Carrier != Player) return;
+            Carrier = nullptr;
+            DockedAt = GetServerWorldTimeSeconds();
+        }
         break;
     case EDreyGoal::Shuttle:
-        if (SecondsLeft() <= 0)
+        if (Carrier == Player && SecondsLeft() <= 0)
         {
+            Carrier = nullptr;
             Finish(true);
         }
         return;

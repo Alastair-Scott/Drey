@@ -1,6 +1,6 @@
 param([ValidateSet('import_ue','verify','fab','selection','crew')][string]$Script = 'import_ue', [ValidatePattern('^[A-Za-z0-9_]+$')][string]$Project = 'Clean')
 $ErrorActionPreference = 'Stop'
-$stage = (Resolve-Path "$PSScriptRoot/../../Saved/PackImport").Path
+$stage = (New-Item -ItemType Directory -Force -Path "$PSScriptRoot/../../Saved/PackImport").FullName
 $exe = 'C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 $log = "$stage/$Script.log"
 $folder = if ($Project -eq 'DreyFabStage') {

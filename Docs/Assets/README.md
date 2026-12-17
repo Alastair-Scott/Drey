@@ -1,6 +1,6 @@
 ﻿# Brood rig handoff
 
-Six independent working rigs are in [Assets/Creatures/Rigged](../../Assets/Creatures/Rigged/). Each folder has a packed Blender 5.2 source, a rest-pose skinned GLB, two Cycles renders and a report with source and export hashes, scale, texture hashes, material factors and measured displacement. [Free asset shortlist](Shortlist.md) covers environments and crew. See [installed packs](Packs.md) for UE packages, versions, checks and remaining work. Blender sources and GLB exports remain separate from Unreal packages.
+Six independent working rigs are in [Assets/Creatures/Rigged](../../Assets/Creatures/Rigged/). Each folder has a packed Blender 5.2 source, a rest-pose skinned GLB, two Cycles renders and a report with source and export hashes, scale, texture hashes, material factors and measured displacement. [Free asset shortlist](../Archive/AssetShortlist.md) covers environments and crew. See [installed packs](Packs.md) for UE packages, versions, checks and remaining work. Blender sources and GLB exports remain separate from Unreal packages.
 
 See [First turn](Mutation.md) for the two animated Nibbler GLBs, timed reveal, sound sync and integration notes. See [heavy creature studies](HeavyStudies.md) for the four action and pursuit sets, UE checks and runtime paths. The [quality import](QualityImport.md) covers the installed detail levels, colour caps, verification and backups. The [grey coat pass](Coats.md) covers the current four material changes, matched renders and one-command restore. The rest rigs below are unchanged.
 
@@ -32,7 +32,8 @@ Run in PowerShell at the project root. Tested with Python 3.12.6, Node 24.2.0 an
 
 ~~~powershell
 python -m pip install --target Saved/Brood/lib numpy==2.5.5 scipy==1.18.1
-npm.cmd install --prefix Saved/Brood meshoptimizer@1.3.0 gltf-validator@2.0.0-dev.3.10
+Copy-Item Tools/Creatures/package*.json Saved/Brood/
+npm.cmd ci --prefix Saved/Brood --ignore-scripts
 .\Tools\Creatures\GLBs\build.ps1 -Creature nibbler_base
 .\Tools\Creatures\GLBs\build.ps1 -CheckOnly
 ~~~

@@ -25,6 +25,8 @@ namespace Orbital
     const FLinearColor Black = FLinearColor::Black;
     const FVector2f Board(1600, 900);
     const TCHAR* const Suits[] = { TEXT("ASH"), TEXT("FINCH"), TEXT("ROOK"), TEXT("PIP") };
+    constexpr TCHAR Signal[] = TEXT("Station 09 has gone silent.");
+    constexpr TCHAR Recovery[] = TEXT("Bring its archive core back to orbit.");
     const FKey LoadoutKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
 
     enum class EPanel { None, Brief, Friends, Loadout };
@@ -167,8 +169,8 @@ namespace Orbital
         }, Orient_Vertical);
         Text(55, 562, TEXT("01   /   RECOVERY"), 20, Amber);
         Text(52, 609, TEXT("BLACKPINE"), 50, White, 0, 318);
-        Text(55, 657, TEXT("Retrieve the archive core"), 23, White, 0, 335, false);
-        Text(55, 687, TEXT("from Station 09."), 23, White, 0, 335, false);
+        Text(55, 657, Signal, 22, White, 0, 390, false);
+        Text(55, 687, Recovery, 22, White, 0, 390, false);
         Text(55, 735, TEXT("12-15 MIN    /    THREAT  II"), 19, Ice);
 
         const bool bMarker = bHost && Control(975, 350, 118, 118, EKeys::Enter);
@@ -222,6 +224,7 @@ namespace Orbital
         const auto& Me = State.Seats[Mine];
         int32 ReadyCount = 0;
         Text(800, 62, TEXT("BLACKPINE    /    DROP BAY"), 24, White, .5f);
+        Text(800, 101, FString(Signal) + TEXT(" ") + Recovery, 22, White, .5f, 850, false);
         for (int32 I = 0; I < State.Seats.Num(); ++I)
         {
             const auto& Seat = State.Seats[I];
@@ -326,9 +329,10 @@ namespace Orbital
         {
             Text(438, 287, TEXT("01    /    RECOVERY    /    FOREST MOON    /    HEAVY FOG"), 22, Amber);
             Text(438, 353, TEXT("BLACKPINE"), 50);
-            Text(438, 429, TEXT("01    Take the ridge or creek to Spillway Mill."), 24);
-            Text(438, 477, TEXT("02    Link both relays. Hold until the bridge lowers."), 24);
-            Text(438, 525, TEXT("03    Bring the archive core to Freight Pad and hold."), 24);
+            Text(438, 422, TEXT("Station 09 missed its morning check-in."), 25, White, 0, 726, false);
+            Text(438, 459, TEXT("The research team hasn't answered since."), 25, White, 0, 726, false);
+            Text(438, 519, TEXT("Recover the archive core and bring it back to orbit."), 25, White, 0, 726);
+            Text(438, 556, TEXT("Expect poor visibility."), 25, White, 0, 726, false);
         }
         else if (Steam.Online() || Steam.Party() != UDreySteam::EParty::Solo)
         {

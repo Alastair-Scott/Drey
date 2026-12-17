@@ -1336,7 +1336,7 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
             Cue(TEXT("PodLatch"), FVector(29600, -2800, 600), .85f, .65f);
             Play2D(Effects, TEXT("Ready"), .25f, .86f);
         }
-        if (!bDocked && State.bCoreTaken)
+        if ((!bDocked || bArrived) && State.bCoreTaken)
         {
             if (!bHadCore) Cue(TEXT("Select"), Station, .48f, .83f);
             else if (LastDrop.IsZero() && !State.DroppedCore.IsZero())
@@ -1345,8 +1345,12 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
                 Cue(TEXT("Ready"), LastDrop, .42f, .92f);
         }
         if (bDocked && !bWasDocked && !bArrived) Cue(TEXT("PodLatch"), Pad, .73f, .83f);
-        if (bArrived && !bBoarding) Cue(TEXT("Ready"), Shuttle, .66f, 1.12f);
-        else if (bBonus && !bBonusComplete) Cue(TEXT("Select"), Pad, .34f, 1.26f);
+        if (bArrived && !bBoarding)
+        {
+            Cue(TEXT("Ready"), Shuttle, .66f, 1.12f);
+            Cue(TEXT("PodLatch"), Pad, .72f, 1.12f);
+        }
+        if (bBonus && !bBonusComplete) Cue(TEXT("QueenHalt"), Pad, .85f, .76f);
     }
     bHaveSnapshot = true;
     LastRelays = State.Relays;
@@ -1443,9 +1447,10 @@ void UDreyAudioWorld::Mission(const ADreyGameState& State, const FVector& Listen
 
     // Join at the elapsed defence time even when arriving late at Freight Pad.
     float Finale = Defence >= 27. ? .34f : .28f;
-    if (State.MatriarchBonus != EDreyBonus::Hidden) Finale = .41f;
+    if (State.MatriarchBonus == EDreyBonus::Active) Finale = .41f;
     if (Remaining <= 17) Finale = .48f;
-    if (bArrived) Finale = .14f;
+    if (bBonus) Finale = 0.f;
+    else if (bArrived) Finale = .14f;
     Mix(Extraction, ExtractionTrack, bPad ? Finale : 0.f, FMath::Max(0., Clock - State.DockedAt));
 }
 

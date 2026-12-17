@@ -27,3 +27,7 @@ __pycache__/
 
 # Per-machine Unreal overrides
 /Config/User*.ini
+
+# Packaged output, local sources and historical evidence
+/Builds/
+/Archive/Local/

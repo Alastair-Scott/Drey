@@ -247,7 +247,7 @@ void ABlackpineEncounters::Tick(float DeltaSeconds)
         return;
     }
     const double Now = State->GetServerWorldTimeSeconds();
-    // Ship arrival opens boarding. A living Matriarch keeps the perimeter active.
+    // Landing unlocks the core. Keep the perimeter active until retreat or extraction.
     if (State->Finished() || (State->SecondsLeft() <= 0 && State->MatriarchBonus != EDreyBonus::Active))
     {
         SetActorTickEnabled(false);
@@ -260,6 +260,7 @@ void ABlackpineEncounters::Tick(float DeltaSeconds)
     {
         return;
     }
+    State->ObserveLandmarks(Crew);
 
     for (int32 I = 0; I < UE_ARRAY_COUNT(Hollow); ++I)
     {

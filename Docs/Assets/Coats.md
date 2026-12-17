@@ -19,13 +19,15 @@ The [material graph](../../Tools/Creatures/GLBs/Coats/materials.py) branches fro
 
 ## Verified state
 
-The [isolated write](../../Saved/Brood/BroodCoats01/Write-20261213-123040793.log) and [fresh DirectX 12 SM6 check](../../Saved/Brood/BroodCoats01/Check-20261213-123340673.log) completed in UE 5.9 with zero errors and warnings. The first attempt without a renderer stopped before saving. Recompilation with rendering enabled succeeded. The reload verified all four mesh bindings, colour and roughness inputs, and the mutant's masked mode, RevealCM, opacity and emissive outputs.
+The [isolated write](../../Archive/Local/Brood/BroodCoats01/Write-20261213-123040793.log) and [fresh DirectX 12 SM6 check](../../Archive/Local/Brood/BroodCoats01/Check-20261213-123340673.log) completed in UE 5.9 with zero errors and warnings. The first attempt without a renderer stopped before saving. Recompilation with rendering enabled succeeded. The reload verified all four mesh bindings, colour and roughness inputs, and the mutant's masked mode, RevealCM, opacity and emissive outputs.
 
 UE reported two pixel texture samples per material and 441 pixel shader instructions for the masked mutant, 362 for the three opaque materials. The four packages grew by 43,666 bytes in total. These are editor statistics. No Drey launch, gameplay test or frame-time measurement was performed here.
 
 Both switches ran on the isolated project and matched all 51 hashes in each direction. After the approved copy, all [51 installed hashes](../../Assets/Creatures/Rigged/Coats/installed-grey.json) matched. Only M_Mutant, M_Springheel, M_Gallnut and M_Bulwark changed. The Original dry run also passed on the installed set.
 
 ## Restore either style
+
+The original palette study above predates the [wound effect](../../Tools/Effects/build_wounds.py). For the live game, Grey restores the [four wound-enabled materials](../../Assets/Creatures/Rigged/Coats/GreyWounds/sha256.json) from the Playtest 5 tag. Original restores the pre-effect comparison materials, so use Grey again before packaging. The isolated palette study still uses its original pair of manifests. Fetch both tags with `git fetch origin tag project-baseline tag playtest-2026-12-15-3`.
 
 The [project-baseline tag](https://github.com/Alastair-Scott/Drey/tree/project-baseline/Assets/Creatures/Rigged/Coats) stores the original and grey material packages. The working tree retains both SHA-256 manifests and the comparison renders. The live grey materials still use the original textures. Git LFS and the baseline tag are required to switch styles. If needed, run `git fetch origin tag project-baseline` from the repository first. The [style switcher](../../Tools/Creatures/GLBs/Coats/styles.py) verifies both sets and the current destination before writing. It refuses unexpected package hashes and active game/editor processes. Each file is replaced atomically and the prior set is restored on a caught transfer failure.
 
@@ -50,4 +52,4 @@ python -B Tools/Creatures/GLBs/Coats/measure.py
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b -t 4 --factory-startup --python-exit-code 1 -P Tools/Creatures/GLBs/Coats/review.py --
 ~~~
 
-The original staging sequence used `styles.py prepare`, [isolated.ps1](../../Tools/Creatures/GLBs/Coats/isolated.ps1) with Write then Check, and `styles.py freeze`. It requires the [pre-coat hashes](../../Saved/Brood/BroodQuality01/installed.json), a fresh isolated stage and a fresh grey archive. Use the baseline tag for normal restores. Use a new stage and archive for further edits.
+The original staging sequence used `styles.py prepare`, [isolated.ps1](../../Tools/Creatures/GLBs/Coats/isolated.ps1) with Write then Check, and `styles.py freeze`. It requires the [pre-coat hashes](../../Archive/Local/Brood/BroodQuality01/installed.json), a fresh isolated stage and a fresh grey archive. Use the baseline tag for normal restores. Use a new stage and archive for further edits.

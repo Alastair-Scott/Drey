@@ -79,7 +79,7 @@ namespace
             const FLinearColor White = FLinearColor::White;
             const bool Won = Game->bExtracted;
             const bool Met = Game->MatriarchBonus != EDreyBonus::Hidden;
-            const bool Slain = Game->MatriarchBonus == EDreyBonus::Complete;
+            const bool Repelled = Game->MatriarchBonus == EDreyBonus::Complete;
             Label(Left, 76, TEXT("ORBITAL > FLIGHT LOG"), 29, LogInk);
             Label(Right, 76, FString::Printf(TEXT("BLACKPINE    %02d:%02d"),
                 Game->MissionSeconds / 60, Game->MissionSeconds % 60), 29, White, true);
@@ -126,11 +126,10 @@ namespace
             if (Met)
             {
                 const int32 Damage = Row(614, TEXT("MATRIARCH DMG"), &FDreyFlightEntry::Damage);
-                Label(Right, 720, FString::Printf(TEXT("%d / %d DMG"), Damage,
-                    Game->MatriarchHealthAtSpawn), 30, White, true);
-                Label(Left, 824, Slain ? TEXT("[+] MATRIARCH SLAIN") : TEXT("[-] MATRIARCH SURVIVED"),
-                    33, Slain ? LogInk : LogWarningTint);
-                Label(Right, 824, Slain ? TEXT("SQUAD BONUS") : TEXT("NO BONUS"), 33, LogInk, true);
+                Label(Right, 720, FString::Printf(TEXT("%d DMG"), Damage), 30, White, true);
+                Label(Left, 824, Repelled ? TEXT("[+] MATRIARCH REPELLED") : TEXT("[-] MATRIARCH AT LARGE"),
+                    33, Repelled ? LogInk : LogWarningTint);
+                Label(Right, 824, Repelled ? TEXT("SQUAD BONUS") : TEXT("NO BONUS"), 33, LogInk, true);
             }
             else
             {

@@ -10,6 +10,10 @@ class UNiagaraSystem;
 UENUM()
 enum class EDreyBonus : uint8 { Hidden, Active, Complete };
 
+// Shared knowledge advances along Blackpine independently of interaction eligibility.
+UENUM()
+enum class EDreyDiscovery : uint8 { None, Bridge, Controls, Station, Core, Pad };
+
 enum class EDreyGoal : uint8 { RelayA, RelayB, Archive, Beacon, Shuttle, Bridge, None };
 class UMaterialInterface;
 
@@ -41,6 +45,11 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+    void ObserveLandmarks(TConstArrayView<ADreyCharacter*> Crew);
+
+    UPROPERTY(Replicated)
+    EDreyDiscovery Discovery = EDreyDiscovery::None;
 
     UPROPERTY(Replicated)
     uint8 Relays = 0;
@@ -91,9 +100,6 @@ public:
 
     UPROPERTY(Replicated)
     double ReturnAt = 0;
-
-    UPROPERTY(Replicated)
-    int32 MatriarchHealthAtSpawn = 0;
 
     void UpdateBonus(EDreyBonus Next);
     bool Finished() const { return bFailed || bExtracted; }

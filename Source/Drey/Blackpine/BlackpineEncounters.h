@@ -26,6 +26,9 @@ public:
     int32 BroodCapacity() const;
     bool SpitNibbler(ADreyHeavy& Queen, FVector Mouth, const ADreyCharacter& Target, int32 Index, int32 Count);
 
+    // Bring the next scheduled pack forward without bypassing wave or population limits.
+    void CoverRetreat() { NextPadPack = 0; }
+
 private:
     int32 SwarmRoom(TConstArrayView<ADreyCharacter*> Crew, int32& Nearby) const;
     using FGroup = TArray<TWeakObjectPtr<ADreyNibbler>>;

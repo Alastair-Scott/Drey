@@ -6,7 +6,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $project = "$root\Drey.uproject"
-$stage = "$root\Saved\StagedBuilds\Windows"
+$work = "$root\Saved\Packaging"
+$stage = "$work\Stage\Windows"
+$null = New-Item -ItemType Directory -Force -Path $work
 if (!$ZipOnly) {
     foreach ($target in 'DreyEditor','Drey') {
         & "$Engine\Build\BatchFiles\Build.bat" $target Win64 Development "-Project=$project" -WaitMutex
@@ -14,7 +16,7 @@ if (!$ZipOnly) {
     }
     & "$Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -platform=Win64 -clientconfig=Development `
         -skipbuildeditor -nocompileeditor -cook '-map=/Game/Orbital/Maps/L_Orbital+/Game/Blackpine/Maps/L_Blackpine' `
-        '-AdditionalCookerOptions=-NoSteam' -stage -pak -iostore -compressed -prereqs -nodebuginfo -package -unattended -utf8output
+        '-AdditionalCookerOptions=-NoSteam' -stage "-stagingdirectory=$work\Stage" -pak -iostore -compressed -prereqs -nodebuginfo -package -unattended -utf8output
     if ($LASTEXITCODE) { throw 'Packaging failed' }
 }
 
@@ -36,8 +38,10 @@ Copy-Item -LiteralPath "$root\Docs\Audio\Credits.txt" -Destination "$stage\Audio
 $files += 'Playtest.txt','Drey Offline.cmd','Audio-Credits.txt'
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$dir = New-Item -ItemType Directory -Force -Path "$root\Saved\Playtests"
-$output = Join-Path $dir.FullName ("Drey-Windows-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.zip')
+$builds = New-Item -ItemType Directory -Force -Path "$root\Builds"
+$latest = Join-Path $builds.FullName 'Latest'
+$candidate = New-Item -ItemType Directory -Path "$work\Candidate-$([guid]::NewGuid())"
+$output = Join-Path $candidate.FullName 'Drey-Windows.zip'
 $zip = [IO.Compression.ZipFile]::Open($output, 'Create')
 try {
     foreach ($file in $files) {
@@ -47,4 +51,36 @@ try {
 } finally {
     $zip.Dispose()
 }
-Get-FileHash -Algorithm SHA256 -LiteralPath $output | Format-List
+
+# Only replace the last working build after testing the actual archive.
+& python "$root\Tests\Packaging\verify.py" $output
+if ($LASTEXITCODE) { throw "Package verification failed. See $work" }
+$hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -LiteralPath "$candidate\SHA256.txt" -Encoding Ascii -Value "$hash  Drey-Windows.zip"
+Copy-Item -LiteralPath "$PSScriptRoot\ReleaseNotes.md" -Destination $candidate.FullName
+
+$previous = "$work\Previous-$([guid]::NewGuid())"
+$files = 'Drey-Windows.zip','ReleaseNotes.md','SHA256.txt'
+if (Test-Path -LiteralPath $latest) {
+    if ((Get-Item -LiteralPath $latest -Force).LinkType -or
+        (Get-ChildItem -LiteralPath $latest -Force | Where-Object { $_.PSIsContainer -or $_.Name -notin $files })) {
+        throw "Unexpected files or link in $latest. Verified package retained in $candidate"
+    }
+    Move-Item -LiteralPath $latest -Destination $previous
+}
+try {
+    Move-Item -LiteralPath $candidate.FullName -Destination $latest
+} catch {
+    if (Test-Path -LiteralPath $previous) { Move-Item -LiteralPath $previous -Destination $latest }
+    throw
+}
+if (Test-Path -LiteralPath $previous) {
+    Get-ChildItem -LiteralPath $previous -File -Force | Remove-Item -Force
+    Remove-Item -LiteralPath $previous
+}
+Copy-Item -LiteralPath "$stage\Manifest_UFSFiles_Win64.txt" -Destination "$work\CookedFiles.txt" -Force
+if ((Resolve-Path -LiteralPath $stage).Path -eq "$root\Saved\Packaging\Stage\Windows" -and
+    !(Get-Item -LiteralPath $stage -Force).LinkType -and !(Get-ChildItem -LiteralPath $stage -Recurse -Attributes ReparsePoint)) {
+    Remove-Item -LiteralPath $stage -Recurse -Force
+}
+Write-Output "$latest\Drey-Windows.zip  $hash"

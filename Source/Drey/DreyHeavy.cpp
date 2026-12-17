@@ -29,8 +29,9 @@ namespace
 {
     constexpr float SpringGravity = 2.4f;
 
-    // One of each role, 80% head hits, reloads and 10 rolls over 135 s. See Loadouts.md.
-    constexpr int32 MatriarchHealthPerPilot = 22000;
+    // 15,000 damage per pilot to repel, about 92 seconds of focused fire. See Loadouts.md.
+    constexpr int32 MatriarchHealthPerPilot = 25000;
+    constexpr int32 RetreatPercent = 40;
     constexpr float SpitStandOff = 1800.f;
     constexpr float SpitTime = 1.12f;
     constexpr float ChargeStart = 1.61f;
@@ -174,7 +175,9 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
     }
     Enemy->Kind = Species;
     Enemy->ConfigureBody();
-    Enemy->Health = Body.Health;
+    const int32 Pilots = Species == EDreyHeavyKind::Matriarch ? FMath::Clamp(World->GetNumPlayerControllers(), 1, 4) : 1;
+    Enemy->MaxHealth = Body.Health * Pilots;
+    Enemy->Health = Enemy->MaxHealth;
     Enemy->Move.Started = World->GetTimeSeconds();
     if (Species == EDreyHeavyKind::Gallnut)
     {
@@ -203,8 +206,6 @@ ADreyHeavy* ADreyHeavy::Spawn(ABlackpineEncounters& Director, FVector Feet, EDre
         Enemy->ForceNetUpdate();
         if (auto* Game = World->GetGameState<ADreyGameState>())
         {
-            Enemy->Health *= FMath::Clamp(World->GetNumPlayerControllers(), 1, 4);
-            Game->MatriarchHealthAtSpawn = Enemy->Health;
             Game->UpdateBonus(EDreyBonus::Active);
         }
     }
@@ -274,6 +275,71 @@ EQueen ADreyHeavy::SelectTarget(double Now)
         Target = Best;
     }
     return Choice;
+}
+
+void ADreyHeavy::SteerMatriarch(FVector Destination)
+{
+    SteerGoal = Destination;
+    const FVector Delta = Destination - GetActorLocation();
+    const FVector Forward = Delta.GetSafeNormal2D();
+    const double Range = Delta.Size2D();
+    // Pad navigation is baked for human-sized agents. Search a short fan
+    // with the queen's own footprint so she can skirt the mast and crates.
+    // Hold the chosen side until the direct line opens again.
+    const FVector Start = GetActorLocation();
+    const auto* Capsule = GetCapsuleComponent();
+    const FCollisionShape Hull = FCollisionShape::MakeCapsule(
+        Capsule->GetScaledCapsuleRadius() - 4.f, Capsule->GetScaledCapsuleHalfHeight() - 19.f);
+    const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
+    const double LookAhead = FMath::Clamp(Range - 350., 170., 435.);
+    auto Clear = [&](FVector Direction)
+    {
+        return !GetWorld()->SweepTestByObjectType(Start, Start + Direction * LookAhead,
+            FQuat::Identity, Terrain, Hull);
+    };
+    if (!Clear(Forward))
+    {
+        const float Side = FlankSign;
+        for (double Angle : {40., 75., 100., 130., 165.})
+        {
+            bool bFound = false;
+            for (float Sign : {Side, -Side})
+            {
+                const FVector Direction = Forward.RotateAngleAxis(Angle * Sign, FVector::UpVector);
+                if (!Clear(Direction)) continue;
+                SteerGoal = Start + Direction * LookAhead;
+                FlankSign = Sign;
+                bFound = true;
+                break;
+            }
+            if (bFound) break;
+        }
+    }
+}
+
+void ADreyHeavy::Retreat(double Now)
+{
+    // Run through the nearest break in the pad perimeter. Give the large capsule
+    // the same clearance around crates as pursuit, even if the crew blocks the exit.
+    if (Now >= NextPath)
+    {
+        NextPath = Now + .12;
+        const FVector Gap = Move.Focus;
+        const FVector Centre = GetWorld()->GetGameState<ADreyGameState>()->LocationOf(EDreyGoal::Shuttle);
+        const FVector Out = (Gap - Centre).GetSafeNormal2D();
+        if (FVector::DotProduct(GetActorLocation() - Centre, Out) < 3100.)
+        {
+            SteerMatriarch(Gap);
+        }
+        else
+        {
+            // Beyond the deck the forest bank would steer her back towards the crew.
+            SteerGoal = GetActorLocation() + Out * 1200;
+            NextPath = Now + 8.;
+            SetLifeSpan(1.f);
+        }
+    }
+    AddMovementInput((SteerGoal - GetActorLocation()).GetSafeNormal2D());
 }
 
 void ADreyHeavy::Pursue(double Now)
@@ -390,39 +456,8 @@ void ADreyHeavy::Pursue(double Now)
         SteerGoal = Feet;
         if (bQueen)
         {
-            // Pad navigation is baked for human-sized agents. Search a short fan
-            // with the queen's own footprint so she can skirt the mast and crates.
-            // Hold the chosen side until the direct line opens again.
             if (AI) AI->StopMovement();
-            const FVector Start = GetActorLocation();
-            const auto* Capsule = GetCapsuleComponent();
-            const FCollisionShape Hull = FCollisionShape::MakeCapsule(
-                Capsule->GetScaledCapsuleRadius() - 4.f, Capsule->GetScaledCapsuleHalfHeight() - 19.f);
-            const FCollisionObjectQueryParams Terrain(ECC_WorldStatic);
-            const double LookAhead = FMath::Clamp(Range - 350., 170., 435.);
-            auto Clear = [&](FVector Direction)
-            {
-                return !GetWorld()->SweepTestByObjectType(Start, Start + Direction * LookAhead,
-                    FQuat::Identity, Terrain, Hull);
-            };
-            if (!Clear(Forward))
-            {
-                const float Side = FlankSign;
-                for (double Angle : {40., 75., 100., 130., 165.})
-                {
-                    bool bFound = false;
-                    for (float Sign : {Side, -Side})
-                    {
-                        const FVector Direction = Forward.RotateAngleAxis(Angle * Sign, FVector::UpVector);
-                        if (!Clear(Direction)) continue;
-                        SteerGoal = Start + Direction * LookAhead;
-                        FlankSign = Sign;
-                        bFound = true;
-                        break;
-                    }
-                    if (bFound) break;
-                }
-            }
+            SteerMatriarch(Feet);
             bSteer = true;
         }
         else if (bFlanking || (bSpit && bInRange))
@@ -918,7 +953,11 @@ void ADreyHeavy::Tick(float DeltaSeconds)
     const double Now = Game->GetServerWorldTimeSeconds();
     if (HasAuthority())
     {
-        if (Move.bActing)
+        if (IsRetreating())
+        {
+            Retreat(Now);
+        }
+        else if (Move.bActing)
         {
             Act(Now - Move.Started);
         }
@@ -1008,14 +1047,15 @@ FVector ADreyHeavy::HeadLocation() const
 void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damage, FVector ImpactPoint, FVector Direction)
 {
     auto* Game = GetWorld()->GetGameState<ADreyGameState>();
-    if (!HasAuthority() || !Game || Game->Finished() || Health <= 0 || Damage <= 0)
+    if (!HasAuthority() || !Game || Game->Finished() || Health <= 0 || Damage <= 0 || IsRetreating())
     {
         return;
     }
-    const int32 Applied = FMath::Min(Health, Damage);
+    const bool bQueen = Kind == EDreyHeavyKind::Matriarch;
+    const int32 RetreatHealth = bQueen ? MaxHealth * RetreatPercent / 100 : 0;
+    const int32 Applied = FMath::Min(Health - RetreatHealth, Damage);
     Health -= Applied;
-    const int32 Maximum = Kind == EDreyHeavyKind::Matriarch ? Game->MatriarchHealthAtSpawn : Profile(Kind).Health;
-    Wound.Record(*this, ImpactPoint, Direction, float(Health) / FMath::Max(1, Maximum));
+    Wound.Record(*this, ImpactPoint, Direction, float(Health) / MaxHealth);
     ForceNetUpdate();
     if (auto* Stats = Player.GetPlayerState<ADreyPlayerState>())
     {
@@ -1033,12 +1073,31 @@ void ADreyHeavy::HitByPlayer(ADreyCharacter& Player, bool bHeadshot, int32 Damag
             ++Stats->Kills;
         }
     }
-    if (Health <= 0)
+    if (bQueen && Health == RetreatHealth)
     {
-        if (Kind == EDreyHeavyKind::Matriarch)
-        {
-            Game->UpdateBonus(EDreyBonus::Complete);
-        }
+        EndCharge();
+        Target.Reset();
+        Move = {};
+        Move.Started = Game->GetServerWorldTimeSeconds();
+        Move.bDisengaging = true;
+        const FVector Centre = Game->LocationOf(EDreyGoal::Shuttle);
+        const FVector Offset = GetActorLocation() - Centre;
+        const FVector Exit = FMath::Abs(Offset.X) > FMath::Abs(Offset.Y)
+            ? FVector(FMath::Sign(Offset.X), 0, 0) : FVector(0, Offset.Y < 0 ? -1 : 1, 0);
+        Move.Focus = Centre + Exit * 3400;
+        NextPath = 0;
+        GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+        GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+        GetCharacterMovement()->bOrientRotationToMovement = true;
+        GetCharacterMovement()->MaxWalkSpeed = 950.f;
+        SetLifeSpan(8.f); // Fallback if scenery traps her before the tree line.
+        Game->UpdateBonus(EDreyBonus::Complete);
+        if (Encounters.IsValid()) Encounters->CoverRetreat();
+        UE_LOG(LogTemp, Display, TEXT("Drey Matriarch retreat hp=%d/%d from=%s exit=%s"),
+            Health, MaxHealth, *GetActorLocation().ToString(), *Move.Focus.ToString());
+    }
+    else if (Health <= 0)
+    {
         Game->PlayCreatureDeath(bHeadshot ? HeadLocation() : GetActorLocation(), bHeadshot, Kind == EDreyHeavyKind::Gallnut);
         UE_LOG(LogTemp, Display, TEXT("Drey heavy %s killed head=%d"), *UEnum::GetValueAsString(Kind), bHeadshot);
         LeaveBody(Wound);

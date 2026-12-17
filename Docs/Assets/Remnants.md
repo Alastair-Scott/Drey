@@ -1,6 +1,6 @@
 # Blackpine industrial remnants
 
-Installed and reloaded in an isolated UE 5.9 project on 13 December 2026. [Blender review](../../Saved/PackImport/Remnants/review.png) shows the sagging span, torn span and lamp post. The [seven packages](../../Content/ThirdParty/PolyHaven/Remnants/) total 3,512,344 bytes. All seven matched their [installation hashes](../../Saved/PackImport/Remnants/installed.json). Mission owns placement, cable routing, lamp overrides and gameplay collision.
+Installed and reloaded in an isolated UE 5.9 project on 13 December 2026. [Blender review](../../Archive/Local/PackImport/Remnants/review.png) shows the sagging span, torn span and lamp post. The [seven packages](../../Content/ThirdParty/PolyHaven/Remnants/) total 3,512,344 bytes. All seven matched their [installation hashes](../../Archive/Local/PackImport/Remnants/installed.json). Mission owns placement, cable routing, lamp overrides and gameplay collision.
 
 ## Placement
 
@@ -23,7 +23,7 @@ Use `/Game/DerelictCorridor/Assets/Fab/Megascans/3D/Ind_Ware_Light_Bulkhead_Meta
 - The existing `/Game/DerelictCorridor/Assets/Custom/LightFixture/SM_Light_Fixture_01` has an emissive slot 1 with Intensity and Color, default intensity 2000. Bounds are ±11.83, ±21.06, 0 to 35.26. The larger fitting suits a utility wall.
 - `/Game/Meshes/SM_Lamp01` hangs 17.92 cm below its pivot. SM_Lamp02 is 12.25 × 8.18 × 26.71 with its pivot at the bottom. Both have MI_LampSet02 and MI_Glass03 slots. The first uses the exact scalar spelling `Emissive Intesity`.
 - `/Game/DerelictCorridor/Assets/Custom/Cables/SM_Cables_01_Cables_Hanging_02` extends 512 cm along −X from the high end, dropping 110 cm, with seven material slots. Suffix 03 extends 264 cm and drops 112 cm. Mission is routing custom slack cable to suit the terrain.
-- The laboratory fence measures 9.8 × 127.2 × 111.3. The clean sci-fi panel measures 279.8 × 29.6 × 117.0. Both are much lower than the new weathered boundary fence. [Read-only audit](../../Saved/PackImport/Remnants/audit.json) covers 21 local props. The installed vendor files were left intact.
+- The laboratory fence measures 9.8 × 127.2 × 111.3. The clean sci-fi panel measures 279.8 × 29.6 × 117.0. Both are much lower than the new weathered boundary fence. [Read-only audit](../../Archive/Local/PackImport/Remnants/audit.json) covers 21 local props. The installed vendor files were left intact.
 
 ## Sources and checks
 
@@ -38,4 +38,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Assets/Remnants/stage.
 powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Assets/Remnants/stage.ps1 -Mode Check
 ~~~
 
-[Reload results](../../Saved/PackImport/Remnants/verified.json) matched the imported bounds, triangles, texture settings and material assignments. The exporter compensates for UE's FBX Y reflection. For another vendor audit, run [audit.py](../../Tools/Assets/Remnants/audit.py) in a disposable Audit project beside RemnantFinal with isolated copies of DerelictCorridor, Laboratory, SciFI_Lite_Assets, Meshes, Materials and Textures. Keep exported vendor review geometry private and outside Content. In game, check light spill, clearance around the broken wire and distant shimmer under suit torches on both routes.
+[Reload results](../../Archive/Local/PackImport/Remnants/verified.json) matched the imported bounds, triangles, texture settings and material assignments. The exporter compensates for UE's FBX Y reflection. For another vendor audit, run [audit.py](../../Tools/Assets/Remnants/audit.py) in a disposable Audit project beside RemnantFinal with isolated copies of DerelictCorridor, Laboratory, SciFI_Lite_Assets, Meshes, Materials and Textures. Keep exported vendor review geometry private and outside Content. In game, check light spill, clearance around the broken wire and distant shimmer under suit torches on both routes.
